@@ -30,6 +30,8 @@
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.SystemSpecs/QuantumHub.Plugin.SystemSpecs.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Music/QuantumHub.Plugin.Music.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Discord/QuantumHub.Plugin.Discord.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.DiscordStatus/QuantumHub.Plugin.DiscordStatus.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.DiscordRemote/QuantumHub.Plugin.DiscordRemote.csproj" />
     <ProjectReference Include="../../src/QuantumHub.Setup/QuantumHub.Setup.csproj" />
     <ProjectReference Include="../../src/QuantumHub.Cli/QuantumHub.Cli.csproj" />
     <ProjectReference Include="../../src/QuantumHub.Service/QuantumHub.Service.csproj" ReferenceOutputAssembly="false" />

@@ -19,6 +19,8 @@ public sealed class NotificationOverlay
 
     private readonly Dictionary<string, NotificationWindow> _keyed = new();
     private readonly List<NotificationWindow> _open = [];
+    private double _marginRight;
+    private double _marginTop;
 
     /// <summary>Нажата кнопка: ключ окошка и id кнопки.</summary>
     public event Action<string, string>? ActionClicked;
@@ -44,24 +46,27 @@ public sealed class NotificationOverlay
             {
                 _open.Remove(created);
                 if (!string.IsNullOrEmpty(key)) _keyed.Remove(key);
-                Arrange(display);
+                Arrange();
             };
             _open.Add(window);
             if (!string.IsNullOrEmpty(key)) _keyed[key] = window;
         }
 
+        // Отступы берутся из последнего уведомления: окошко, закрывшееся позже, не должно вернуть старые.
+        _marginRight = display.MarginRight;
+        _marginTop = display.MarginTop;
         window.Update(display);
-        Arrange(display);
+        Arrange();
     }
 
-    private void Arrange(NotificationDisplay display)
+    private void Arrange()
     {
         var area = SystemParameters.WorkArea;
-        var top = area.Top + display.MarginTop;
+        var top = area.Top + _marginTop;
         foreach (var window in _open)
         {
             window.UpdateLayout();
-            window.Left = area.Right - display.MarginRight - window.ActualWidth;
+            window.Left = area.Right - _marginRight - window.ActualWidth;
             window.Top = top;
             top += window.ActualHeight + Spacing;
         }
@@ -83,6 +88,7 @@ public sealed class NotificationWindow : Window
     private readonly Image _image = new() { Width = 56, Height = 56, Stretch = Stretch.UniformToFill };
     private readonly Border _picture;
     private readonly Border _badge;
+
     private readonly TextBlock _title = new()
     {
         Foreground = Brushes.White,
@@ -91,6 +97,7 @@ public sealed class NotificationWindow : Window
         TextTrimming = TextTrimming.CharacterEllipsis,
         MaxWidth = 280,
     };
+
     private readonly TextBlock _subtitle = new()
     {
         Foreground = new SolidColorBrush(Color.FromRgb(0xB4, 0xB4, 0xCC)),
@@ -99,12 +106,14 @@ public sealed class NotificationWindow : Window
         TextTrimming = TextTrimming.CharacterEllipsis,
         MaxWidth = 280,
     };
+
     private readonly StackPanel _actions = new()
     {
         Orientation = Orientation.Horizontal,
         Margin = new Thickness(0, 10, 0, 0),
         Visibility = Visibility.Collapsed,
     };
+
     private readonly DispatcherTimer _hide = new();
 
     /// <summary>Нажата кнопка. Передаётся её id.</summary>
@@ -229,7 +238,8 @@ public sealed class NotificationWindow : Window
         ShowActions(request.Actions);
 
         if (!IsVisible) Show();
-        BeginAnimation(OpacityProperty, new DoubleAnimation(display.Opacity, FadeIn) { EasingFunction = new CubicEase() });
+        BeginAnimation(OpacityProperty,
+            new DoubleAnimation(display.Opacity, FadeIn) { EasingFunction = new CubicEase() });
 
         _hide.Stop();
         _hide.Interval = TimeSpan.FromMilliseconds(display.DurationMs);
@@ -274,6 +284,9 @@ public sealed class NotificationWindow : Window
         }
     }
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(nint window, int index);
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetWindowLong(nint window, int index, int value);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+    private static extern int SetWindowLong(nint window, int index, int value);
 }

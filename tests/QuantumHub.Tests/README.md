@@ -19,7 +19,9 @@ dotnet test tests/QuantumHub.Tests
 | `AppSettingsTests.cs` | Настройки окна, настройки журнала хаба |
 | `PolishTests.cs` | Шаблон чатбокса, язык и панель SteamVR |
 | `SetupTests.cs` | Файлы установщика: обновление, чужие папки, архив в конце exe |
-| `DiscordTests.cs` | Протокол Discord на поддельном сервере и настоящем пайпе со случайным именем |
+| `DiscordTests.cs` | Протокол Discord и сессии аппов на поддельном сервере и настоящем пайпе со случайным именем |
+| `DiscordRemoteTests.cs` | Пульт Discord: разбор scope, голос, канал, участники, демка, команды и перезаход в канал |
+| `DiscordPresenceTests.cs` | Конвейер Rich Presence: реестр аппов, очереди на позициях, соединения по Client ID и лимит частоты |
 | `ActivityTests.cs` | Наблюдение за процессами и подсчёт загрузки |
 | `TestHub.cs` | Помощник: хаб со своими папками и своим pipe |
 

@@ -36,6 +36,12 @@ public sealed class TestHub : IAsyncDisposable
     /// <summary>Id плагина Discord.</summary>
     public const string Discord = "qh.discord";
 
+    /// <summary>Id плагина Discord Remote.</summary>
+    public const string DiscordRemote = "qh.discord.remote";
+
+    /// <summary>Id плагина Discord Status.</summary>
+    public const string DiscordStatus = "qh.discord.status";
+
     /// <summary>Id плагина Music.</summary>
     public const string Music = "qh.music";
 
@@ -57,6 +63,8 @@ public sealed class TestHub : IAsyncDisposable
         [Notify] = "QuantumHub.Plugin.Notifications",
         [Music] = "QuantumHub.Plugin.Music",
         [Discord] = "QuantumHub.Plugin.Discord",
+        [DiscordStatus] = "QuantumHub.Plugin.DiscordStatus",
+        [DiscordRemote] = "QuantumHub.Plugin.DiscordRemote",
         [VrDashboard] = "QuantumHub.Plugin.VrDashboard",
         [Osc] = "QuantumHub.Plugin.VrChatOsc",
         [Chatbox] = "QuantumHub.Plugin.Chatbox",

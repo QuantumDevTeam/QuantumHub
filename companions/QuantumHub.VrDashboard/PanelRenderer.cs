@@ -19,9 +19,18 @@ public static class PanelRenderer
     private static readonly Brush Background = Solid(0x14, 0x16, 0x1C);
     private static readonly Brush Tile = Solid(0x24, 0x28, 0x32);
     private static readonly Brush TileActive = Solid(0x2B, 0x5C, 0xE6);
-    private static readonly Brush TileDisabled = Solid(0x1C, 0x1F, 0x27);
+    private static readonly Brush TileDisabled = Solid(0x2E, 0x1A, 0x1F);
+    private static readonly Pen DisabledBorder = Outline(0x7A, 0x33, 0x3D);
+    private static readonly Brush Warning = Solid(0xFF, 0x9A, 0x9A);
     private static readonly Brush Text = Solid(0xF2, 0xF4, 0xF8);
     private static readonly Brush Muted = Solid(0xA0, 0xA8, 0xB8);
+
+    private static Pen Outline(byte r, byte g, byte b)
+    {
+        var pen = new Pen(Solid(r, g, b), 2);
+        pen.Freeze();
+        return pen;
+    }
 
     private static SolidColorBrush Solid(byte r, byte g, byte b)
     {
@@ -66,8 +75,10 @@ public static class PanelRenderer
     private static void DrawTile(DrawingContext context, PanelTile tile)
     {
         var rect = new Rect(tile.Bounds.X, tile.Bounds.Y, tile.Bounds.Width, tile.Bounds.Height);
+        // Неактивная кнопка красноватая и в рамке: в шлеме тёмно-серое на тёмно-сером не отличить от обычной.
         var fill = !tile.Enabled ? TileDisabled : tile.Active ? TileActive : Tile;
-        context.DrawRoundedRectangle(fill, null, rect, Radius, Radius);
+        var border = tile.Enabled ? null : DisabledBorder;
+        context.DrawRoundedRectangle(fill, border, tile.Enabled ? rect : Rect.Inflate(rect, -1, -1), Radius, Radius);
 
         var width = rect.Width - 28;
         var title = tile.Enabled ? Text : Muted;
@@ -78,7 +89,7 @@ public static class PanelRenderer
         }
 
         DrawText(context, tile.Title, rect.X + 14, rect.Y + 10, 16, tile.Active ? Text : Muted, Regular, width, 24);
-        DrawText(context, tile.Value, rect.X + 14, rect.Y + 36, rect.Height > 100 ? 26 : 20, title, Bold, width, rect.Height - 44);
+        DrawText(context, tile.Value, rect.X + 14, rect.Y + 36, rect.Height > 100 ? (tile.Enabled ? 26 : 22) : 20, tile.Enabled ? title : Warning, Bold, width, rect.Height - 44);
     }
 
     /// <summary>Рисует текст. Что не поместилось, обрезается многоточием.</summary>

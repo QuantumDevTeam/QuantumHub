@@ -34,7 +34,7 @@ quantumhub status
 Коды завершения: `0` успех, `1` ошибка, `2` неверная команда, `3` хаб не запущен.
 
 ```bash
-quantumhub call cap:discord.client voice.mute "{\"value\":true}"
+quantumhub call cap:discord.remote voice.mute "{\"value\":true}"
 ```
 
 ## Ссылки
@@ -54,14 +54,17 @@ quantumhub call cap:discord.client voice.mute "{\"value\":true}"
 - Перед первым запуском окно показывает действие с параметрами. Галочка «Больше не спрашивать» запоминает его, и дальше оно выполняется молча, без окна.
 - Выключается всё это на странице настроек, там же можно забыть разрешённые действия.
 
-Плагин Discord объявляет два действия:
+Плагин Discord Remote объявляет пять действий:
 
 ```text
-quantumhub://run/qh.discord/mute
-quantumhub://run/qh.discord/deafen?state=on
+quantumhub://run/qh.discord.remote/mute
+quantumhub://run/qh.discord.remote/deafen?state=on
+quantumhub://run/qh.discord.remote/leave
+quantumhub://run/qh.discord.remote/stream-stop
+quantumhub://run/qh.discord.remote/stream-leave
 ```
 
-Без параметра состояние переключается, а `state=on` и `state=off` задают его явно.
+У `mute` и `deafen` без параметра состояние переключается, а `state=on` и `state=off` задают его явно.
 
 Как объявить своё действие, описано в [инструкции для авторов плагинов](PLUGINS.md#ссылки).
 

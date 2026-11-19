@@ -153,7 +153,7 @@ public sealed class VrFixTests
             {
                 "hub.config.get" => HubPayload.Proto(new ConfigValue { Found = true, Json = Flip ? "{}" : """{ "flipPointer": false }""" }),
                 "session.get" => HubPayload.Text("""{ "onHeadset": false }"""),
-                "discord.state" => HubPayload.Text("""{ "connected": true, "authorized": true, "muted": false }"""),
+                "remote.state" => HubPayload.Text("""{ "connected": true, "authorized": true, "muted": false }"""),
                 "sleep.get" => HubPayload.Text("""{ "enabled": false }"""),
                 "chatbox.state" => HubPayload.Text($$"""{ "gameRunning": true, "sending": true, "status": "{{Status}}", "statuses": ["tea"], "preview": "x" }"""),
                 _ => HubPayload.Empty,

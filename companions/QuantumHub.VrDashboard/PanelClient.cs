@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Proto;
+using QuantumHub.Contracts.Ui;
 
 namespace QuantumHub.VrDashboard;
 
@@ -18,6 +19,14 @@ public sealed class PanelClient(IHubBus bus)
 
     private sealed record VrSession(bool OnHeadset);
     private sealed record DiscordState(bool Connected, bool Authorized, bool Muted, bool Deafened);
+
+    /// <summary>Почему кнопки Discord нельзя нажать. Пусто, если можно.</summary>
+    /// <param name="connected">Есть ли связь с Discord.</param>
+    /// <param name="authorized">Прошла ли авторизация пульта.</param>
+    public static string DiscordProblem(bool connected, bool authorized) =>
+        !connected ? Loc.T("Discord не запущен", "Discord is not running")
+        : !authorized ? Loc.T("Нужна авторизация", "Needs authorization")
+        : string.Empty;
     private sealed record SleepState(bool Enabled);
     private sealed record ChatboxState(bool GameRunning, bool Sending, string Status, IReadOnlyList<string> Statuses, string Preview);
 
@@ -26,7 +35,7 @@ public sealed class PanelClient(IHubBus bus)
     public async Task<PanelState> ReadAsync(PanelOptions options)
     {
         var session = options.Audio ? await TryAsync<VrSession>("cap:vr.session", "session.get") : null;
-        var discord = options.Discord ? await TryAsync<DiscordState>("cap:discord.client", "discord.state") : null;
+        var discord = options.Discord ? await TryAsync<DiscordState>("cap:discord.remote", "remote.state") : null;
         var sleep = options.Sleep ? await TryAsync<SleepState>("cap:vr.pico.sleep", "sleep.get") : null;
         var chat = options.Chatbox ? await TryAsync<ChatboxState>("cap:vrchat.chatbox", "chatbox.state") : null;
 
@@ -34,7 +43,8 @@ public sealed class PanelClient(IHubBus bus)
             session is not null, session?.OnHeadset == true,
             discord is not null, discord is { Connected: true, Authorized: true }, discord?.Muted == true, discord?.Deafened == true,
             sleep is not null, sleep?.Enabled == true,
-            chat is not null, chat?.GameRunning == true, chat?.Sending == true, chat?.Status ?? string.Empty, chat?.Statuses, chat?.Preview ?? string.Empty);
+            chat is not null, chat?.GameRunning == true, chat?.Sending == true, chat?.Status ?? string.Empty, chat?.Statuses, chat?.Preview ?? string.Empty,
+            discord is null ? string.Empty : DiscordProblem(discord.Connected, discord.Authorized));
     }
 
     /// <summary>Читает настройки панели.</summary>
@@ -64,10 +74,10 @@ public sealed class PanelClient(IHubBus bus)
                 await bus.CallAsync("cap:vr.session", "audio.target.set", HubPayload.Json(new { target = state.OnHeadset ? "desktop" : "headset" }), Timeout * 5);
                 break;
             case PanelLayout.Mute:
-                await bus.CallAsync("cap:discord.client", "voice.mute", HubPayload.Json(new { value = !state.Muted }), Timeout);
+                await bus.CallAsync("cap:discord.remote", "voice.mute", HubPayload.Json(new { value = !state.Muted }), Timeout);
                 break;
             case PanelLayout.Deafen:
-                await bus.CallAsync("cap:discord.client", "voice.deafen", HubPayload.Json(new { value = !state.Deafened }), Timeout);
+                await bus.CallAsync("cap:discord.remote", "voice.deafen", HubPayload.Json(new { value = !state.Deafened }), Timeout);
                 break;
             case PanelLayout.Sleep:
                 await bus.CallAsync("cap:vr.pico.sleep", "sleep.set", HubPayload.Json(new { enabled = !state.SleepOn }), Timeout * 5);

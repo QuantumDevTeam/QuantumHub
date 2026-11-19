@@ -6,14 +6,14 @@ using Xunit;
 namespace QuantumHub.Tests;
 
 /// <summary>
-/// Протокол Discord на подделке: настоящий именованный пайп, но со случайным именем и с поддельным
+/// Протокол Discord и сессии аппов на подделке: настоящий именованный пайп, но со случайным именем и с поддельным
 /// сервером на другом конце. Настоящий Discord здесь не затрагивается.
 /// </summary>
 public class DiscordTests
 {
     private const string Channel = "111";
 
-    private sealed class FakeDiscord : IDiscordConnector, IAsyncDisposable
+    internal sealed class FakeDiscord : IDiscordConnector, IAsyncDisposable
     {
         private readonly List<NamedPipeServerStream> _servers = [];
         private NamedPipeServerStream? _current;
@@ -23,6 +23,23 @@ public class DiscordTests
         public string? RejectWith { get; set; }
         public HashSet<string> ValidTokens { get; } = ["good"];
         public List<JsonObject> Commands { get; } = [];
+
+        /// <summary>Client ID каждого рукопожатия и команды каждого соединения.</summary>
+        public List<(string ClientId, JsonObject Command)> ByClient { get; } = [];
+
+        /// <summary>Client ID каждого рукопожатия.</summary>
+        public List<string> Handshakes { get; } = [];
+
+        /// <summary>Сколько раз пришла команда.</summary>
+        public int ByClientCount(string command)
+        {
+            lock (Commands) return Commands.Count(item => item["cmd"]!.GetValue<string>() == command);
+        }
+
+        /// <summary>Сколько соединений сейчас открыто.</summary>
+        public int Open => _open;
+
+        private int _open;
         public bool VoiceMute { get; set; }
         public string? SelectedChannel { get; set; }
         public bool DenyAuthorize { get; set; }
@@ -47,6 +64,8 @@ public class DiscordTests
 
         private async Task ServeAsync(NamedPipeServerStream server)
         {
+            var clientId = string.Empty;
+            Interlocked.Increment(ref _open);
             try
             {
                 while (true)
@@ -54,11 +73,18 @@ public class DiscordTests
                     var (opcode, payload) = await DiscordFrame.ReadAsync(server, CancellationToken.None);
                     if (opcode == DiscordOpcode.Handshake)
                     {
+                        clientId = payload?["client_id"]?.GetValue<string>() ?? string.Empty;
+                        lock (Commands) Handshakes.Add(clientId);
                         await HandshakeAsync(server);
                     }
                     else if (opcode == DiscordOpcode.Frame)
                     {
-                        lock (Commands) Commands.Add(payload!.AsObject());
+                        lock (Commands)
+                        {
+                            Commands.Add(payload!.AsObject());
+                            ByClient.Add((clientId, payload!.AsObject()));
+                        }
+
                         await RespondAsync(server, payload!.AsObject());
                     }
                 }
@@ -67,6 +93,18 @@ public class DiscordTests
             {
                 // Клиент ушёл.
             }
+            finally
+            {
+                Interlocked.Decrement(ref _open);
+            }
+        }
+
+        /// <summary>Команды SET_ACTIVITY по Client ID в порядке прихода.</summary>
+        public List<(string ClientId, JsonNode? Activity)> Activities()
+        {
+            lock (Commands)
+                return ByClient.Where(item => item.Command["cmd"]!.GetValue<string>() == "SET_ACTIVITY")
+                    .Select(item => (item.ClientId, item.Command["args"]?["activity"]?.DeepClone())).ToList();
         }
 
         private async Task HandshakeAsync(Stream server)
@@ -184,13 +222,13 @@ public class DiscordTests
         public string? ExchangedCode { get; private set; }
         public bool RefreshFails { get; set; }
 
-        public Task<DiscordTokens> ExchangeAsync(string code, DiscordOptions options, CancellationToken token)
+        public Task<DiscordTokens> ExchangeAsync(string code, SessionOptions options, CancellationToken token)
         {
             ExchangedCode = code;
             return Task.FromResult(new DiscordTokens("good", "refresh"));
         }
 
-        public Task<DiscordTokens> RefreshAsync(string refreshToken, DiscordOptions options, CancellationToken token) =>
+        public Task<DiscordTokens> RefreshAsync(string refreshToken, SessionOptions options, CancellationToken token) =>
             RefreshFails ? throw new DiscordRpcException(400, "no") : Task.FromResult(new DiscordTokens("good", "refresh2"));
     }
 
@@ -206,9 +244,10 @@ public class DiscordTests
     private readonly FakeDiscord _discord = new();
     private readonly FakeTokens _tokens = new();
     private readonly MemoryStore _store = new();
-    private DiscordOptions _options = new("123", "secret", "http://127.0.0.1", true, ["rpc"]);
+    private SessionOptions _options = new("123", "secret", "http://127.0.0.1", ["rpc"]);
+    private bool _enabled = true;
 
-    private DiscordEngine Engine() => new(_discord, _tokens, _store, () => _options,
+    private DiscordSession Session() => new(_discord, _tokens, _store, () => _options, () => _enabled,
         (_, token) => Task.Delay(5, token), _ => { });
 
     private static async Task Until(Func<bool> condition)
@@ -222,9 +261,9 @@ public class DiscordTests
         Assert.Fail("Условие не выполнилось вовремя.");
     }
 
-    private sealed class Run(DiscordEngine engine, CancellationTokenSource stop, Task loop) : IAsyncDisposable
+    private sealed class Run(DiscordSession session, CancellationTokenSource stop, Task loop) : IAsyncDisposable
     {
-        public DiscordEngine Engine { get; } = engine;
+        public DiscordSession Session { get; } = session;
 
         public async ValueTask DisposeAsync()
         {
@@ -235,9 +274,9 @@ public class DiscordTests
 
     private Run Start()
     {
-        var engine = Engine();
+        var session = Session();
         var stop = new CancellationTokenSource();
-        return new Run(engine, stop, Task.Run(() => engine.RunAsync(stop.Token)));
+        return new Run(session, stop, Task.Run(() => session.RunAsync(stop.Token)));
     }
 
     [Fact]
@@ -263,25 +302,28 @@ public class DiscordTests
     }
 
     [Fact]
-    public async Task Without_a_client_id_nothing_touches_discord()
+    public async Task A_disabled_session_does_not_touch_discord_until_it_is_enabled()
     {
-        _options = _options with { ClientId = "" };
+        _enabled = false;
         await using var run = Start();
-
-        await Until(() => run.Engine.State.Status.Contains("Client ID"));
-
+        await Until(() => run.Session.State.Status == "Выключено");
         Assert.Equal(0, _discord.Connections);
+
+        _enabled = true;
+        await run.Session.ReconnectAsync();
+
+        await Until(() => run.Session.State.Connected);
     }
 
     [Fact]
-    public async Task Connects_and_learns_the_user_without_any_authorization_dialog()
+    public async Task Connects_with_the_app_client_id_and_learns_the_user_without_any_dialog()
     {
         await using var run = Start();
 
-        await Until(() => run.Engine.State.Connected);
+        await Until(() => run.Session.State.Connected);
 
-        Assert.Equal("tester", run.Engine.State.User);
-        Assert.False(run.Engine.State.Authorized);
+        Assert.Equal("tester", run.Session.State.User);
+        Assert.False(run.Session.State.Authorized);
         Assert.False(_discord.Saw("AUTHORIZE"));
     }
 
@@ -290,22 +332,22 @@ public class DiscordTests
     {
         _discord.Running = false;
         await using var run = Start();
-        await Until(() => run.Engine.State.Status == "Discord не запущен");
+        await Until(() => run.Session.State.Status == "Discord не запущен");
 
         _discord.Running = true;
 
-        await Until(() => run.Engine.State.Connected);
+        await Until(() => run.Session.State.Connected);
     }
 
     [Fact]
     public async Task Reconnects_after_discord_goes_away()
     {
         await using var run = Start();
-        await Until(() => run.Engine.State.Connected);
+        await Until(() => run.Session.State.Connected);
 
         _discord.Drop();
 
-        await Until(() => _discord.Connections == 2 && run.Engine.State.Connected);
+        await Until(() => _discord.Connections == 2 && run.Session.State.Connected);
     }
 
     [Fact]
@@ -314,58 +356,34 @@ public class DiscordTests
         _discord.RejectWith = "Invalid Client ID";
         await using var run = Start();
 
-        await Until(() => run.Engine.State.Status == "Invalid Client ID");
+        await Until(() => run.Session.State.Status == "Invalid Client ID");
 
-        Assert.False(run.Engine.State.Connected);
+        Assert.False(run.Session.State.Connected);
     }
 
     [Fact]
     public async Task Answers_discord_pings()
     {
         await using var run = Start();
-        await Until(() => run.Engine.State.Connected);
+        await Until(() => run.Session.State.Connected);
 
         await _discord.PingAsync();
-        await run.Engine.SetActivityAsync(new JsonObject { ["state"] = "x" }, 1);
+        await run.Session.CommandAsync("GET_GUILDS");
 
-        Assert.True(_discord.Saw("SET_ACTIVITY"));
-    }
-
-    [Fact]
-    public async Task Presence_works_without_authorization()
-    {
-        await using var run = Start();
-        await Until(() => run.Engine.State.Connected);
-
-        await run.Engine.SetActivityAsync(new JsonObject { ["details"] = "StellarEngine" }, 7);
-
-        var command = _discord.Commands.Single(item => item["cmd"]!.GetValue<string>() == "SET_ACTIVITY");
-        Assert.Equal(7, command["args"]!["pid"]!.GetValue<int>());
-    }
-
-    [Fact]
-    public async Task Voice_needs_authorization_and_says_so()
-    {
-        await using var run = Start();
-        await Until(() => run.Engine.State.Connected);
-
-        var ex = await Assert.ThrowsAsync<DiscordRpcException>(() => run.Engine.SetMuteAsync(true));
-
-        Assert.Contains("авторизация", ex.Message);
+        Assert.True(_discord.Saw("GET_GUILDS"));
     }
 
     [Fact]
     public async Task Authorizing_exchanges_the_code_and_saves_the_tokens()
     {
         await using var run = Start();
-        await Until(() => run.Engine.State.Connected);
+        await Until(() => run.Session.State.Connected);
 
-        await run.Engine.AuthorizeAsync();
+        await run.Session.AuthorizeAsync();
 
         Assert.Equal("the-code", _tokens.ExchangedCode);
         Assert.Equal("good", _store.Tokens!.Access);
-        Assert.True(run.Engine.State.Authorized);
-        Assert.True(_discord.Saw("SUBSCRIBE", "VOICE_SETTINGS_UPDATE"));
+        Assert.True(run.Session.State.Authorized);
     }
 
     [Fact]
@@ -373,9 +391,9 @@ public class DiscordTests
     {
         _options = _options with { ClientSecret = "" };
         await using var run = Start();
-        await Until(() => run.Engine.State.Connected);
+        await Until(() => run.Session.State.Connected);
 
-        await Assert.ThrowsAsync<DiscordRpcException>(() => run.Engine.AuthorizeAsync());
+        await Assert.ThrowsAsync<DiscordRpcException>(() => run.Session.AuthorizeAsync());
 
         Assert.False(_discord.Saw("AUTHORIZE"));
     }
@@ -385,11 +403,12 @@ public class DiscordTests
     {
         _discord.DenyAuthorize = true;
         await using var run = Start();
-        await Until(() => run.Engine.State.Connected);
+        await Until(() => run.Session.State.Connected);
 
-        await Assert.ThrowsAsync<DiscordRpcException>(() => run.Engine.AuthorizeAsync());
+        await Assert.ThrowsAsync<DiscordRpcException>(() => run.Session.AuthorizeAsync());
 
         Assert.Null(_store.Tokens);
+        Assert.Contains("access_denied", run.Session.State.Status);
     }
 
     [Fact]
@@ -398,7 +417,7 @@ public class DiscordTests
         _store.Tokens = new DiscordTokens("good", "refresh");
         await using var run = Start();
 
-        await Until(() => run.Engine.State.Authorized);
+        await Until(() => run.Session.State.Authorized);
 
         Assert.False(_discord.Saw("AUTHORIZE"));
     }
@@ -409,7 +428,7 @@ public class DiscordTests
         _store.Tokens = new DiscordTokens("expired", "refresh");
         await using var run = Start();
 
-        await Until(() => run.Engine.State.Authorized);
+        await Until(() => run.Session.State.Authorized);
 
         Assert.Equal("refresh2", _store.Tokens!.Refresh);
     }
@@ -421,81 +440,81 @@ public class DiscordTests
         _tokens.RefreshFails = true;
         await using var run = Start();
 
-        await Until(() => run.Engine.State.Status.Contains("авторизуйся"));
+        await Until(() => run.Session.State.Status.Contains("авторизуйся"));
 
         Assert.Null(_store.Tokens);
-        Assert.True(run.Engine.State.Connected);
+        Assert.True(run.Session.State.Connected);
+    }
+
+    [Fact]
+    public async Task A_saved_token_never_asks_for_authorization_even_for_a_moment()
+    {
+        _store.Tokens = new DiscordTokens("good", "refresh");
+        var session = Session();
+        var asked = false;
+        session.StateChanged += () => asked |= session.State.NeedsAuthorization;
+        var stop = new CancellationTokenSource();
+        var loop = Task.Run(() => session.RunAsync(stop.Token));
+
+        await Until(() => session.State.Authorized);
+        await stop.CancelAsync();
+        await loop.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(asked);
+    }
+
+    [Fact]
+    public async Task Without_saved_access_the_session_asks_for_authorization_until_it_passes()
+    {
+        await using var run = Start();
+
+        await Until(() => run.Session.State.NeedsAuthorization);
+        Assert.True(run.Session.State.Connected);
+
+        await run.Session.AuthorizeAsync();
+
+        Assert.False(run.Session.State.NeedsAuthorization);
+        Assert.True(run.Session.State.Authorized);
+    }
+
+    [Fact]
+    public async Task A_dead_refresh_token_raises_the_authorization_flag()
+    {
+        _store.Tokens = new DiscordTokens("expired", "refresh");
+        _tokens.RefreshFails = true;
+        await using var run = Start();
+
+        await Until(() => run.Session.State.NeedsAuthorization);
+
+        Assert.False(run.Session.State.Authorized);
     }
 
     private async Task<Run> AuthorizedAsync()
     {
         _store.Tokens = new DiscordTokens("good", null);
         var run = Start();
-        await Until(() => run.Engine.State.Authorized);
+        await Until(() => run.Session.State.Authorized);
         return run;
     }
 
     [Fact]
-    public async Task Mute_sets_toggles_and_follows_changes_made_in_discord()
+    public async Task A_subscription_waits_for_authorization_and_comes_back_after_a_reconnect()
     {
-        await using var run = await AuthorizedAsync();
+        _store.Tokens = new DiscordTokens("good", null);
+        var session = Session();
+        await session.SubscribeAsync("VOICE_SETTINGS_UPDATE");
+        Assert.False(_discord.Saw("SUBSCRIBE"));
 
-        await run.Engine.SetMuteAsync(true);
-        Assert.True(run.Engine.State.Muted);
+        var stop = new CancellationTokenSource();
+        await using var run = new Run(session, stop, Task.Run(() => session.RunAsync(stop.Token)));
+        await Until(() => _discord.Saw("SUBSCRIBE", "VOICE_SETTINGS_UPDATE"));
 
-        await run.Engine.SetMuteAsync(null);
-        Assert.False(run.Engine.State.Muted);
+        _discord.Drop();
+        await Until(() => _discord.Connections == 2 && session.State.Authorized);
+        await Until(() => _discord.ByClientCount("SUBSCRIBE") == 2);
 
-        await _discord.PushAsync("VOICE_SETTINGS_UPDATE", new JsonObject { ["mute"] = true, ["deaf"] = true });
-        await Until(() => run.Engine.State is { Muted: true, Deafened: true });
-    }
-
-    [Fact]
-    public async Task Knows_the_channel_with_its_members_and_who_is_speaking()
-    {
-        _discord.SelectedChannel = Channel;
-        await using var run = await AuthorizedAsync();
-
-        await Until(() => run.Engine.State.Channel is not null);
-        var channel = run.Engine.State.Channel!;
-        Assert.Equal("General", channel.Name);
-        Assert.Equal("QuantumDev", channel.GuildName);
-        Assert.Equal(new DiscordMember("9", "friend", true, false), channel.Members.Single());
-        Assert.True(_discord.Saw("SUBSCRIBE", "SPEAKING_START"));
-
-        await _discord.PushAsync("SPEAKING_START", new JsonObject { ["user_id"] = "9" });
-        await Until(() => run.Engine.State.Channel!.Members[0].Speaking);
-
-        await _discord.PushAsync("SPEAKING_STOP", new JsonObject { ["user_id"] = "9" });
-        await Until(() => !run.Engine.State.Channel!.Members[0].Speaking);
-    }
-
-    [Fact]
-    public async Task Follows_joining_and_leaving_a_channel()
-    {
-        await using var run = await AuthorizedAsync();
-        Assert.Null(run.Engine.State.Channel);
-
-        _discord.SelectedChannel = Channel;
-        await _discord.PushAsync("VOICE_CHANNEL_SELECT", new JsonObject { ["channel_id"] = Channel });
-        await Until(() => run.Engine.State.Channel?.Id == Channel);
-
-        _discord.SelectedChannel = null;
-        await _discord.PushAsync("VOICE_CHANNEL_SELECT", new JsonObject { ["channel_id"] = null });
-        await Until(() => run.Engine.State.Channel is null);
-        await Until(() => _discord.Saw("UNSUBSCRIBE", "SPEAKING_START"));
-    }
-
-    [Fact]
-    public async Task Reports_the_voice_ping()
-    {
-        await using var run = await AuthorizedAsync();
-
-        await _discord.PushAsync("VOICE_CONNECTION_STATUS", new JsonObject { ["state"] = "VOICE_CONNECTED", ["last_ping"] = 48, ["average_ping"] = 51.5 });
-
-        await Until(() => run.Engine.State.PingMs == 48);
-        Assert.Equal(51.5, run.Engine.State.AveragePingMs);
-        Assert.Equal("VOICE_CONNECTED", run.Engine.State.VoiceState);
+        await session.UnsubscribeAsync("VOICE_SETTINGS_UPDATE");
+        Assert.True(_discord.Saw("UNSUBSCRIBE", "VOICE_SETTINGS_UPDATE"));
     }
 
     [Fact]
@@ -503,21 +522,11 @@ public class DiscordTests
     {
         await using var run = await AuthorizedAsync();
         var seen = new TaskCompletionSource<string>();
-        run.Engine.RawEvent += (name, _) => seen.TrySetResult(name);
+        run.Session.Event += (name, _) => seen.TrySetResult(name);
 
-        await _discord.PushAsync("NOTIFICATION_CREATE", new JsonObject());
+        await _discord.PushAsync("SCREENSHARE_STATE_UPDATE", new JsonObject { ["active"] = true });
 
-        Assert.Equal("NOTIFICATION_CREATE", await seen.Task.WaitAsync(TimeSpan.FromSeconds(5)));
-    }
-
-    [Fact]
-    public async Task Any_rpc_command_can_be_sent()
-    {
-        await using var run = await AuthorizedAsync();
-
-        await run.Engine.CommandAsync("GET_GUILDS");
-
-        Assert.True(_discord.Saw("GET_GUILDS"));
+        Assert.Equal("SCREENSHARE_STATE_UPDATE", await seen.Task.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
     [Fact]
@@ -526,6 +535,26 @@ public class DiscordTests
         _discord.Running = false;
         await using var run = Start();
 
-        await Assert.ThrowsAsync<DiscordRpcException>(() => run.Engine.CommandAsync("GET_GUILDS"));
+        await Assert.ThrowsAsync<DiscordRpcException>(() => run.Session.CommandAsync("GET_GUILDS"));
+    }
+
+    [Fact]
+    public async Task The_host_gives_each_app_its_own_session_and_closes_them_with_their_owner()
+    {
+        var host = new SessionHost(_discord, _tokens, _ => new MemoryStore(), _ => true, (_, token) => Task.Delay(5, token), _ => { });
+        host.Open("acme.one", new SessionRequest(null, "One", "111"));
+        host.Open("acme.two", new SessionRequest("x", "Two", "222"));
+
+        await Until(() => host.Snapshot().All(view => view.State.Connected));
+        Assert.Equal(["111", "222"], _discord.Handshakes.Order());
+        Assert.Throws<KeyNotFoundException>(() => host.Get("acme.one", "x"));
+        Assert.Throws<ArgumentException>(() => host.Open("acme.one", new SessionRequest(null, null, "abc")));
+
+        await host.RemoveOwnerAsync("acme.one");
+        Assert.Equal(["acme.two/x"], host.Snapshot().Select(view => view.Id));
+        await Until(() => _discord.Open == 1);
+
+        await host.CloseAllAsync();
+        await Until(() => _discord.Open == 0);
     }
 }

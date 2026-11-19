@@ -176,10 +176,23 @@ public sealed class PolishTests
         Assert.Null(PanelLayout.HitTest(view, 0, 0));
     }
 
+    [Fact]
+    public void An_unusable_discord_tile_says_why_instead_of_pretending_to_be_on()
+    {
+        var state = Full with { DiscordReady = false, Muted = true, DiscordProblem = PanelClient.DiscordProblem(true, false) };
+        var mute = PanelLayout.Build(state, new PanelOptions()).Tiles.Single(tile => tile.Id == PanelLayout.Mute);
+
+        Assert.False(mute.Enabled);
+        Assert.False(mute.Active);
+        Assert.Equal("Нужна авторизация", mute.Value);
+        Assert.Equal("Discord не запущен", PanelClient.DiscordProblem(false, false));
+        Assert.Equal(string.Empty, PanelClient.DiscordProblem(true, true));
+    }
+
     [Theory]
     [InlineData(PanelLayout.Audio, "cap:vr.session", "audio.target.set", "desktop")]
-    [InlineData(PanelLayout.Mute, "cap:discord.client", "voice.mute", "true")]
-    [InlineData(PanelLayout.Deafen, "cap:discord.client", "voice.deafen", "true")]
+    [InlineData(PanelLayout.Mute, "cap:discord.remote", "voice.mute", "true")]
+    [InlineData(PanelLayout.Deafen, "cap:discord.remote", "voice.deafen", "true")]
     [InlineData(PanelLayout.Sleep, "cap:vr.pico.sleep", "sleep.set", "true")]
     [InlineData(PanelLayout.Sending, "cap:vrchat.chatbox", "chatbox.sending.set", "false")]
     [InlineData("status.1", "cap:vrchat.chatbox", "chatbox.status.set", "b")]
