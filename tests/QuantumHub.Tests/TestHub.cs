@@ -51,8 +51,12 @@ public sealed class TestHub : IAsyncDisposable
     /// <summary>Id плагина VRChat Chatbox.</summary>
     public const string Chatbox = "qh.vrchat.chatbox";
 
+    /// <summary>Id плагина Mobile.</summary>
+    public const string Mobile = "qh.mobile";
+
     private static readonly Dictionary<string, string> Projects = new()
     {
+        [Mobile] = "QuantumHub.Plugin.Mobile",
         [Uuid] = "QuantumHub.Plugin.UuidBackend",
         [Specs] = "QuantumHub.Plugin.SystemSpecs",
         [Window] = "QuantumHub.Plugin.Activity",

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Общий код телефона и плагина qh.mobile: кадры, соединение, сопряжение, поиск. Без Windows, без Android. -->
+  <PropertyGroup>
+    <TargetFramework>$(QhDotnet)</TargetFramework>
+    <Description>QuantumHub Mobile link: framing, connection, pairing and discovery shared by the phone app and the hub plugin.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="../../contracts/mobile/*.proto" ProtoRoot="../../contracts/mobile" GrpcServices="None" />
+  </ItemGroup>
+</Project>
