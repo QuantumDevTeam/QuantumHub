@@ -75,6 +75,11 @@ public sealed partial class MobileServer : IAsyncDisposable
     /// <summary>Решает, сопрягать ли телефон. По умолчанию всем отказ.</summary>
     public Func<PairingRequest, CancellationToken, Task<bool>> ApprovePairing { get; set; } = (_, _) => Task.FromResult(false);
 
+    /// <summary>
+    /// Объявить на соединении методы для телефона. Вызывается до ответа на приветствие: телефон может спросить сразу.
+    /// </summary>
+    public Action<LinkConnection, string>? ConfigureSession { get; set; }
+
     /// <summary>Телефон подключился и представился.</summary>
     public event Action<DeviceSession>? DeviceOnline;
     /// <summary>Телефон отключился.</summary>
@@ -193,6 +198,7 @@ public sealed partial class MobileServer : IAsyncDisposable
                 if (stored is null || !LinkSecurity.CheckToken(hello.Token.Span, stored.TokenHash))
                     throw new LinkException(LinkStatus.LinkDenied, "This phone is not paired with the hub.");
                 if (welcomed.Task.IsCompleted) throw new LinkException(LinkStatus.LinkInvalid, "Already welcomed.");
+                ConfigureSession?.Invoke(link!, hello.DeviceId);
 
                 welcomed.TrySetResult(new DeviceSession(hello.DeviceId, hello.Device ?? new DeviceInfo(), address, link));
                 _store.Save(stored with { Name = hello.Device?.Name ?? stored.Name, Model = hello.Device?.Model ?? stored.Model, LastSeen = DateTimeOffset.UtcNow });

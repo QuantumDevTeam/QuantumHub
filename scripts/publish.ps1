@@ -73,6 +73,7 @@ $plugins = @{
     'qh.mobile'              = 'plugins\QuantumHub.Plugin.Mobile\QuantumHub.Plugin.Mobile.csproj'
     'qh.mobile.screen'       = 'plugins\QuantumHub.Plugin.MobileScreen\QuantumHub.Plugin.MobileScreen.csproj'
     'qh.mobile.camera'       = 'plugins\QuantumHub.Plugin.MobileCamera\QuantumHub.Plugin.MobileCamera.csproj'
+    'qh.mobile.discord'      = 'plugins\QuantumHub.Plugin.MobileDiscord\QuantumHub.Plugin.MobileDiscord.csproj'
 }
 $companions = @{
     'qh.ui.notify'      = 'companions\QuantumHub.Notifier\QuantumHub.Notifier.csproj'

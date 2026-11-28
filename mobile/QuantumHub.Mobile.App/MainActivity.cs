@@ -35,6 +35,9 @@ public sealed class MainActivity : Activity
     private View _battery = null!;
     private Button _showScreen = null!;
     private Button _showCamera = null!;
+    private LinearLayout _panels = null!;
+    private View _panelsCard = null!;
+    private bool _panelsLoaded;
     private View _pairPanel = null!;
     private View _codePanel = null!;
     private TextView _code = null!;
@@ -68,6 +71,8 @@ public sealed class MainActivity : Activity
         base.OnResume();
         IsVisible = true;
         LinkService.StatusChanged += OnStatus;
+        LinkService.HubEvent += OnHubEvent;
+        _panelsLoaded = false;
         Refresh();
     }
 
@@ -75,10 +80,51 @@ public sealed class MainActivity : Activity
     {
         IsVisible = false;
         LinkService.StatusChanged -= OnStatus;
+        LinkService.HubEvent -= OnHubEvent;
         base.OnPause();
     }
 
     private void OnStatus() => RunOnUiThread(Refresh);
+
+    private void OnHubEvent(string topic, LinkPayload payload)
+    {
+        if (topic != "panels.changed") return;
+        RunOnUiThread(() =>
+        {
+            _panelsLoaded = false;
+            Refresh();
+        });
+    }
+
+    /// <summary>Пульты плагинов с ПК. Какие есть, решает ПК: поставил плагин с пультом — он появился здесь.</summary>
+    private async Task LoadPanelsAsync()
+    {
+        _panelsLoaded = true;
+        try
+        {
+            var service = LinkService.Current;
+            if (service is null) return;
+            var reply = await Task.Run(() => service.CallHubAsync("panels.list"));
+            var panels = reply.AsJson<List<System.Text.Json.JsonElement>>() ?? [];
+            _panels.RemoveAllViews();
+            foreach (var panel in panels)
+            {
+                var owner = panel.GetProperty("owner").GetString() ?? string.Empty;
+                var id = panel.GetProperty("id").GetString() ?? string.Empty;
+                var title = panel.GetProperty("title").GetString() ?? id;
+                var button = Flat(title + "   ›", Accent);
+                button.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
+                button.Click += (_, _) => StartActivity(new Intent(this, typeof(PanelActivity))
+                    .PutExtra(PanelActivity.OwnerExtra, owner).PutExtra(PanelActivity.IdExtra, id).PutExtra(PanelActivity.TitleExtra, title));
+                _panels.AddView(button);
+            }
+            _panelsCard.Visibility = panels.Count > 0 ? ViewStates.Visible : ViewStates.Gone;
+        }
+        catch (LinkException)
+        {
+            _panelsLoaded = false;
+        }
+    }
 
     private void Refresh()
     {
@@ -93,6 +139,15 @@ public sealed class MainActivity : Activity
         _status.Text = $"{(LinkService.Status.Length > 0 ? LinkService.Status : Text.T("Запускаю…", "Starting…"))}\n{hub.Host}:{hub.Port}";
         Tint(_dot, LinkService.Connected ? Good : Muted);
         _showScreen.Enabled = _showCamera.Enabled = LinkService.Connected;
+        if (!LinkService.Connected)
+        {
+            _panelsCard.Visibility = ViewStates.Gone;
+            _panelsLoaded = false;
+        }
+        else if (!_panelsLoaded)
+        {
+            _ = LoadPanelsAsync();
+        }
         _showScreen.Alpha = _showCamera.Alpha = LinkService.Connected ? 1f : 0.5f;
     }
 
@@ -158,6 +213,16 @@ public sealed class MainActivity : Activity
         battery.AddView(allow);
         _battery = battery;
         root.AddView(battery, Spaced());
+
+        // Пульты: компаньоны плагинов ПК, которые живут на телефоне.
+        var panelsCard = Card();
+        panelsCard.AddView(Label(Text.T("Пульты", "Remotes"), 18, null));
+        _panels = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        _panels.SetPadding(0, Dp(6), 0, 0);
+        panelsCard.AddView(_panels);
+        panelsCard.Visibility = ViewStates.Gone;
+        _panelsCard = panelsCard;
+        root.AddView(panelsCard, Spaced());
 
         // Поиск и сопряжение.
         var pair = new LinearLayout(this) { Orientation = Orientation.Vertical };

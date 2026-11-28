@@ -42,6 +42,9 @@ public sealed class LinkService : Service
     /// <summary>Поменялся <see cref="Status"/>. Вызывается не на главном потоке.</summary>
     public static event Action? StatusChanged;
 
+    /// <summary>Событие от хаба: топик и тело. Вызывается не на главном потоке.</summary>
+    public static event Action<string, LinkPayload>? HubEvent;
+
     /// <summary>Запускает службу.</summary>
     public static void Start(Context context) =>
         context.StartForegroundService(new Intent(context, typeof(LinkService)));
@@ -96,6 +99,15 @@ public sealed class LinkService : Service
         Connected = false;
         SetStatus(Text.T("Служба остановлена", "Service stopped"));
         base.OnDestroy();
+    }
+
+    /// <summary>Зовёт метод хаба: пульты и всё, что qh.mobile даёт телефону.</summary>
+    /// <exception cref="LinkException">Нет связи или хаб отказал.</exception>
+    public async Task<LinkPayload> CallHubAsync(string method, object? body = null, CancellationToken token = default)
+    {
+        var link = _current;
+        if (link is null || link.IsClosed) throw new LinkException(Protocol.Proto.LinkStatus.LinkError, Text.T("Нет связи с ПК", "No link to the PC"));
+        return await link.CallAsync(method, body is null ? LinkPayload.Empty : LinkPayload.Json(body), TimeSpan.FromSeconds(20), token);
     }
 
     /// <summary>
@@ -202,6 +214,7 @@ public sealed class LinkService : Service
                 (link, var welcome) = await PhoneLink.OpenAsync(hub, deviceId, AppStore.Device(this), l =>
                 {
                     foreach (var feature in _features) feature.Attach(l);
+                    l.EventReceived += (topic, payload) => HubEvent?.Invoke(topic, payload);
                 }, token);
 
                 Connected = true;

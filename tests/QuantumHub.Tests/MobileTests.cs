@@ -232,6 +232,62 @@ public sealed class MobileTests : IAsyncDisposable
         Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF }, received.Data.ToArray());
     }
 
+    [Fact]
+    public async Task A_plugin_panel_reaches_the_phone_and_only_registered_panels_are_callable()
+    {
+        await using var test = await TestHub.StartAsync(null, TestHub.Mobile);
+        await using var client = await test.ConnectAsync();
+        await client.CallAsync("hub", "hub.config.set", HubPayload.Proto(new ConfigSetRequest { PluginId = TestHub.Mobile, Key = "discovery", Json = "false" }));
+        await client.CallAsync("hub", "hub.config.set", HubPayload.Proto(new ConfigSetRequest { PluginId = TestHub.Mobile, Key = "port", Json = FreePort().ToString() }));
+        MobileStatus? status = null;
+        for (var i = 0; i < 50 && status?.Port is null or 0 or LinkDiscovery.DefaultPort; i++)
+        {
+            await Task.Delay(100);
+            status = (await client.CallAsync("cap:mobile.link", "mobile.status")).AsJson<MobileStatus>();
+        }
+
+        // Плагин с пультом — здесь его играет тестовый клиент.
+        await using var app = await test.ConnectAsync("test.panel.app");
+        JsonElement? pressed = null;
+        app.Handle("panel.get", (_, _) => ValueTask.FromResult(HubPayload.Json(new { title = "Test", tiles = new[] { new { id = "go", caption = "C", value = "V" } } })));
+        app.Handle("panel.press", (request, _) =>
+        {
+            pressed = request.Payload.AsJson<JsonElement>();
+            return ValueTask.FromResult(HubPayload.Json(new { message = "ok" }));
+        });
+        await app.CallAsync("cap:mobile.link", "panels.register", HubPayload.Json(new { id = "main", title = "Test panel" }));
+
+        var pairing = PhoneLink.PairAsync("127.0.0.1", status!.Port, DeviceId, Phone, _ => { }, CancellationToken.None);
+        while (!pairing.IsCompleted)
+        {
+            await client.CallAsync("hub", "hub.ui.event", HubPayload.Proto(new UiEvent { PluginId = TestHub.Mobile, PageId = "main", NodeId = "pair.accept", Event = "click" }));
+            await Task.WhenAny(pairing, Task.Delay(100));
+        }
+        var changed = new TaskCompletionSource<string>();
+        var (link, _) = await PhoneLink.OpenAsync(await pairing, DeviceId, Phone,
+            l => l.EventReceived += (topic, payload) => { if (topic == "panel.changed") changed.TrySetResult(payload.AsText()); }, CancellationToken.None);
+        await using var _ = link;
+
+        var list = (await link.CallAsync("panels.list")).AsJson<List<JsonElement>>()!;
+        var panel = Assert.Single(list);
+        Assert.Equal("test.panel.app", panel.GetProperty("owner").GetString());
+
+        var model = (await link.CallAsync("panel.get", LinkPayload.Json(new { owner = "test.panel.app", id = "main" }))).AsJson<JsonElement>();
+        Assert.Equal("V", model.GetProperty("tiles")[0].GetProperty("value").GetString());
+
+        var reply = (await link.CallAsync("panel.press", LinkPayload.Json(new { owner = "test.panel.app", id = "main", tile = "go" }))).AsJson<JsonElement>();
+        Assert.Equal("ok", reply.GetProperty("message").GetString());
+        Assert.Equal("go", pressed!.Value.GetProperty("tile").GetString());
+        Assert.Equal(DeviceId, pressed.Value.GetProperty("device").GetString());
+
+        // Чужой плагин через пульт не позвать.
+        var refused = await Assert.ThrowsAsync<LinkException>(() => link.CallAsync("panel.get", LinkPayload.Json(new { owner = "qh.mobile", id = "main" })));
+        Assert.Equal(LinkStatus.LinkNotFound, refused.Status);
+
+        await app.PublishAsync("mobile.panel.changed", HubPayload.Json(new { id = "main" }));
+        Assert.Contains("test.panel.app", await changed.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
     private static int FreePort()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);

@@ -76,6 +76,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
     private HubIdentity _identity = null!;
     private DeviceStore _store = null!;
     private MobileServer? _server;
+    private PhonePanels _panels = null!;
     private readonly SemaphoreSlim _restart = new(1, 1);
     private readonly Lock _gate = new();
     private (PairingRequest Request, TaskCompletionSource<bool> Decision)? _pending;
@@ -92,6 +93,8 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
         _context = context;
         _identity = HubIdentity.LoadOrCreate(context.Paths.DataDir, HubName());
         _store = new DeviceStore(context.Paths.DataDir);
+        _panels = new PhonePanels(context.Bus, () => _server?.Sessions ?? []);
+        await _panels.AttachAsync(token);
 
         context.Bus.Handle("mobile.devices", (_, _) => ValueTask.FromResult(HubPayload.Json(Devices())));
         context.Bus.Handle("mobile.status", (_, _) => ValueTask.FromResult(HubPayload.Json(new MobileStatus(
@@ -152,6 +155,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
             }, _identity, _store)
             {
                 ApprovePairing = AskUserAsync,
+                ConfigureSession = _panels.Configure,
             };
             server.DeviceOnline += session => Publish(OnlineTopic, HubPayload.Json(ToDevice(session.Id, session)));
             server.DeviceOffline += session =>

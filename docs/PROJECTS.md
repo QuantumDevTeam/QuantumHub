@@ -120,6 +120,7 @@ flowchart TD
 | [Mobile](../plugins/QuantumHub.Plugin.Mobile/README.md) | Связь с телефоном на Android: сопряжение, вызовы, события, потоки | `mobile.link` | `ui.notifications`* |
 | [Mobile Screen](../plugins/QuantumHub.Plugin.MobileScreen/README.md) | Экран телефона в окне | `mobile.screen` | `mobile.link` |
 | [Mobile Camera](../plugins/QuantumHub.Plugin.MobileCamera/README.md) | Камера телефона в окне и для других плагинов | `mobile.camera` | `mobile.link` |
+| [Mobile Discord](../plugins/QuantumHub.Plugin.MobileDiscord/README.md) | Пульт Discord в приложении на телефоне | | `mobile.link`, `discord.remote` |
 | [UUID Backend](../plugins/QuantumHub.Plugin.UuidBackend/README.md) | Пример: хабовая половина разделённого плагина | | |
 
 Звёздочкой отмечены необязательные зависимости: без них плагин работает, просто умеет меньше.
