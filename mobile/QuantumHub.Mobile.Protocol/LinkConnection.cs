@@ -207,12 +207,15 @@ public sealed class LinkConnection : IAsyncDisposable
     /// <param name="stream">Номер потока.</param>
     /// <param name="payload">Тело.</param>
     /// <param name="end">Последний ли кусок.</param>
+    /// <param name="urgent">
+    /// Не выбрасывать и пускать вперёд видео: для звука, который весит мало, а пропуски в нём слышны сразу.
+    /// </param>
     /// <returns><see langword="false"/>, если сеть не успевает и кусок выброшен.</returns>
-    public bool TrySendStream(uint stream, LinkPayload payload, bool end = false)
+    public bool TrySendStream(uint stream, LinkPayload payload, bool end = false, bool urgent = false)
     {
         var frame = StreamFrame(stream, payload, end);
         // Конец потока выбрасывать нельзя: другая сторона так и будет ждать.
-        if (end)
+        if (end || urgent)
         {
             Enqueue(frame);
             return true;

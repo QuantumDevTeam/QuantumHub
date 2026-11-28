@@ -58,7 +58,8 @@ APK ложится в `artifacts\mobile`. `-Device` — телефон в `adb d
 
 Кадры: `uint32` длина little-endian и `LinkFrame`. Запросы с ответами идут в обе стороны, события без ответа, потоки
 (`STREAM`) — куски видео с номером потока. Потоковых кадров в очереди держится не больше трёх: если Wi-Fi не успевает,
-старые выбрасываются, чтобы картинка не отставала.
+старые выбрасываются, чтобы картинка не отставала. Звук идёт срочно, вне этой очереди: он лёгкий, а пропуски в нём
+слышны сразу.
 
 ## API для плагинов на ПК
 
@@ -74,25 +75,46 @@ APK ложится в `artifacts\mobile`. `-Device` — телефон в `adb d
 | Топик | Тело |
 |---|---|
 | `mobile.device.online`, `mobile.device.offline` | телефон |
-| `mobile.event` | `{ device, topic, body }` — событие телефона, например `screen.stopped` |
+| `mobile.event` | `{ device, topic, body }` — событие телефона, например `screen.stopped` или `app.request` |
 | `mobile.stream.<device>.<n>` | кадр потока, тип в `contentType`, например `image/jpeg` |
 | `mobile.stream.ended` | `{ device, stream }` |
 
 Методы `link.*` служебные, `mobile.call` их не пропускает.
 
+### Просьбы с телефона
+
+Кнопки «Показать экран на ПК» и «Камера на ПК» в приложении ничего не включают сами: телефон публикует `app.request`
+с `{ feature, options }`, и это приходит плагинам как `mobile.event`. Решает и делает апп на ПК — так же, как если бы
+пользователь нажал кнопку на его странице.
+
 ### Общее окно
 
 Апп, которому нужно окно для потока, запускает `companion\QuantumHub.MobileMirror.exe` через `CompanionProcess` и
-публикует `mobile.view.opened` с `{ owner, key, title, topic, width, height, rotation, mirror }`. Закрыл пользователь
-окно — придёт вызов `view.close` с `{ key }` на `owner`. Закончил показ сам — `mobile.view.closed` с `{ owner, key }`.
+публикует `mobile.view.opened`:
+
+| Поле | Что это |
+|---|---|
+| `owner`, `key` | Кто показывает и что: туда уходят вызовы окна |
+| `title`, `topic`, `width`, `height` | Заголовок, топик кадров и их размер |
+| `rotation`, `mirror` | Повернуть и отразить кадр |
+| `audioTopic`, `audioFormat` | Звук, если есть: `audio/pcm;rate=48000;channels=2;bits=16` |
+| `kind`, `commands` | `screen` или `camera` и свои кнопки аппа, например `switch` |
+
+Окно вызывает у `owner`: `view.close {key}` — пользователь отключил показ, `view.open {key}` — подключить снова,
+`view.command {key, command}` — своя кнопка. Закончил показ сам — `mobile.view.closed` с `{ owner, key }`: окно не
+закрывается, а ждёт «Подключить». Тот же `owner` и `key` с новым топиком (другая камера) остаются в том же окне.
 Запустившись, окно публикует `mobile.view.ready`, и аппы объявляют свои показы заново.
+
+Крестик прячет окно в трей, показ при этом идёт. Из трея окно можно вернуть, показ отключить и подключить или выйти и
+всё остановить. В окне: отключить, звук (M), другая камера, повернуть, во весь экран (F11 или двойной щелчок), в трей,
+остановить и закрыть. Звук держится не дальше 250 мс от картинки: если сеть отстала, лишнее выбрасывается.
 
 ## Функции телефона
 
 | Функция | Методы | Что нужно на телефоне |
 |---|---|---|
 | `device.info` | `device.info` → имя, модель, Android, батарея | ничего |
-| `screen` | `screen.start {maxSize, fps, quality}` → `{stream, width, height}`, `screen.stop`; события `screen.stopped`, `screen.resized` | согласие на запись экрана каждый раз |
+| `screen` | `screen.start {maxSize, fps, quality, audio}` → `{stream, width, height, audioStream, audioFormat}`, `screen.stop`; события `screen.stopped`, `screen.resized` | согласие на запись экрана каждый раз; для звука ещё разрешение на запись звука (Android 10+) |
 | `camera` | `camera.list`, `camera.start {camera, width, height, fps, quality}` → `{stream, width, height, rotation, mirror}`, `camera.stop` | разрешение на камеру |
 
 Android не даёт включить запись экрана или камеру без человека. Если приложение не на экране, телефон показывает

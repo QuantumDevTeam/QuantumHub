@@ -33,6 +33,8 @@ public sealed class MainActivity : Activity
     private Button _search = null!;
     private View _connected = null!;
     private View _battery = null!;
+    private Button _showScreen = null!;
+    private Button _showCamera = null!;
     private View _pairPanel = null!;
     private View _codePanel = null!;
     private TextView _code = null!;
@@ -90,6 +92,8 @@ public sealed class MainActivity : Activity
         _hubName.Text = hub.HubName;
         _status.Text = $"{(LinkService.Status.Length > 0 ? LinkService.Status : Text.T("Запускаю…", "Starting…"))}\n{hub.Host}:{hub.Port}";
         Tint(_dot, LinkService.Connected ? Good : Muted);
+        _showScreen.Enabled = _showCamera.Enabled = LinkService.Connected;
+        _showScreen.Alpha = _showCamera.Alpha = LinkService.Connected ? 1f : 0.5f;
     }
 
     private View BuildLayout()
@@ -115,6 +119,16 @@ public sealed class MainActivity : Activity
         _status = Label(string.Empty, 14, Muted);
         _status.SetPadding(0, Dp(8), 0, Dp(16));
         connected.AddView(_status);
+        // Главное: одна кнопка — и на ПК открывается окно.
+        _showScreen = Primary(Text.T("Показать экран на ПК", "Show the screen on the PC"));
+        _showScreen.Click += (_, _) => Ask("screen", null);
+        connected.AddView(_showScreen, Spaced());
+        _showCamera = Primary(Text.T("Камера на ПК", "Camera on the PC"));
+        _showCamera.Background = Round(Dark ? Color.Rgb(0x3A, 0x3A, 0x48) : Color.Rgb(0xDD, 0xDD, 0xEE), Dp(24));
+        _showCamera.SetTextColor(Dark ? Color.White : Color.Rgb(0x20, 0x20, 0x30));
+        _showCamera.Click += (_, _) => Ask("camera", new { camera = "back" });
+        connected.AddView(_showCamera, Spaced());
+
         var forget = Flat(Text.T("Отключиться и забыть ПК", "Disconnect and forget the PC"), Bad);
         forget.Click += (_, _) =>
         {
@@ -305,6 +319,12 @@ public sealed class MainActivity : Activity
         _found.RemoveAllViews();
         if (error is not null) _found.AddView(Label(error, 14, Bad));
         Refresh();
+    }
+
+    private void Ask(string feature, object? options)
+    {
+        if (LinkService.Current?.RequestOnPc(feature, options) != true)
+            Toast.MakeText(this, Text.T("Нет связи с ПК", "No link to the PC"), ToastLength.Short)!.Show();
     }
 
     private bool IgnoresBatteryOptimizations =>

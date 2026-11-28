@@ -28,6 +28,7 @@ public sealed class LinkService : Service
     private WifiManager.WifiLock? _wifiLock;
     private bool _projecting;
     private bool _camera;
+    private LinkConnection? _current;
 
     /// <summary>Работающая служба.</summary>
     public static LinkService? Current { get; private set; }
@@ -95,6 +96,26 @@ public sealed class LinkService : Service
         Connected = false;
         SetStatus(Text.T("Служба остановлена", "Service stopped"));
         base.OnDestroy();
+    }
+
+    /// <summary>
+    /// Просит ПК что-то сделать с телефоном: «покажи экран», «включи камеру». Решает и делает плагин на ПК, телефон
+    /// только сообщает о желании. Плагины ловят это как mobile.event с топиком app.request.
+    /// </summary>
+    /// <returns><see langword="false"/>, если связи с ПК нет.</returns>
+    public bool RequestOnPc(string feature, object? options = null)
+    {
+        var link = _current;
+        if (link is null || link.IsClosed) return false;
+        try
+        {
+            link.Publish("app.request", LinkPayload.Json(new { feature, options }));
+            return true;
+        }
+        catch (LinkException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -184,6 +205,7 @@ public sealed class LinkService : Service
                 }, token);
 
                 Connected = true;
+                _current = link;
                 backoff = TimeSpan.FromSeconds(2);
                 SetStatus(Text.T($"Подключено к {welcome.HubName}", $"Connected to {welcome.HubName}"));
                 using (token.Register(() => _ = link.DisposeAsync()))
@@ -210,6 +232,7 @@ public sealed class LinkService : Service
             finally
             {
                 Connected = false;
+                _current = null;
                 foreach (var feature in _features) feature.Detach();
                 if (link is not null) await link.DisposeAsync();
             }

@@ -17,7 +17,8 @@ namespace QuantumHub.Mobile.App;
 /// <param name="MaxSize">Длинная сторона кадра, пикселей.</param>
 /// <param name="Fps">Не чаще, кадров в секунду.</param>
 /// <param name="Quality">Качество JPEG, 1–100.</param>
-internal sealed record ScreenOptions(int MaxSize = 1280, int Fps = 30, int Quality = 70);
+/// <param name="Audio">Передавать и звук приложений (Android 10+). Банки и часть игр его не отдают — это решает Android.</param>
+internal sealed record ScreenOptions(int MaxSize = 1280, int Fps = 30, int Quality = 70, bool Audio = true);
 
 /// <summary>
 /// screen: показ экрана на ПК. screen.start спрашивает у пользователя разрешение (так требует Android, каждый раз) и
@@ -50,7 +51,12 @@ internal sealed class ScreenFeature(LinkService service) : IPhoneFeature
     private async ValueTask<LinkPayload> StartAsync(LinkConnection link, ScreenOptions options, CancellationToken token)
     {
         StopCapture();
-        options = new ScreenOptions(Math.Clamp(options.MaxSize, 320, 4096), Math.Clamp(options.Fps, 1, 60), Math.Clamp(options.Quality, 10, 100));
+        options = options with
+        {
+            MaxSize = Math.Clamp(options.MaxSize, 320, 4096),
+            Fps = Math.Clamp(options.Fps, 1, 60),
+            Quality = Math.Clamp(options.Quality, 10, 100),
+        };
 
         var consent = await ProjectionConsent.RequestAsync(service, ConsentTimeout, token)
                       ?? throw new LinkException(LinkStatus.LinkDenied, Text.T("Показ экрана не разрешён на телефоне.", "Screen sharing was not allowed on the phone."));
@@ -67,7 +73,7 @@ internal sealed class ScreenFeature(LinkService service) : IPhoneFeature
             lock (_gate)
             {
                 stream = ++_nextStream;
-                capture = new ScreenCapture(service, projection, options, link, stream, () =>
+                capture = new ScreenCapture(service, projection, options, link, stream, PlaybackAudio.StreamFor(stream), () =>
                 {
                     lock (_gate)
                     {
@@ -77,7 +83,15 @@ internal sealed class ScreenFeature(LinkService service) : IPhoneFeature
                 _capture = capture;
             }
             capture.Start();
-            return LinkPayload.Json(new { stream, width = capture.Width, height = capture.Height, contentType = "image/jpeg" });
+            return LinkPayload.Json(new
+            {
+                stream,
+                width = capture.Width,
+                height = capture.Height,
+                contentType = "image/jpeg",
+                audioStream = capture.AudioStream,
+                audioFormat = capture.AudioStream == 0 ? null : PlaybackAudio.Format,
+            });
         }
         catch
         {
@@ -164,6 +178,23 @@ public sealed class ProjectionActivity : Activity
     {
         base.OnCreate(savedInstanceState);
         if (savedInstanceState is not null) return;
+
+        // Звук экрана Android отдаёт только с разрешением на запись звука. Откажут — экран пойдёт без звука.
+        if (OperatingSystem.IsAndroidVersionAtLeast(29) &&
+            CheckSelfPermission(Android.Manifest.Permission.RecordAudio) != Android.Content.PM.Permission.Granted)
+            RequestPermissions([Android.Manifest.Permission.RecordAudio], RequestCode);
+        else
+            AskForScreen();
+    }
+
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Android.Content.PM.Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        AskForScreen();
+    }
+
+    private void AskForScreen()
+    {
         var manager = SystemServices.Get<MediaProjectionManager>(this, MediaProjectionService);
         StartActivityForResult(manager.CreateScreenCaptureIntent(), RequestCode);
     }
@@ -205,8 +236,13 @@ internal sealed class ScreenCapture : Java.Lang.Object, ImageReader.IOnImageAvai
     private long _lastFrame;
     private int _stopped;
 
-    public ScreenCapture(LinkService service, MediaProjection projection, ScreenOptions options, LinkConnection link, uint stream, Action onStopped)
+    private PlaybackAudio? _audio;
+    private readonly uint _audioStream;
+
+    public ScreenCapture(LinkService service, MediaProjection projection, ScreenOptions options, LinkConnection link, uint stream,
+        uint audioStream, Action onStopped)
     {
+        _audioStream = audioStream;
         _service = service;
         _projection = projection;
         _options = options;
@@ -216,6 +252,9 @@ internal sealed class ScreenCapture : Java.Lang.Object, ImageReader.IOnImageAvai
     }
 
     public uint Stream { get; }
+
+    /// <summary>Номер потока звука или 0, если звука нет: выключен, нет разрешения или Android старше 10.</summary>
+    public uint AudioStream => _audio is null ? 0 : _audioStream;
     public int Width { get; private set; }
     public int Height { get; private set; }
 
@@ -232,6 +271,7 @@ internal sealed class ScreenCapture : Java.Lang.Object, ImageReader.IOnImageAvai
         _display = _projection.CreateVirtualDisplay("QuantumHub", Width, Height, _dpi, (DisplayFlags)(int)VirtualDisplayFlags.AutoMirror, _reader.Surface, null, _handler)
                    ?? throw new LinkException(LinkStatus.LinkError, "No virtual display.");
         SystemServices.Get<DisplayManager>(_service, Context.DisplayService).RegisterDisplayListener(this, _handler);
+        if (_options.Audio) _audio = PlaybackAudio.TryStart(_service, _projection, _link, _audioStream);
     }
 
     public void Stop(bool byUser)
@@ -247,6 +287,7 @@ internal sealed class ScreenCapture : Java.Lang.Object, ImageReader.IOnImageAvai
         catch (Java.Lang.Exception)
         {
         }
+        _audio?.Stop();
         _thread?.QuitSafely();
         _bitmap?.Recycle();
         _link.TrySendStream(Stream, LinkPayload.Empty, end: true);
