@@ -70,11 +70,17 @@ $plugins = @{
     'qh.vr.dashboard'        = 'plugins\QuantumHub.Plugin.VrDashboard\QuantumHub.Plugin.VrDashboard.csproj'
     'qh.vrchat.osc'          = 'plugins\QuantumHub.Plugin.VrChatOsc\QuantumHub.Plugin.VrChatOsc.csproj'
     'qh.vrchat.chatbox'      = 'plugins\QuantumHub.Plugin.Chatbox\QuantumHub.Plugin.Chatbox.csproj'
+    'qh.mobile'              = 'plugins\QuantumHub.Plugin.Mobile\QuantumHub.Plugin.Mobile.csproj'
+    'qh.mobile.screen'       = 'plugins\QuantumHub.Plugin.MobileScreen\QuantumHub.Plugin.MobileScreen.csproj'
+    'qh.mobile.camera'       = 'plugins\QuantumHub.Plugin.MobileCamera\QuantumHub.Plugin.MobileCamera.csproj'
 }
 $companions = @{
     'qh.ui.notify'      = 'companions\QuantumHub.Notifier\QuantumHub.Notifier.csproj'
     'qh.vrchat.chatbox' = 'companions\QuantumHub.VrChatPanel\QuantumHub.VrChatPanel.csproj'
     'qh.vr.dashboard'   = 'companions\QuantumHub.VrDashboard\QuantumHub.VrDashboard.csproj'
+    # Одно окно на все аппы телефона: каждый кладёт себе копию, работает первая запущенная.
+    'qh.mobile.screen'  = 'companions\QuantumHub.MobileMirror\QuantumHub.MobileMirror.csproj'
+    'qh.mobile.camera'  = 'companions\QuantumHub.MobileMirror\QuantumHub.MobileMirror.csproj'
 }
 if (-not $NoGui) { PublishApp 'src\QuantumHub.Gui\QuantumHub.Gui.csproj' (Join-Path $Output 'gui') }
 

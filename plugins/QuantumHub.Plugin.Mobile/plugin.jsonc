@@ -1,0 +1,62 @@
+// Ядро связи с телефоном: сопряжение, соединения, вызовы, события и потоки. Своих функций у него нет,
+// их дают аппы вроде qh.mobile.screen. Приложение для телефона лежит в mobile/QuantumHub.Mobile.App.
+{
+  "id": "qh.mobile",
+  "name": "Mobile",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Связь с телефоном на Android по локальной сети. Другие плагины через неё зовут функции телефона: экран, камеру и прочее.",
+  "author": "QuantumDevTeam",
+  "service": { "assembly": "QuantumHub.Plugin.Mobile.dll" },
+  "provides": [ { "name": "mobile.link", "version": "1.0.0" } ],
+  "dependencies": [
+    { "capability": "ui.notifications", "optional": true, "when": "lazy" }
+  ],
+  "settings": [
+    {
+      "key": "hubName",
+      "group": "Сеть",
+      "type": "string",
+      "title": "Имя на телефоне",
+      "description": "Пусто — имя компьютера.",
+      "default": ""
+    },
+    {
+      "key": "port",
+      "group": "Сеть",
+      "type": "number",
+      "title": "Порт TCP",
+      "default": 47820,
+      "min": 1024,
+      "max": 65535
+    },
+    {
+      "key": "discovery",
+      "group": "Сеть",
+      "type": "bool",
+      "title": "Отвечать на поиск",
+      "description": "Телефон найдёт ПК сам. Без этого адрес вводится вручную.",
+      "default": true
+    },
+    {
+      "key": "allowPairing",
+      "group": "Сопряжение",
+      "type": "bool",
+      "title": "Принимать новые телефоны",
+      "description": "Каждый новый телефон всё равно надо подтвердить кодом.",
+      "default": true
+    }
+  ],
+  "locales": {
+    "en": {
+      "description": "Links an Android phone over the local network. Other plugins use it to call phone features: the screen, the camera and more.",
+      "groups": { "Сеть": "Network", "Сопряжение": "Pairing" },
+      "settings": {
+        "hubName": { "title": "Name on the phone", "description": "Empty means the computer name." },
+        "port": { "title": "TCP port" },
+        "discovery": { "title": "Answer discovery", "description": "The phone finds the PC by itself. Without it, type the address." },
+        "allowPairing": { "title": "Accept new phones", "description": "Each new phone still has to be confirmed with a code." }
+      }
+    }
+  }
+}
