@@ -23,7 +23,10 @@ public sealed record PhoneInfo(string Id, string Name, string Model, bool Online
 /// <param name="Width">Ширина кадра на старте. Повернуть телефон можно: размер есть в каждом кадре.</param>
 /// <param name="Height">Высота кадра на старте.</param>
 /// <param name="ContentType">Формат кадров, сейчас image/jpeg.</param>
-public sealed record MirrorSession(string Device, string DeviceName, uint Stream, string Topic, int Width, int Height, string ContentType);
+/// <param name="AudioTopic">Топик звука телефона или <see langword="null"/>, если телефон его не отдаёт.</param>
+/// <param name="AudioFormat">Формат звука, например audio/pcm;rate=48000;channels=2;bits=16.</param>
+public sealed record MirrorSession(string Device, string DeviceName, uint Stream, string Topic, int Width, int Height, string ContentType,
+    string? AudioTopic = null, string? AudioFormat = null);
 
 /// <summary>Запросы screen.open и screen.close.</summary>
 /// <param name="Device">Id телефона.</param>
@@ -68,6 +71,29 @@ public sealed class MobileScreenPlugin : IHubPlugin, IUiProvider
         context.Bus.Handle("screen.sessions", (_, _) => ValueTask.FromResult(HubPayload.Json(_sessions.Values.ToList())));
 
         // Окно общее для всех аппов qh.mobile: оно закрылось — показ больше не нужен.
+        // Кнопка «Подключить» в окне или трее: показ остановлен, окно осталось.
+        context.Bus.Handle("view.open", async (request, t) =>
+        {
+            if (request.Payload.AsJson<JsonElement>().TryGetProperty("key", out var key) && key.GetString() is { } device)
+                await OpenAsync(device, t);
+            return HubPayload.Empty;
+        });
+
+        // Кнопка на телефоне: «Показать экран на ПК».
+        await context.Bus.SubscribeAsync("mobile.event", e =>
+        {
+            var phoneEvent = e.Payload.AsJson<JsonElement>();
+            if (phoneEvent.GetProperty("topic").GetString() != "app.request") return;
+            if (!phoneEvent.TryGetProperty("body", out var body) || body.ValueKind != JsonValueKind.Object) return;
+            if (!body.TryGetProperty("feature", out var feature) || feature.GetString() != "screen") return;
+            var device = phoneEvent.GetProperty("device").GetString() ?? string.Empty;
+            _ = Task.Run(async () =>
+            {
+                try { await OpenAsync(device, CancellationToken.None); }
+                catch (HubCallException ex) { context.Logger.Warning(ex.Message); }
+            });
+        }, token);
+
         context.Bus.Handle("view.close", async (request, _) =>
         {
             if (request.Payload.AsJson<JsonElement>().TryGetProperty("key", out var key) && key.GetString() is { } device)
@@ -147,6 +173,7 @@ public sealed class MobileScreenPlugin : IHubPlugin, IUiProvider
                     maxSize = (int)config.Get("maxSize", 1280d),
                     fps = (int)config.Get("fps", 30d),
                     quality = (int)config.Get("quality", 70d),
+                    audio = config.Get("audio", true),
                 },
                 timeoutSeconds = 100,
             }), TimeSpan.FromSeconds(110), token);
@@ -155,7 +182,9 @@ public sealed class MobileScreenPlugin : IHubPlugin, IUiProvider
             var stream = started.GetProperty("stream").GetUInt32();
             var session = new MirrorSession(device, phone.Name, stream, $"mobile.stream.{device}.{stream}",
                 started.GetProperty("width").GetInt32(), started.GetProperty("height").GetInt32(),
-                started.TryGetProperty("contentType", out var type) ? type.GetString() ?? "image/jpeg" : "image/jpeg");
+                started.TryGetProperty("contentType", out var type) ? type.GetString() ?? "image/jpeg" : "image/jpeg",
+                started.TryGetProperty("audioStream", out var audio) && audio.GetUInt32() is > 0 and var audioStream ? $"mobile.stream.{device}.{audioStream}" : null,
+                started.TryGetProperty("audioFormat", out var audioFormat) ? audioFormat.GetString() : null);
 
             _sessions[device] = session;
             _viewer.Ensure();
@@ -184,6 +213,9 @@ public sealed class MobileScreenPlugin : IHubPlugin, IUiProvider
         topic = session.Topic,
         width = session.Width,
         height = session.Height,
+        audioTopic = session.AudioTopic,
+        audioFormat = session.AudioFormat,
+        kind = "screen",
     };
 
     private async Task CloseAsync(string device, bool tellPhone)

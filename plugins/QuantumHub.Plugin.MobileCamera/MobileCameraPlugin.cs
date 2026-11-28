@@ -57,6 +57,7 @@ public sealed class MobileCameraPlugin : IHubPlugin, IUiProvider
     private readonly ConcurrentDictionary<string, byte> _starting = new();
     private volatile List<PhoneInfo> _phones = [];
     private string _status = string.Empty;
+    private readonly ConcurrentDictionary<string, string> _lastCamera = new();
 
     /// <inheritdoc/>
     public async Task StartAsync(IPluginContext context, CancellationToken token)
@@ -76,6 +77,41 @@ public sealed class MobileCameraPlugin : IHubPlugin, IUiProvider
             return HubPayload.Empty;
         });
         context.Bus.Handle("camera.sessions", (_, _) => ValueTask.FromResult(HubPayload.Json(_sessions.Values.ToList())));
+        // «Подключить» в окне или трее: камера была выключена, окно осталось.
+        context.Bus.Handle("view.open", async (request, t) =>
+        {
+            if (request.Payload.AsJson<JsonElement>().TryGetProperty("key", out var key) && key.GetString() is { } device)
+                await OpenAsync(device, _lastCamera.GetValueOrDefault(device), showWindow: true, t);
+            return HubPayload.Empty;
+        });
+
+        // Кнопки окна, которые знает только этот апп.
+        context.Bus.Handle("view.command", async (request, t) =>
+        {
+            var command = request.Payload.AsJson<JsonElement>();
+            var device = command.GetProperty("key").GetString() ?? string.Empty;
+            if (command.GetProperty("command").GetString() == "switch" && _sessions.TryGetValue(device, out var session))
+                await OpenAsync(device, session.Facing == "front" ? "back" : "front", showWindow: true, t);
+            return HubPayload.Empty;
+        });
+
+        // Кнопка на телефоне: «Камера на ПК».
+        await context.Bus.SubscribeAsync("mobile.event", e =>
+        {
+            var phoneEvent = e.Payload.AsJson<JsonElement>();
+            if (phoneEvent.GetProperty("topic").GetString() != "app.request") return;
+            if (!phoneEvent.TryGetProperty("body", out var body) || body.ValueKind != JsonValueKind.Object) return;
+            if (!body.TryGetProperty("feature", out var feature) || feature.GetString() != "camera") return;
+            var camera = body.TryGetProperty("options", out var options) && options.ValueKind == JsonValueKind.Object &&
+                         options.TryGetProperty("camera", out var c) ? c.GetString() : null;
+            var device = phoneEvent.GetProperty("device").GetString() ?? string.Empty;
+            _ = Task.Run(async () =>
+            {
+                try { await OpenAsync(device, camera, showWindow: true, CancellationToken.None); }
+                catch (HubCallException ex) { context.Logger.Warning(ex.Message); }
+            });
+        }, token);
+
         context.Bus.Handle("view.close", async (request, _) =>
         {
             if (request.Payload.AsJson<JsonElement>().TryGetProperty("key", out var key) && key.GetString() is { } device)
@@ -162,6 +198,7 @@ public sealed class MobileCameraPlugin : IHubPlugin, IUiProvider
                 started.GetProperty("rotation").GetInt32(), started.GetProperty("mirror").GetBoolean());
 
             _sessions[device] = session;
+            _lastCamera[device] = session.Facing;
             Publish(OpenedTopic, session);
             if (showWindow)
             {
@@ -199,6 +236,8 @@ public sealed class MobileCameraPlugin : IHubPlugin, IUiProvider
         // Веб-камера на столе стоит горизонтально: поворачиваем, только если пользователь так хочет.
         rotation = _context.Config.Get("rotate", false) ? session.Rotation : 0,
         mirror = session.Mirror && _context.Config.Get("mirrorFront", true),
+        kind = "camera",
+        commands = new[] { "switch" },
     };
 
     private async Task CloseAsync(string device, bool tellPhone)

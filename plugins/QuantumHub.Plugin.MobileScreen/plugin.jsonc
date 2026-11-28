@@ -32,6 +32,14 @@
       "max": 60
     },
     {
+      "key": "audio",
+      "group": "Звук",
+      "type": "bool",
+      "title": "Передавать звук телефона",
+      "description": "Android 10+. Звук играет в окне на ПК, кнопка мьюта там же. Банки и часть игр звук не отдают.",
+      "default": true
+    },
+    {
       "key": "quality",
       "group": "Картинка",
       "type": "number",
@@ -44,11 +52,12 @@
   "locales": {
     "en": {
       "description": "Shows the phone screen in a window on the PC. The phone connects through the Mobile plugin.",
-      "groups": { "Картинка": "Picture" },
+      "groups": { "Картинка": "Picture", "Звук": "Sound" },
       "settings": {
         "maxSize": { "title": "Long side, pixels", "description": "Bigger is sharper but heavier for Wi-Fi and the phone." },
         "fps": { "title": "Frames per second, at most" },
-        "quality": { "title": "JPEG quality" }
+        "quality": { "title": "JPEG quality" },
+        "audio": { "title": "Send the phone sound", "description": "Android 10+. The sound plays in the window on the PC, with a mute button there. Banking apps and some games do not give their sound." }
       }
     }
   }
