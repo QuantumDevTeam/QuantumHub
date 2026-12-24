@@ -1,0 +1,6 @@
+# В репозитории всегда LF, в рабочей копии как удобно системе.
+* text=auto
+
+*.sln text eol=crlf
+*.png binary
+*.ico binary
