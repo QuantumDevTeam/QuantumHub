@@ -47,3 +47,9 @@ public sealed record MicLevelsRequest(IReadOnlyList<string>? Ids);
 /// <param name="Peak">Текущий уровень от 0 до 1. Ноль, если микрофон не слушается.</param>
 /// <param name="Listening">Открыт ли поток записи, то есть настоящий ли уровень в <paramref name="Peak"/>.</param>
 public sealed record MicLevel(string Id, string Name, bool Bluetooth, bool IsDefault, double Peak, bool Listening);
+
+/// <summary>Ответ volume.get: громкость устройства вывода по умолчанию.</summary>
+/// <param name="Level">Громкость от 0 до 1.</param>
+/// <param name="Muted">Выключен ли звук.</param>
+/// <param name="Available">Удалось ли прочитать громкость: устройства может не быть.</param>
+public sealed record VolumeState(double Level, bool Muted, bool Available);

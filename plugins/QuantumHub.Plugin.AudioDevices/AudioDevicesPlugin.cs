@@ -24,11 +24,13 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
     private AudioCurrent? _last;
     private CancellationTokenSource? _stop;
     private Task? _loop;
+    private MasterVolume _volume = null!;
 
     /// <inheritdoc/>
     public Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
+        _volume = new MasterVolume();
         _meters = new MicMeterPool(id => new WasapiMicMeter(id), TimeProvider.System, context.Logger.Warning);
         context.Bus.Handle("devices.list", (_, _) => ValueTask.FromResult(HubPayload.Json(_audio.List())));
         context.Bus.Handle("devices.current", (_, _) => ValueTask.FromResult(HubPayload.Json(_audio.Current())));
@@ -51,6 +53,10 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
             await FadeAsync(change, token);
             return HubPayload.Empty;
         });
+        
+        context.Bus.Handle("volume.get", (_, _) =>
+            ValueTask.FromResult(HubPayload.Json(_volume.Current)));
+        ShowVolume();
 
         context.Bus.Handle("mics.levels", (request, _) =>
         {
@@ -70,6 +76,16 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
         if (_stop is not null) await _stop.CancelAsync();
         if (_loop is not null) await _loop;
         _meters.Dispose();
+        _volume.Dispose();
+    }
+    
+    private void ShowVolume()
+    {
+        var volume = _volume.Current;
+        _context.Ui.Set("volume", !volume.Available
+            ? Loc.T("нет устройства", "no device")
+            : Loc.T($"{volume.Level:P0}{(volume.Muted ? " (выключен)" : string.Empty)}",
+                $"{volume.Level:P0}{(volume.Muted ? " (muted)" : string.Empty)}"));
     }
 
     /// <summary>Спрашивает только про то, что правда есть: мусорный id не должен превращаться в попытки открыть устройство.</summary>
@@ -103,6 +119,8 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
                 {
                     _meters.Expire();
                     CheckForChange();
+                    if (!_volume.Current.Available) _volume.Rebind();
+                    ShowVolume();
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -125,6 +143,8 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
             _last = current;
         }
 
+        // Громкость принадлежит устройству: после его смены подписка переезжает на новое.
+        _volume.Rebind();
         _context.Ui.Set("playback", current.Playback?.Name ?? Loc.T("нет", "none"));
         _context.Ui.Set("recording", current.Recording?.Name ?? Loc.T("нет", "none"));
         _ = _context.Bus.PublishAsync(ChangedTopic, HubPayload.Json(current));
@@ -142,6 +162,7 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
         yield return Ui.Page("main", Loc.T("Устройства", "Devices"), "E767",
             Ui.KeyValue(Loc.T("Наушники сейчас", "Current output"), "playback"),
             Ui.KeyValue(Loc.T("Микрофон сейчас", "Current microphone"), "recording"),
+            Ui.KeyValue(Loc.T("Громкость системы", "System volume"), "volume"),
             Ui.Text(Loc.T("Наушники и динамики", "Headphones and speakers"), "subtitle"),
             Ui.BoundText("playbackDevices", "mono"),
             Ui.Text(Loc.T("Микрофоны", "Microphones"), "subtitle"),
