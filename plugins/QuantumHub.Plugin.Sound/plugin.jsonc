@@ -1,0 +1,49 @@
+// Проигрывает звуки по просьбе других плагинов: несколько сразу, файл или данные в памяти, плюс системный бип.
+{
+  "id": "qh.sound",
+  "name": "Sound",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Проигрывает звуки для других плагинов: несколько звуков сразу, общая громкость, WAV, MP3 и другие форматы Windows, плюс системный бип.",
+  "author": "QuantumDevTeam",
+  "service": { "assembly": "QuantumHub.Plugin.Sound.dll" },
+  "provides": [ { "name": "audio.sound", "version": "1.0.0" } ],
+  "settings": [
+    {
+      "key": "volume",
+      "type": "number",
+      "group": "Воспроизведение",
+      "title": "Общая громкость, %",
+      "description": "Действует на все звуки плагина. Системный бип громкость не слушает.",
+      "default": 100,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "enabled",
+      "type": "bool",
+      "group": "Воспроизведение",
+      "title": "Проигрывать звуки",
+      "description": "Выключенный плагин продолжает принимать вызовы, но молчит.",
+      "default": true
+    }
+  ],
+  "locales": {
+    "en": {
+      "description": "Plays sounds for other plugins: several at once, master volume, WAV, MP3 and other Windows formats, plus a system beep.",
+      "groups": {
+        "Воспроизведение": "Playback"
+      },
+      "settings": {
+        "volume": {
+          "title": "Master volume, %",
+          "description": "Applies to every sound of the plugin. The system beep ignores it."
+        },
+        "enabled": {
+          "title": "Play sounds",
+          "description": "When off, the plugin still answers calls but stays silent."
+        }
+      }
+    }
+  }
+}
