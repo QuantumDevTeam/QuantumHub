@@ -32,14 +32,13 @@ place.
 
 ## Project Status
 
-QuantumHub is currently in active development.
+QuantumHub is stable since `v1.0.0` and still in active development.
 
-* APIs are unstable
-* Internal architecture may change
-* Breaking changes are expected
+* The public API follows Semantic Versioning. [Versioning.md](docs/Versioning.md) lists what it covers
+* A breaking change of the public API needs a new major version, so discuss it first
+* Everything else, such as the core, the GUI and the installer, is internal and may change at any time
 
-By contributing, you acknowledge that the project is evolving and that some work may need to
-be revised or refactored in the future.
+By contributing, you acknowledge that some work may need to be revised or refactored in the future.
 
 ---
 
@@ -116,7 +115,10 @@ workflow and versioning rules.
 
 ## Licensing and Contributions
 
-By submitting contributions, you agree to the project's contribution terms.
+Every contributor signs the [Contributor License Agreement](https://github.com/QuantumDevTeam/.github/blob/master/licensing/CLA.md)
+once. A bot asks for it in your first pull request, and the pull request cannot be merged before that.
+
+Open pull requests against `develop`: `main` is reserved for QuantumDevTeam members.
 
 Contributions are provided "as is", without warranty of any kind, express or implied.
 
