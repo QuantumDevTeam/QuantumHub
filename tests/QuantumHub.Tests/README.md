@@ -24,6 +24,7 @@ dotnet test tests/QuantumHub.Tests
 | `DiscordPresenceTests.cs` | Конвейер Rich Presence: реестр аппов, очереди на позициях, соединения по Client ID и лимит частоты |
 | `DiscordNoticeTests.cs` | Уведомления Discord о подключении и авторизации |
 | `MobileTests.cs` | Связь с телефоном по настоящему TLS: сопряжение, вызовы, события, потоки |
+| `PresenceTests.cs` | Движок статусов: приоритет, бейджи, выдержка и удержание. Чистая логика |
 | `SoundTests.cs` | Источники звука и WAV без звуковой карты |
 | `SoundLiveTests.cs` | Микшер на настоящем устройстве вывода, громкость 0 |
 | `ReleaseTests.cs` | Перезапуски, ссылки, командная строка и сторож |
