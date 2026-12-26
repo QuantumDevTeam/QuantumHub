@@ -22,3 +22,13 @@ powershell -ExecutionPolicy Bypass -File scripts/docs.ps1 -Serve
 
 С `-Serve` сайт откроется на `http://localhost:8080`. Открыть `index.html` просто как файл не получится: поиск и
 навигации нужен веб-сервер.
+
+## release.ps1
+
+Прогоняет тесты, вызывает `publish.ps1` и собирает релиз в `artifacts/release`: установщик, `.qhp`, пакеты SDK и
+контрольные суммы. Папка вывода при этом стирается. `-SkipTests` пропускает тесты, `-Output` меняет папку.
+
+## android-setup.ps1 и android-build.ps1
+
+Первый ставит всё для сборки приложения Android в одну папку, второй собирает APK в `artifacts/mobile` и с `-Install`
+ставит его на телефон. Подробнее в [mobile/README.md](../mobile/README.md).
