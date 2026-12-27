@@ -78,6 +78,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
     private MobileServer? _server;
     private PhonePanels _panels = null!;
     private PhoneNotices _notices = null!;
+    private PhoneLinks _links = null!;
     private readonly SemaphoreSlim _restart = new(1, 1);
     private readonly Lock _gate = new();
     private (PairingRequest Request, TaskCompletionSource<bool> Decision)? _pending;
@@ -98,6 +99,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
         await _panels.AttachAsync(token);
         _notices = new PhoneNotices(context.Bus, () => _server?.Sessions ?? []);
         await _notices.AttachAsync(token);
+        _links = new PhoneLinks(context.Logger);
 
         context.Bus.Handle("mobile.devices", (_, _) => ValueTask.FromResult(HubPayload.Json(Devices())));
         context.Bus.Handle("mobile.status", (_, _) => ValueTask.FromResult(HubPayload.Json(new MobileStatus(
@@ -162,6 +164,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
                 {
                     _panels.Configure(link, device);
                     _notices.Configure(link, device);
+                    _links.Configure(link);
                 },
             };
             server.DeviceOnline += session => Publish(OnlineTopic, HubPayload.Json(ToDevice(session.Id, session)));
