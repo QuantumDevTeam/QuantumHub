@@ -17,6 +17,10 @@ public sealed class MasterVolume : IDisposable
     /// <summary>Создаёт объект и сразу подписывается на устройство по умолчанию, если оно есть.</summary>
     public MasterVolume() => Rebind();
 
+    // #<UNRV>
+    /// <summary>Громкость или mute поменялись, кто бы это ни сделал. Вызывается с потока Windows, задерживать его нельзя.</summary>
+    public event Action? Changed;
+
     /// <summary>Текущая громкость. Читается с любого потока.</summary>
     public VolumeState Current
     {
@@ -123,6 +127,8 @@ public sealed class MasterVolume : IDisposable
             _level = data.MasterVolume;
             _muted = data.Muted;
         }
+
+        Changed?.Invoke();
     }
 
     /// <inheritdoc/>
