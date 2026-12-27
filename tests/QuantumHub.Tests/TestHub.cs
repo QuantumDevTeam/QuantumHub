@@ -45,6 +45,9 @@ public sealed class TestHub : IAsyncDisposable
     /// <summary>Id плагина Music.</summary>
     public const string Music = "qh.music";
 
+    /// <summary>Id плагина Sound.</summary>
+    public const string Sound = "qh.sound";
+
     /// <summary>Id плагина VRChat OSC.</summary>
     public const string Osc = "qh.vrchat.osc";
 
@@ -66,6 +69,7 @@ public sealed class TestHub : IAsyncDisposable
         [AntiSleep] = "QuantumHub.Plugin.PicoAntiSleep",
         [Notify] = "QuantumHub.Plugin.Notifications",
         [Music] = "QuantumHub.Plugin.Music",
+        [Sound] = "QuantumHub.Plugin.Sound",
         [Discord] = "QuantumHub.Plugin.Discord",
         [DiscordStatus] = "QuantumHub.Plugin.DiscordStatus",
         [DiscordRemote] = "QuantumHub.Plugin.DiscordRemote",

@@ -16,6 +16,11 @@ Id: `qh.audio`. Вид: папка с манифестом и зависимос
 | `sessions.list` | нет | `[ { "process", "volume", "peak", "muted" } ]` |
 | `sessions.volume` | `{ "process", "volume", "fadeMs" }` | нет |
 | `mics.levels` | `{ "ids": [ ... ] }` | `[ { "id", "name", "bluetooth", "isDefault", "peak", "listening" } ]` |
+| `volume.get` | нет | `{ "level": 0..1, "muted": bool, "available": bool }` |
+
+`volume.get` читает громкость устройства вывода по умолчанию: `level` от 0 до 1, `muted` и `available`.
+Если устройства нет или громкость у него не читается, `available` равно `false`. События об изменении громкости
+пока нет: спрашивай `volume.get`, изменение замечается сразу, а смена устройства — в течение `checkSeconds`.
 
 Событие `audio.default.changed` приходит с телом как у `devices.current`, кто бы ни сменил устройство: плагин, другая
 программа или пользователь в Windows. Изменение замечается в течение двух секунд.
