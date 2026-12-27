@@ -16,13 +16,15 @@ namespace QuantumHub.Notifier;
 /// <param name="ImageBase64">Картинка в base64.</param>
 /// <param name="Badge">Значок поверх картинки.</param>
 /// <param name="Actions">Кнопки.</param>
+/// <param name="ImagePending">Картинка придёт позже.</param>
 public sealed record NotificationRequest(
     string? Key,
     string Title,
     string? Subtitle,
     string? ImageBase64,
     string? Badge,
-    IReadOnlyList<NotificationAction>? Actions = null);
+    IReadOnlyList<NotificationAction>? Actions = null,
+    bool ImagePending = false);
 
 /// <summary>Кнопка в окошке.</summary>
 /// <param name="Id">Что уйдёт в плагин при нажатии.</param>
@@ -103,6 +105,7 @@ internal static class Program
             overlay.ActionClicked += (key, action) => _ = SendActionAsync(client, key, action);
             await client.SubscribeAsync("notify.display", e => Show(e.Payload, overlay, dispatcher));
             await client.SubscribeAsync("notify.capture", e => SetObs(e.Payload, overlay, dispatcher));
+            await client.SubscribeAsync("notify.image", e => SetImage(e.Payload, overlay, dispatcher));
             await client.SubscribeAsync("notify.hide", e => Hide(e.Payload, overlay, dispatcher));
 
             var pending = await client.CallAsync("cap:ui.notifications", "notify.pending");
@@ -153,6 +156,12 @@ internal static class Program
     private static void SetObs(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)
     {
         if (payload.AsJson<ObsState>() is { } state) dispatcher.BeginInvoke(() => overlay.SetObs(state.Running));
+    }
+
+    // #<UNRV>
+    private static void SetImage(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)
+    {
+        if (payload.AsJson<NotificationImage>() is { } image) dispatcher.BeginInvoke(() => overlay.SetImage(image.Key, image.ImageBase64));
     }
 
     private static void Show(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)

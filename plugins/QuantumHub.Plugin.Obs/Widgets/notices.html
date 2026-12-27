@@ -9,19 +9,33 @@
   <script src="/widget.js"></script>
   <script>
     const cards = new Map();
-    const sample = [{ id: 0, title: "QuantumHub", subtitle: "Notification", image: false }];
+    const sample = [{ id: 0, title: "QuantumHub", subtitle: "Notification", image: 0 }];
+
+    // Картинка могла прийти позже текста: карточка остаётся на месте, меняется только она.
+    function setImage(card, notice, look) {
+      if (!notice.image || card.dataset.image === String(notice.image)) return;
+      card.dataset.image = notice.image;
+      let picture = card.querySelector(".picture");
+      if (!picture) {
+        picture = document.createElement("div");
+        picture.className = "picture";
+        card.prepend(picture);
+      }
+      const image = new Image();
+      image.onload = () => { paint(card, image, look.colors); requestAnimationFrame(() => image.classList.add("ready")); };
+      image.src = "/notice-image?id=" + notice.id + "&v=" + notice.image;
+      picture.replaceChildren(image);
+    }
 
     function add(notice, look) {
       const card = document.createElement("div");
       card.className = "card";
-      if (notice.image) {
-        const picture = document.createElement("div"), image = new Image();
+      if (notice.image || notice.pending) {
+        const picture = document.createElement("div");
         picture.className = "picture";
-        image.onload = () => paint(card, image, look.colors);
-        image.src = "/notice-image?id=" + notice.id;
-        picture.append(image);
         card.append(picture);
       }
+      setImage(card, notice, look);
 
       const text = document.createElement("div");
       text.className = "text";
@@ -47,7 +61,10 @@
         card.classList.remove("visible");
         setTimeout(() => card.remove(), 600);
       }
-      for (const notice of notices) if (!cards.has(notice.id)) add(notice, state.look);
+      for (const notice of notices) {
+        if (cards.has(notice.id)) setImage(cards.get(notice.id), notice, state.look);
+        else add(notice, state.look);
+      }
       if (state) applyLook(state.look);
     });
   </script>

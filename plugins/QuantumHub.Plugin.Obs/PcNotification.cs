@@ -12,5 +12,6 @@ public sealed record PcNotification(PcNotification.Content Request, int Duration
     /// <param name="Subtitle">Вторая строка.</param>
     /// <param name="ImageBase64">Картинка.</param>
     /// <param name="Capture">Режим скрытия от записи, который попросил сам плагин.</param>
-    public sealed record Content(string? Key, string Title, string? Subtitle, string? ImageBase64, string? Capture);
+    /// <param name="ImagePending">Картинка придёт позже.</param>
+    public sealed record Content(string? Key, string Title, string? Subtitle, string? ImageBase64, string? Capture, bool ImagePending = false);
 }
