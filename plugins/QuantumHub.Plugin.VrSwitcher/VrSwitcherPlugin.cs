@@ -175,21 +175,19 @@ public sealed class VrSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvider
 
     private void PushState()
     {
-        _context.Ui.Set("session", _engine.SessionActive ? Loc.T("запущен", "running") : Loc.T("не запущен", "not running"));
-        _context.Ui.Set("status", _engine.Status);
+        _context.Ui.SetStatus("status", _engine.SessionActive ? UiLevel.Ok : UiLevel.Off,
+            _engine.SessionActive ? Loc.T("SteamVR запущен", "SteamVR is running") : Loc.T("SteamVR не запущен", "SteamVR is not running"), _engine.Status);
     }
 
     /// <inheritdoc/>
     public IEnumerable<UiPage> GetPages()
     {
         yield return Ui.Page("main", "VR", "E7F6",
-            Ui.KeyValue("SteamVR", "session"),
-            Ui.KeyValue(Loc.T("Наушники сейчас", "Current output"), "playback"),
-            Ui.KeyValue(Loc.T("Микрофон сейчас", "Current microphone"), "recording"),
-            Ui.Card(Loc.T("Состояние", "Status"), null, Ui.BoundText("status")),
-            Ui.Row(
+            Ui.Status("status",
                 Ui.Button("apply", Loc.T("На гарнитуру", "To headset"), accent: true),
-                Ui.Button("restore", Loc.T("Вернуть обычный звук", "Back to desktop sound"))));
+                Ui.Button("restore", Loc.T("Вернуть обычный звук", "Back to desktop sound"))),
+            Ui.KeyValue(Loc.T("Наушники сейчас", "Current output"), "playback"),
+            Ui.KeyValue(Loc.T("Микрофон сейчас", "Current microphone"), "recording"));
     }
 
     /// <inheritdoc/>
