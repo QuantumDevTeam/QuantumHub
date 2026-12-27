@@ -20,7 +20,7 @@ public sealed record ProcessNames(string[] Names);
 
 /// <summary>Ответ idle.get и тело события activity.idle.changed.</summary>
 /// <param name="IdleSeconds">Сколько секунд не было ввода.</param>
-/// <param name="IsIdle">Отошёл ли пользователь.</param>
+/// <param name="IsIdle">Отошёл ли пользователь: ввода нет дольше срока из настроек и не запущен VR.</param>
 public sealed record IdleState(double IdleSeconds, bool IsIdle);
 
 /// <summary>Ответ vr.get и тело события activity.vr.changed.</summary>
@@ -66,7 +66,7 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
         _context = context;
         context.Bus.Handle("window.current", (_, _) => ValueTask.FromResult(HubPayload.Json(_window?.Current)));
         context.Bus.Handle("vr.get", (_, _) => ValueTask.FromResult(HubPayload.Json(new VrState(IsVrRunning()))));
-        context.Bus.Handle("idle.get", (_, _) => ValueTask.FromResult(HubPayload.Json(ReadIdle())));
+        context.Bus.Handle("idle.get", (_, _) => ValueTask.FromResult(HubPayload.Json(ReadIdle(IsVrRunning()))));
         context.Bus.Handle("process.list", (request, _) =>
         {
             var names = request.Payload.AsJson<ProcessNames>()?.Names ?? [];
@@ -117,10 +117,10 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
                     _ = _context.Bus.PublishAsync(VrTopic, HubPayload.Json(new VrState(vr)), token);
                 }
 
-                var idle = ReadIdle();
+                var idle = ReadIdle(vr);
                 _context.Ui.Set("idle", idle.IsIdle ? Loc.T("отошёл", "away") : Loc.T("за компьютером", "at the computer"));
-                if (_idle.Update(TimeSpan.FromSeconds(idle.IdleSeconds), IdleThreshold()))
-                    _ = _context.Bus.PublishAsync(IdleTopic, HubPayload.Json(ReadIdle()), token);
+                if (_idle.Update(idle.IsIdle))
+                    _ = _context.Bus.PublishAsync(IdleTopic, HubPayload.Json(idle), token);
             }
         }
         catch (OperationCanceledException)
@@ -131,14 +131,15 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
 
     private bool IsVrRunning() => _context.Config.Get("vrProcesses", new List<string>())!.Any(IsRunning);
 
-    private TimeSpan IdleThreshold() => TimeSpan.FromSeconds(_context.Config.Get("idleSeconds", 120d));
+    private TimeSpan IdleThreshold() => TimeSpan.FromSeconds(_context.Config.Get("idleSeconds", 300d));
 
-    private IdleState ReadIdle()
+    // #<UNRV>
+    private IdleState ReadIdle(bool vr)
     {
         var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
         var seconds = GetLastInputInfo(ref info) ? (uint)Environment.TickCount - info.Time : 0;
         var idle = TimeSpan.FromMilliseconds(seconds);
-        return new IdleState(idle.TotalSeconds, idle >= IdleThreshold());
+        return new IdleState(idle.TotalSeconds, IdleTracker.IsAway(idle, IdleThreshold(), vr));
     }
 
     private static bool IsRunning(string name)

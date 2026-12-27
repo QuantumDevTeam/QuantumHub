@@ -11,7 +11,7 @@
   "ui": { "assembly": "QuantumHub.Plugin.Presence.Ui.dll" },
   "provides": [ { "name": "user.presence", "version": "1.0.0" } ],
   "dependencies": [
-    { "id": "qh.activity", "version": ">=1.0.0" },
+    { "id": "qh.activity", "version": ">=1.1.0" },
     { "capability": "audio.devices", "optional": true, "when": "lazy" }
   ],
   "tray": [

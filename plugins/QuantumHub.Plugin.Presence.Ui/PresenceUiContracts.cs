@@ -25,7 +25,6 @@ public sealed record StatusCondition(
     string Kind,
     bool Negate = false,
     double? Number = null,
-    int? Seconds = null,
     int? ForSeconds = null,
     List<string>? Processes = null);
 

@@ -10,7 +10,7 @@
   "icon": "icons:system/laptop",
   "service": { "assembly": "QuantumHub.Plugin.Activity.dll" },
   "ui": { "assembly": "QuantumHub.Plugin.Activity.Ui.dll" },
-  "provides": [ { "name": "user.activity", "version": "1.1.0" } ],
+  "provides": [ { "name": "user.activity", "version": "1.2.0" } ],
   "settings": [
     {
       "key": "includeTitle",
@@ -23,7 +23,8 @@
       "key": "idleSeconds",
       "type": "number",
       "title": "Считать отошедшим через, секунд",
-      "default": 120,
+      "description": "Один срок для всех плагинов: чатбокса, статусов и остальных. В VR не срабатывает.",
+      "default": 300,
       "min": 30,
       "max": 1800
     },
@@ -44,7 +45,8 @@
           "description": "Send the title along with the process name. Titles can contain private things."
         },
         "idleSeconds": {
-          "title": "Count as away after, seconds"
+          "title": "Count as away after, seconds",
+          "description": "One time for all plugins: the chatbox, statuses and the rest. Does not apply in VR."
         },
         "vrProcesses": {
           "title": "VR processes",

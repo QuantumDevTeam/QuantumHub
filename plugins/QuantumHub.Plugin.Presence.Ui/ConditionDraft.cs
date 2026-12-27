@@ -13,9 +13,6 @@ internal sealed class ConditionDraft
     /// <summary>Порог громкости в процентах.</summary>
     public double Number { get; set; } = 30;
 
-    /// <summary>Порог простоя в секундах.</summary>
-    public int Seconds { get; set; } = 120;
-
     /// <summary>Сколько условие должно держаться. Ноль — срабатывает сразу.</summary>
     public int ForSeconds { get; set; }
 
@@ -34,7 +31,6 @@ internal sealed class ConditionDraft
             Processes = [.. condition.Processes ?? []],
         };
         if (condition.Number is { } number) draft.Number = number;
-        if (condition.Seconds is { } seconds) draft.Seconds = seconds;
         return draft;
     }
 
@@ -43,7 +39,6 @@ internal sealed class ConditionDraft
         Kind,
         Negate,
         Kind == "volume" ? Number : null,
-        Kind == "idle" ? Seconds : null,
         ForSeconds > 0 ? ForSeconds : null,
         Kind == "process" ? Processes : null);
 }
