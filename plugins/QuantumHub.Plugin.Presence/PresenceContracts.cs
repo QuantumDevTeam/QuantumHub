@@ -4,14 +4,12 @@ namespace QuantumHub.Plugin.Presence;
 /// <param name="Kind">volume | sound | process | idle | vr.</param>
 /// <param name="Negate">Инвертировать условие.</param>
 /// <param name="Number">Порог громкости в процентах.</param>
-/// <param name="Seconds">Порог простоя в секундах.</param>
 /// <param name="ForSeconds">Сколько условие должно держаться.</param>
 /// <param name="Processes">Имена процессов для условия process.</param>
 public sealed record StatusCondition(
     string Kind,
     bool Negate = false,
     double? Number = null,
-    int? Seconds = null,
     int? ForSeconds = null,
     IReadOnlyList<string>? Processes = null);
 

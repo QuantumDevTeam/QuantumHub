@@ -6,7 +6,7 @@ namespace QuantumHub.Plugin.Presence;
 /// <param name="Muted">Выключен ли звук.</param>
 /// <param name="SoundPlaying">Идёт ли звук хотя бы в одном приложении.</param>
 /// <param name="Process">Процесс активного окна.</param>
-/// <param name="IdleSeconds">Сколько секунд не было ввода.</param>
+/// <param name="Away">Отошёл ли пользователь. Решает User Activity.</param>
 /// <param name="VrActive">Запущен ли VR.</param>
 /// <param name="NowUnixMs">Момент проверки.</param>
 /// <param name="ManualActive">Id статусов, включённых вручную.</param>
@@ -16,7 +16,7 @@ public sealed record PresenceInputs(
     bool Muted,
     bool SoundPlaying,
     string? Process,
-    double IdleSeconds,
+    bool Away,
     bool VrActive,
     long NowUnixMs,
     IReadOnlySet<string>? ManualActive = null);
@@ -101,7 +101,7 @@ public sealed class PresenceEngine
             "process" => condition.Processes is { Count: > 0 } names
                          && input.Process is { Length: > 0 } process
                          && names.Any(name => name.Equals(process, StringComparison.OrdinalIgnoreCase)),
-            "idle" => condition.Seconds is { } seconds && input.IdleSeconds >= seconds,
+            "idle" => input.Away,
             "vr" => input.VrActive,
             _ => false,
         };
@@ -139,7 +139,7 @@ public sealed class PresenceEngine
     /// Условие узнаётся по содержанию, а не по номеру: соседние можно добавлять и удалять, не сбивая отсчёт.
     /// </summary>
     private static string Key(StatusDefinition definition, StatusCondition condition) =>
-        $"{definition.Id}|{condition.Kind}|{condition.Negate}|{condition.Number}|{condition.Seconds}|" +
+        $"{definition.Id}|{condition.Kind}|{condition.Negate}|{condition.Number}|" +
         string.Join(',', condition.Processes ?? []);
 
     // #<UNRV>
