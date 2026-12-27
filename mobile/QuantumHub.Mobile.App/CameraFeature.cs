@@ -206,7 +206,7 @@ internal static class CameraConsent
             manager.Notify(NotificationId, new Notification.Builder(service, LinkService.AlertChannelId)
                 .SetContentTitle(Text.T("ПК просит камеру", "The PC asks for the camera"))!
                 .SetContentText(Text.T("Нажми, чтобы включить", "Tap to turn it on"))!
-                .SetSmallIcon(Resource.Mipmap.appicon)!
+                .SetSmallIcon(Resource.Drawable.ic_notification)!
                 .SetAutoCancel(true)!
                 .SetCategory(Notification.CategoryCall)!
                 .SetContentIntent(PendingIntent.GetActivity(service, 2, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent))!

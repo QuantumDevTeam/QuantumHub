@@ -140,7 +140,7 @@ internal static class ProjectionConsent
             var notification = new Notification.Builder(context, LinkService.AlertChannelId)
                 .SetContentTitle(Text.T("ПК просит показать экран", "The PC asks to see the screen"))!
                 .SetContentText(Text.T("Нажми, чтобы разрешить", "Tap to allow"))!
-                .SetSmallIcon(Resource.Mipmap.appicon)!
+                .SetSmallIcon(Resource.Drawable.ic_notification)!
                 .SetAutoCancel(true)!
                 .SetCategory(Notification.CategoryCall)!
                 .SetContentIntent(PendingIntent.GetActivity(context, 1, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent))!

@@ -37,6 +37,7 @@ public sealed class MainActivity : Activity
     private Button _showCamera = null!;
     private LinearLayout _panels = null!;
     private View _panelsCard = null!;
+    private View _noticesCard = null!;
     private bool _panelsLoaded;
     private View _pairPanel = null!;
     private View _codePanel = null!;
@@ -117,6 +118,7 @@ public sealed class MainActivity : Activity
                 var title = panel.GetProperty("title").GetString() ?? id;
                 var button = Flat(title + "   ›", Accent);
                 button.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
+                if (panel.TryGetProperty("icon", out var icon) && icon.GetString() is { Length: > 0 } name) _ = SetPanelIconAsync(button, owner, id, name);
                 button.Click += (_, _) => StartActivity(new Intent(this, typeof(PanelActivity))
                     .PutExtra(PanelActivity.OwnerExtra, owner).PutExtra(PanelActivity.IdExtra, id).PutExtra(PanelActivity.TitleExtra, title));
                 _panels.AddView(button);
@@ -129,11 +131,43 @@ public sealed class MainActivity : Activity
         }
     }
 
+    // #<UNRV>
+    private async Task SetPanelIconAsync(Button button, string owner, string id, string name)
+    {
+        if (await PanelImages.LoadAsync(owner, id, name) is not { } bitmap) return;
+        var icon = new BitmapDrawable(Resources, bitmap);
+        icon.SetBounds(0, 0, Dp(28), Dp(28));
+        button.SetCompoundDrawables(icon, null, null, null);
+        button.CompoundDrawablePadding = Dp(12);
+    }
+
+    // #<UNRV>
+    /// <summary>Что показывать в шторке. Звук и вид каждого вида уведомлений настраиваются в самой системе.</summary>
+    private View NoticesCard()
+    {
+        var card = Card();
+        card.AddView(Label(Text.T("В шторке", "In the notification shade"), 18, null));
+        var player = new Switch(this) { Text = Text.T("Плеер ПК", "PC player"), TextSize = 16, Checked = AppStore.ShowPlayer(this) };
+        var notices = new Switch(this) { Text = Text.T("Уведомления с ПК", "Notifications from the PC"), TextSize = 16, Checked = AppStore.ShowNotices(this) };
+        foreach (var toggle in new[] { player, notices })
+        {
+            toggle.SetMinHeight(Dp(48));
+            toggle.CheckedChange += (_, _) =>
+            {
+                AppStore.SaveNotices(this, player.Checked, notices.Checked);
+                LinkService.Current?.ApplyNoticeSettings();
+            };
+            card.AddView(toggle);
+        }
+
+        return card;
+    }
+
     private void Refresh()
     {
         var hub = AppStore.Hub(this);
         var pairing = _codePanel.Visibility == ViewStates.Visible;
-        _connected.Visibility = hub is null ? ViewStates.Gone : ViewStates.Visible;
+        _noticesCard.Visibility = _connected.Visibility = hub is null ? ViewStates.Gone : ViewStates.Visible;
         _pairPanel.Visibility = hub is null && !pairing ? ViewStates.Visible : ViewStates.Gone;
         _battery.Visibility = hub is not null && !IgnoresBatteryOptimizations ? ViewStates.Visible : ViewStates.Gone;
         if (hub is null) return;
@@ -231,6 +265,9 @@ public sealed class MainActivity : Activity
         panelsCard.Visibility = ViewStates.Gone;
         _panelsCard = panelsCard;
         root.AddView(panelsCard, Spaced());
+
+        _noticesCard = NoticesCard();
+        root.AddView(_noticesCard, Spaced());
 
         // Поиск и сопряжение.
         var pair = new LinearLayout(this) { Orientation = Orientation.Vertical };
