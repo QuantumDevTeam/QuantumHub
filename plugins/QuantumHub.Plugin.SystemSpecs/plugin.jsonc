@@ -5,6 +5,7 @@
   "version": "1.2.0",
   "description": "Характеристики компьютера и его текущая загрузка: процессор, память, видеокарта.",
   "author": "QuantumDevTeam",
+  "icon": "icons:system/chip",
   // Ничего не грузится, пока кто-нибудь не спросит.
   "activation": "onDemand",
   "provides": [

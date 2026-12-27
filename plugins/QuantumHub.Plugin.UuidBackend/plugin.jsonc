@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Серверная часть теста IPC: принимает UUID и текст от внешней программы, хранит их и показывает здесь.",
   "author": "QuantumDevTeam",
+  "icon": "icons:code/brackets",
   "service": { "assembly": "QuantumHub.Plugin.UuidBackend.dll" },
   "links": [
     { "action": "submit", "title": "Сохранить значение", "description": "Значение берётся из параметра value." }

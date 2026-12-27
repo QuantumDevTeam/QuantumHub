@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Состояние пользователя: DND, Deep Flow и свои статусы. Показывает строку над панелью задач.",
   "author": "QuantumDevTeam",
+  "icon": "icons:chat/contact",
   "service": { "assembly": "QuantumHub.Plugin.Presence.dll" },
   "ui": { "assembly": "QuantumHub.Plugin.Presence.Ui.dll" },
   "provides": [ { "name": "user.presence", "version": "1.0.0" } ],

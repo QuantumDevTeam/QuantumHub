@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Свой Rich Presence в Discord: текст, картинки и позиция из настроек. Показывается через плагин Discord по очереди с другими аппами.",
   "author": "QuantumDevTeam",
+  "icon": "icons:symbol/tag",
   "service": { "assembly": "QuantumHub.Plugin.DiscordStatus.dll" },
   "dependencies": [
     { "capability": "discord.presence", "version": ">=1.0.0 <2.0.0" }
