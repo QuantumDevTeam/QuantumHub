@@ -1,3 +1,4 @@
+using QuantumHub.Contracts.Plugin;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 
@@ -69,6 +70,9 @@ public sealed record GuiSettings
     public bool MinimizeToTray { get; init; }
     /// <summary>Поверх всех окон.</summary>
     public bool AlwaysOnTop { get; init; }
+    // #<UNRV>
+    /// <summary>Прятать окно от записи экрана: "never", "always" или "obs".</summary>
+    public string Capture { get; init; } = CaptureGuard.Never;
     /// <summary>Запоминать размер и место окна.</summary>
     public bool RememberWindow { get; init; } = true;
     /// <summary>Открывать окно двойным щелчком по значку, а не одним.</summary>

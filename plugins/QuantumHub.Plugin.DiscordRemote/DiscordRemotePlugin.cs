@@ -297,6 +297,7 @@ public sealed class DiscordRemotePlugin : IHubPlugin, IDependencyAware, IUiProvi
                     title = Loc.T("Discord Remote: нужна авторизация", "Discord Remote: authorization needed"),
                     subtitle = Loc.T("Discord подключён, но пульт не может управлять голосом", "Discord is connected, but the remote cannot control voice"),
                     durationSeconds = 30,
+                    capture = _context.Config.Get("noticeCapture", "default"),
                     actions = new[]
                     {
                         new { id = "authorize", label = Loc.T("Авторизовать", "Authorize") },

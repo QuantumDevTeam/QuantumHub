@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>QuantumHub: track</title>
+  <link rel="stylesheet" href="/widget.css">
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="picture" id="picture" hidden><img id="cover" alt=""><div class="pause"><i></i><i></i></div></div>
+    <div class="text">
+      <div class="title" id="title"></div>
+      <div class="subtitle" id="artist"></div>
+      <div class="bar" id="bar"><div id="fill"></div></div>
+    </div>
+  </div>
+  <script src="/widget.js"></script>
+  <script>
+    const el = id => document.getElementById(id);
+    const card = el("card"), cover = el("cover");
+    const sample = { title: "Track title", artist: "Artist", playing: true, position: 80, duration: 200, cover: null };
+    let look = null, shown = null, playing = null, hideAt = Infinity, swapping = false;
+
+    function fill(track) {
+      el("title").textContent = track.title;
+      el("artist").textContent = track.artist;
+      el("artist").hidden = !track.artist;
+      if (track.cover) cover.src = "/cover?id=" + track.cover;
+      else { el("picture").hidden = true; paint(card, cover, "dark"); }
+    }
+    cover.onload = () => { el("picture").hidden = false; paint(card, cover, look.colors); };
+    cover.onerror = () => { el("picture").hidden = true; paint(card, cover, "dark"); };
+
+    function progress(track) {
+      el("bar").hidden = !look.progress || !(track.duration > 0);
+      el("fill").style.width = Math.min(100, track.position / track.duration * 100 || 0) + "%";
+    }
+
+    function wanted(track) {
+      if (preview || look.show === "always") return true;
+      if (look.show === "playing") return track.playing;
+      return !track.playing || Date.now() < hideAt;
+    }
+
+    poll("/track.json", state => {
+      if (swapping) return;
+      const track = state && (state.track ?? (preview ? sample : null));
+      if (!track) { card.classList.remove("visible"); shown = null; return; }
+
+      const recolor = look && look.colors !== state.look.colors;
+      look = state.look;
+      applyLook(look);
+      if (recolor && track.cover) paint(card, cover, look.colors);
+
+      const id = [track.title, track.artist, track.cover].join("\n");
+      const same = shown === null ? false : shown.split("\n").slice(0, 2).join("\n") === [track.title, track.artist].join("\n");
+      if (!same) hideAt = Date.now() + look.seconds * 1000;
+      else if (track.playing && playing === false) hideAt = Date.now() + 3000;
+      playing = track.playing;
+
+      const render = () => {
+        shown = id;
+        fill(track);
+        progress(track);
+        card.classList.toggle("paused", !track.playing);
+        card.classList.toggle("visible", wanted(track));
+      };
+
+      if (shown === id) {
+        progress(track);
+        card.classList.toggle("paused", !track.playing);
+        card.classList.toggle("visible", wanted(track));
+      } else if (!same && card.classList.contains("visible") && !preview) {
+        // Новый трек: старая карточка сначала уезжает.
+        swapping = true;
+        card.classList.remove("visible");
+        setTimeout(() => { swapping = false; render(); }, 450);
+      } else render();
+    });
+  </script>
+</body>
+</html>

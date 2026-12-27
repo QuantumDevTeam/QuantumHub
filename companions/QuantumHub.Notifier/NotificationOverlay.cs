@@ -9,6 +9,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using QuantumHub.Client;
+using QuantumHub.Contracts.Plugin;
 
 namespace QuantumHub.Notifier;
 
@@ -57,6 +59,14 @@ public sealed class NotificationOverlay
         _marginTop = display.MarginTop;
         window.Update(display);
         Arrange();
+    }
+
+    // #<UNRV>
+    /// <summary>Программа записи запустилась или закрылась.</summary>
+    /// <param name="running">Работает ли она.</param>
+    public void SetObs(bool running)
+    {
+        foreach (var window in _open) window.SetObs(running);
     }
 
     private void Arrange()
@@ -118,6 +128,8 @@ public sealed class NotificationWindow : Window
     private readonly DispatcherTimer _hide = new();
     private readonly Border _card;
     private NotificationPalette _palette = NotificationPalette.Dark;
+    private string? _capture;
+    private bool _obsRunning;
 
     /// <summary>Нажата кнопка. Передаётся её id.</summary>
     public event Action<string>? ActionClicked;
@@ -178,8 +190,25 @@ public sealed class NotificationWindow : Window
         };
 
         _hide.Tick += (_, _) => Hide(true);
-        SourceInitialized += (_, _) => ApplyStyle();
+        SourceInitialized += (_, _) =>
+        {
+            ApplyStyle();
+            ApplyCapture();
+        };
     }
+
+    // #<UNRV>
+    /// <summary>Программа записи запустилась или закрылась.</summary>
+    /// <param name="running">Работает ли она.</param>
+    public void SetObs(bool running)
+    {
+        _obsRunning = running;
+        ApplyCapture();
+    }
+
+    // #<UNRV>
+    private void ApplyCapture() =>
+        WindowCapture.Hide(new WindowInteropHelper(this).Handle, _capture == CaptureGuard.Always || _capture == CaptureGuard.WithObs && _obsRunning);
 
     /// <summary>Щелчки сквозь окошко мешают только кнопкам, поэтому только с ними окошко их ловит. Фокус не забирает всё равно.</summary>
     private void ApplyStyle()
@@ -230,6 +259,8 @@ public sealed class NotificationWindow : Window
     public void Update(NotificationDisplay display)
     {
         var request = display.Request;
+        _capture = display.Capture;
+        SetObs(display.ObsRunning);
         _title.Text = request.Title;
         _subtitle.Text = request.Subtitle ?? string.Empty;
         _subtitle.Visibility = string.IsNullOrEmpty(request.Subtitle) ? Visibility.Collapsed : Visibility.Visible;

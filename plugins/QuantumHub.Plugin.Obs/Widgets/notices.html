@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>QuantumHub: notifications</title>
+  <link rel="stylesheet" href="/widget.css">
+</head>
+<body>
+  <script src="/widget.js"></script>
+  <script>
+    const cards = new Map();
+    const sample = [{ id: 0, title: "QuantumHub", subtitle: "Notification", image: false }];
+
+    function add(notice, look) {
+      const card = document.createElement("div");
+      card.className = "card";
+      if (notice.image) {
+        const picture = document.createElement("div"), image = new Image();
+        picture.className = "picture";
+        image.onload = () => paint(card, image, look.colors);
+        image.src = "/notice-image?id=" + notice.id;
+        picture.append(image);
+        card.append(picture);
+      }
+
+      const text = document.createElement("div");
+      text.className = "text";
+      for (const part of ["title", "subtitle"]) {
+        if (!notice[part]) continue;
+        const line = document.createElement("div");
+        line.className = part;
+        line.textContent = notice[part];
+        text.append(line);
+      }
+      card.append(text);
+      document.body.append(card);
+      cards.set(notice.id, card);
+      // Кадр спустя, иначе карточка появилась бы без движения.
+      requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("visible")));
+    }
+
+    poll("/notices.json", state => {
+      const notices = state ? (preview && !state.notices.length ? sample : state.notices) : [];
+      for (const [id, card] of cards) {
+        if (notices.some(notice => notice.id === id)) continue;
+        cards.delete(id);
+        card.classList.remove("visible");
+        setTimeout(() => card.remove(), 600);
+      }
+      for (const notice of notices) if (!cards.has(notice.id)) add(notice, state.look);
+      if (state) applyLook(state.look);
+    });
+  </script>
+</body>
+</html>

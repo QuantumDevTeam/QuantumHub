@@ -10,11 +10,13 @@ using QuantumHub.Mobile.Protocol.Proto;
 namespace QuantumHub.Mobile.App;
 
 /// <summary>
-/// Ловит ссылки quantumhub:// на телефоне и отдаёт их ПК. Своего экрана нет: пользователь остаётся там, где нажал, и видит короткий ответ.
+/// Ловит ссылки quantumhub:// на телефоне и отдаёт их ПК. Там, где ссылка не нажимается, ею можно поделиться или выделить её и
+/// выбрать приложение в меню текста. Своего экрана нет: пользователь остаётся там, где нажал, и видит короткий ответ.
 /// </summary>
 [Activity(Exported = true, Theme = "@android:style/Theme.Translucent.NoTitleBar", NoHistory = true, ExcludeFromRecents = true, TaskAffinity = "",
     LaunchMode = LaunchMode.SingleInstance)]
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = "quantumhub")]
+[IntentFilter([Intent.ActionSend, Intent.ActionProcessText], Categories = [Intent.CategoryDefault], DataMimeType = "text/plain", Label = "QuantumHub")]
 public sealed class OpenLinkActivity : Activity
 {
     /// <summary>Сколько ждать связь, если службу пришлось запустить.</summary>
@@ -24,7 +26,7 @@ public sealed class OpenLinkActivity : Activity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        Send(Intent?.DataString);
+        Send(LinkOf(Intent));
         Finish();
     }
 
@@ -32,14 +34,26 @@ public sealed class OpenLinkActivity : Activity
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
-        Send(intent?.DataString);
+        Send(LinkOf(intent));
         Finish();
     }
 
+    private static string? LinkOf(Intent? intent) => intent?.Action switch
+    {
+        Intent.ActionSend => HubLinkText.Find(intent.GetStringExtra(Intent.ExtraText)),
+        Intent.ActionProcessText => HubLinkText.Find(intent.GetCharSequenceExtra(Intent.ExtraProcessText)),
+        _ => intent?.DataString,
+    };
+
     private void Send(string? url)
     {
-        if (string.IsNullOrEmpty(url)) return;
         var app = ApplicationContext!;
+        if (string.IsNullOrEmpty(url))
+        {
+            Show(app, Text.T("В тексте нет ссылки quantumhub://", "No quantumhub:// link in this text"));
+            return;
+        }
+
         if (AppStore.Hub(this) is not { } hub)
         {
             Show(app, Text.T("Сначала подключи телефон к ПК", "Connect the phone to a PC first"));

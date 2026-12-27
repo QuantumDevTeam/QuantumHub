@@ -150,7 +150,7 @@ public sealed class VrSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvider
         {
             try
             {
-                await _context.Bus.CallAsync("cap:ui.notifications", "notify.show", HubPayload.Json(new { key = "vr.switcher", title, subtitle, durationSeconds = 6 }));
+                await _context.Bus.CallAsync("cap:ui.notifications", "notify.show", HubPayload.Json(new { key = "vr.switcher", title, subtitle, durationSeconds = 6, capture = _context.Config.Get("noticeCapture", "default") }));
             }
             catch (Exception ex) when (ex is HubCallException or TimeoutException or OperationCanceledException)
             {

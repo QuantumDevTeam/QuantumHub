@@ -282,6 +282,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
                 subtitle = Loc.T($"Код {request.Code}. Совпадает с телефоном?", $"Code {request.Code}. Does it match the phone?"),
                 actions = new[] { new { id = "accept", label = Loc.T("Подключить", "Connect") }, new { id = "reject", label = Loc.T("Нет", "No") } },
                 durationSeconds = 110,
+                capture = _context.Config.Get("noticeCapture", "default"),
             }), TimeSpan.FromSeconds(5), token);
         }
         catch (HubCallException)

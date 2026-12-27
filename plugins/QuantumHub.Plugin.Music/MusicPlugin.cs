@@ -192,6 +192,7 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
             subtitle = details,
             imageBase64 = _thumbnail is null ? null : Convert.ToBase64String(_thumbnail),
             badge = change == MusicChange.Paused ? "pause" : null,
+            capture = config.Get("noticeCapture", "default"),
         }));
     }
 

@@ -72,6 +72,7 @@ $plugins = @{
     'qh.vr.dashboard'        = 'plugins\QuantumHub.Plugin.VrDashboard\QuantumHub.Plugin.VrDashboard.csproj'
     'qh.vrchat.osc'          = 'plugins\QuantumHub.Plugin.VrChatOsc\QuantumHub.Plugin.VrChatOsc.csproj'
     'qh.vrchat.chatbox'      = 'plugins\QuantumHub.Plugin.Chatbox\QuantumHub.Plugin.Chatbox.csproj'
+    'qh.obs'                 = 'plugins\QuantumHub.Plugin.Obs\QuantumHub.Plugin.Obs.csproj'
     'qh.icons'               = 'plugins\QuantumHub.Plugin.Icons\QuantumHub.Plugin.Icons.csproj'
     'qh.files'               = 'plugins\QuantumHub.Plugin.FileTypes\QuantumHub.Plugin.FileTypes.csproj'
     'qh.mobile'              = 'plugins\QuantumHub.Plugin.Mobile\QuantumHub.Plugin.Mobile.csproj'

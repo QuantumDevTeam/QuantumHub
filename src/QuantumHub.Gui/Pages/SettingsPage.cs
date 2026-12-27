@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using QuantumHub.Contracts.Plugin;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.Contracts.Ui;
 using QuantumHub.Gui.Services;
@@ -175,6 +176,12 @@ public sealed class SettingsPage : HubPage
         Toggle(Loc.T("Сворачивать в трей", "Minimize to tray"), Loc.T("Окно не занимает место на панели задач.", "The window leaves the taskbar."),
             s.MinimizeToTray, value => x => x with { MinimizeToTray = value });
         Toggle(Loc.T("Поверх всех окон", "Always on top"), null, s.AlwaysOnTop, value => x => x with { AlwaysOnTop = value });
+        Choice(Loc.T("Прятать окно от записи", "Hide the window from recording"),
+            Loc.T("На экране окно видно, а в записи, на снимках и в демонстрации экрана его нет. «Пока запущен OBS» работает с плагином OBS.",
+                "You see the window, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin."), s.Capture, [
+                (CaptureGuard.Never, Loc.T("Не прятать", "Do not hide")),
+                (CaptureGuard.Always, Loc.T("Всегда", "Always")),
+                (CaptureGuard.WithObs, Loc.T("Пока запущен OBS", "While OBS is running"))], value => x => x with { Capture = value });
         Toggle(Loc.T("Запоминать размер и место окна", "Remember window size and position"), null,
             s.RememberWindow, value => x => x with { RememberWindow = value });
         Toggle(Loc.T("Открывать двойным щелчком по значку", "Open with a double click on the tray icon"), Loc.T("Иначе хватит одного щелчка.", "Otherwise a single click is enough."),
