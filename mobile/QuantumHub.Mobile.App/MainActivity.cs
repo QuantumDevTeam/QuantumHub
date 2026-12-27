@@ -205,7 +205,9 @@ public sealed class MainActivity : Activity
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetPadding(Dp(20), Dp(48), Dp(20), Dp(24));
 
-        root.AddView(new TextView(this) { Text = "QuantumHub", TextSize = 30, Typeface = Typeface.Create("sans-serif-medium", TypefaceStyle.Normal) });
+        var title = Label("QuantumHub", 30, null);
+        title.Typeface = Typeface.Create("sans-serif-medium", TypefaceStyle.Normal);
+        root.AddView(title);
         var subtitle = Label(Text.T("Телефон для твоего ПК", "Your phone, for your PC"), 15, Muted);
         subtitle.SetPadding(0, Dp(2), 0, Dp(20));
         root.AddView(subtitle);
