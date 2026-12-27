@@ -199,8 +199,9 @@ public sealed class PanelActivity : Activity, ITileHost
             if (full) row = null;
         }
 
-        // Одинокая половинка в конце не должна растягиваться на всю ширину.
-        if (row is { ChildCount: 1 }) row.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1) { LeftMargin = Dp(5) });
+        // Одинокая половинка в конце не должна растягиваться на всю ширину. Высота у пустой пары та же, что у плитки: с любой другой
+        // ряд мерил бы себя по ней, и плитка сжалась бы в полоску.
+        if (row is { ChildCount: 1 }) row.AddView(new View(this), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1) { LeftMargin = Dp(5) });
     }
 
     // #<UNRV>
