@@ -11,8 +11,8 @@ using OperationCanceledException = System.OperationCanceledException;
 namespace QuantumHub.Mobile.App;
 
 /// <summary>
-/// Служба связи. Держит соединение с ПК, пока телефон сопряжён: сама переподключается, сама находит ПК, если у него
-/// сменился адрес. Работает на переднем плане, иначе Android усыпит её через минуту после выключения экрана.
+/// Служба связи. Держит соединение с ПК, пока телефон сопряжён: сама переподключается, как только телефон вернулся в
+/// сеть, и сама находит ПК, если у него сменился адрес. Работает на переднем плане, иначе Android усыпит её через минуту после выключения экрана.
 /// </summary>
 [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeConnectedDevice | ForegroundService.TypeMediaProjection | ForegroundService.TypeCamera)]
 public sealed class LinkService : Service
@@ -21,6 +21,9 @@ public sealed class LinkService : Service
     public const string AlertChannelId = "alerts";
     private const int NotificationId = 1;
     private const string StopAction = "com.quantumdevteam.quantumhub.STOP";
+    private const string ReconnectAction = "com.quantumdevteam.quantumhub.RECONNECT";
+    /// <summary>Сколько ждать ответа, проверяя связь после смены сети.</summary>
+    private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(4);
 
     private static readonly Lock Gate = new();
     private CancellationTokenSource? _cts;
@@ -29,6 +32,8 @@ public sealed class LinkService : Service
     private bool _projecting;
     private bool _camera;
     private LinkConnection? _current;
+    private readonly LinkRetry _retry = new();
+    private NetworkWatcher? _network;
 
     /// <summary>Работающая служба.</summary>
     public static LinkService? Current { get; private set; }
@@ -53,6 +58,11 @@ public sealed class LinkService : Service
     public static void Stop(Context context) =>
         context.StartService(new Intent(context, typeof(LinkService)).SetAction(StopAction));
 
+    // #<UNRV>
+    /// <summary>Рвёт связь, если она есть, и сразу подключается заново. Поднимает службу, если система её закрыла.</summary>
+    public static void Reconnect(Context context) =>
+        context.StartForegroundService(new Intent(context, typeof(LinkService)).SetAction(ReconnectAction));
+
     public override IBinder? OnBind(Intent? intent) => null;
 
     public override void OnCreate()
@@ -61,6 +71,9 @@ public sealed class LinkService : Service
         CreateChannels(this);
         Current = this;
         _features = Features.Create(this);
+        _network = new NetworkWatcher(this);
+        _network.Joined += OnNetworkJoined;
+        _network.LostAll += OnNetworkLost;
     }
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
@@ -78,10 +91,11 @@ public sealed class LinkService : Service
             {
                 _cts = new CancellationTokenSource();
                 var token = _cts.Token;
-                AcquireWifi();
                 _ = Task.Run(() => RunAsync(token));
             }
         }
+
+        if (intent?.Action == ReconnectAction) _ = Task.Run(() => Drop(_current));
         return StartCommandResult.Sticky;
     }
 
@@ -92,9 +106,10 @@ public sealed class LinkService : Service
             _cts?.Cancel();
             _cts = null;
         }
-        foreach (var feature in _features) feature.Detach();
-        _wifiLock?.Release();
-        _wifiLock = null;
+        _network?.Stop();
+        _network = null;
+        DetachFeatures();
+        ReleaseWifi();
         if (Current == this) Current = null;
         Connected = false;
         SetStatus(Text.T("Служба остановлена", "Service stopped"));
@@ -185,18 +200,77 @@ public sealed class LinkService : Service
         StopSelf();
     }
 
+    // #<UNRV>
+    /// <summary>Держит Wi-Fi бодрым, только пока связь есть: вдали от дома это зря тратило бы батарею.</summary>
     private void AcquireWifi()
     {
-        if (_wifiLock is not null) return;
-        var wifi = SystemServices.Get<WifiManager>(ApplicationContext!, WifiService);
-        // Без этого Wi-Fi засыпает вместе с экраном, и кадры идут рывками.
-        _wifiLock = wifi?.CreateWifiLock(Build.VERSION.SdkInt >= BuildVersionCodes.Q ? Android.Net.WifiMode.FullLowLatency : Android.Net.WifiMode.FullHighPerf, "quantumhub");
-        _wifiLock?.Acquire();
+        lock (Gate)
+        {
+            if (_wifiLock is not null) return;
+            var wifi = SystemServices.Get<WifiManager>(ApplicationContext!, WifiService);
+            // Без этого Wi-Fi засыпает вместе с экраном, и кадры идут рывками.
+            _wifiLock = wifi.CreateWifiLock(Build.VERSION.SdkInt >= BuildVersionCodes.Q ? Android.Net.WifiMode.FullLowLatency : Android.Net.WifiMode.FullHighPerf, "quantumhub");
+            _wifiLock?.Acquire();
+        }
     }
 
+    // #<UNRV>
+    private void ReleaseWifi()
+    {
+        lock (Gate)
+        {
+            _wifiLock?.Release();
+            _wifiLock = null;
+        }
+    }
+
+    // #<UNRV>
+    /// <summary>Подключиться пора сейчас, а живая на вид связь требует проверки: за время сна она могла умереть.</summary>
+    public void Check() => _ = Task.Run(async () =>
+    {
+        var link = _current;
+        if (link is null)
+        {
+            _retry.Wake();
+            return;
+        }
+
+        try
+        {
+            await link.CallAsync(LinkConnection.PingMethod, timeout: CheckTimeout);
+        }
+        catch (LinkException)
+        {
+            Drop(link);
+        }
+    });
+
+    // #<UNRV>
+    /// <summary>Закрывает соединение и пропускает паузу перед следующей попыткой.</summary>
+    private void Drop(LinkConnection? link)
+    {
+        _retry.Wake();
+        if (link is not null) _ = link.DisposeAsync();
+    }
+
+    // #<UNRV>
+    private void OnNetworkJoined()
+    {
+        _retry.HasNetwork = true;
+        Check();
+    }
+
+    // #<UNRV>
+    /// <summary>Телефон унесли из дома: не ждём, пока связь отвалится сама.</summary>
+    private void OnNetworkLost()
+    {
+        _retry.HasNetwork = false;
+        _ = _current?.DisposeAsync();
+    }
+
+    // #<UNRV>
     private async Task RunAsync(CancellationToken token)
     {
-        var backoff = TimeSpan.FromSeconds(2);
         var deviceId = AppStore.DeviceId(this);
         while (!token.IsCancellationRequested)
         {
@@ -209,74 +283,78 @@ public sealed class LinkService : Service
             }
 
             LinkConnection? link = null;
+            var problem = Text.T($"Связь с {hub.HubName} прервалась", $"The link to {hub.HubName} was lost");
             try
             {
-                SetStatus(Text.T($"Подключаюсь к {hub.HubName} ({hub.Host})…", $"Connecting to {hub.HubName} ({hub.Host})…"));
-                (link, var welcome) = await PhoneLink.OpenAsync(hub, deviceId, AppStore.Device(this), l =>
+                SetStatus(Text.T($"Подключаюсь к {hub.HubName}…", $"Connecting to {hub.HubName}…"));
+                (link, var welcome, var actual) = await HubFinder.OpenAsync(hub, deviceId, AppStore.Device(this), l =>
                 {
+                    DetachFeatures();
                     foreach (var feature in _features) feature.Attach(l);
                     l.EventReceived += (topic, payload) => HubEvent?.Invoke(topic, payload);
                 }, token);
 
+                // Пока подключались, пользователь мог забыть этот ПК.
+                token.ThrowIfCancellationRequested();
+                if (actual != hub) AppStore.SaveHub(this, actual);
+                AcquireWifi();
                 Connected = true;
                 _current = link;
-                backoff = TimeSpan.FromSeconds(2);
+                _retry.Reset();
                 SetStatus(Text.T($"Подключено к {welcome.HubName}", $"Connected to {welcome.HubName}"));
                 using (token.Register(() => _ = link.DisposeAsync()))
                     await link.Closed;
-            }
-            catch (HubIdentityException)
-            {
-                Forget(Text.T("Ключ ПК изменился. Сопряги телефон заново.", "The PC key changed. Pair the phone again."));
-                return;
             }
             catch (LinkException ex) when (ex.Status == LinkStatus.LinkDenied)
             {
                 Forget(Text.T("ПК забыл этот телефон. Сопряги его заново.", "The PC forgot this phone. Pair it again."));
                 return;
             }
-            catch (Exception ex) when (!token.IsCancellationRequested)
+            catch (HubIdentityException)
             {
-                SetStatus(Text.T($"Нет связи с {hub.HubName}: {ex.Message}", $"No link to {hub.HubName}: {ex.Message}"));
+                // В чужой сети по домашнему адресу может оказаться чужой ПК. Забывать из-за этого свой нельзя.
+                problem = Text.T($"По адресу {hub.Host} не {hub.HubName}. Если ключ ПК менялся, забудь его и сопряги заново.",
+                    $"{hub.Host} is not {hub.HubName}. If the PC key changed, forget the PC and pair again.");
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 return;
+            }
+            catch (Exception ex)
+            {
+                Android.Util.Log.Warn("QuantumHub", ex.ToString());
+                problem = Text.T($"{hub.HubName} не отвечает. Пробую снова.", $"{hub.HubName} does not answer. Trying again.");
             }
             finally
             {
                 Connected = false;
                 _current = null;
-                foreach (var feature in _features) feature.Detach();
+                DetachFeatures();
+                ReleaseWifi();
                 if (link is not null) await link.DisposeAsync();
             }
 
             if (token.IsCancellationRequested) return;
-            await FindMovedHubAsync(hub, token);
+            SetStatus(_retry.HasNetwork ? problem : Text.T("Нет Wi-Fi. Подключусь сам, когда вернёшься в сеть.", "No Wi-Fi. Will connect when you are back on the network."));
             try
             {
-                await Task.Delay(backoff, token);
+                await _retry.WaitAsync(token);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
-            backoff = TimeSpan.FromSeconds(Math.Min(backoff.TotalSeconds * 2, 30));
         }
     }
 
-    /// <summary>Роутер мог выдать ПК другой адрес. Тот же хаб узнаётся по id, а доверие всё равно даёт отпечаток.</summary>
-    private async Task FindMovedHubAsync(PairedHub hub, CancellationToken token)
+    // #<UNRV>
+    /// <summary>Отключает функции от соединения. Сбой одной не должен останавливать переподключение.</summary>
+    private void DetachFeatures()
     {
-        try
+        foreach (var feature in _features)
         {
-            var found = await LinkDiscovery.FindAsync(TimeSpan.FromSeconds(1.5), token);
-            var same = found.FirstOrDefault(h => h.HubId == hub.HubId);
-            if (same is not null && (same.Host != hub.Host || same.Port != hub.Port))
-                AppStore.SaveHub(this, hub with { Host = same.Host, Port = same.Port });
-        }
-        catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException)
-        {
+            try { feature.Detach(); }
+            catch (Exception ex) { Android.Util.Log.Warn("QuantumHub", ex.ToString()); }
         }
     }
 

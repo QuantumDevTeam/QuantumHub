@@ -37,24 +37,31 @@ public static class PhoneLink
     /// <summary>Сколько ждать, пока пользователь подтвердит код на ПК.</summary>
     public static readonly TimeSpan ConfirmTimeout = TimeSpan.FromMinutes(2);
 
+    /// <summary>Сколько ждать ПК в своей сети.</summary>
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(8);
+    /// <summary>Сколько ждать ответа на приветствие.</summary>
+    private static readonly TimeSpan HelloTimeout = TimeSpan.FromSeconds(10);
+
+    // #<UNRV>
     /// <summary>Открывает TLS к хабу.</summary>
     /// <param name="host">Адрес.</param>
     /// <param name="port">Порт.</param>
     /// <param name="pinned">Ожидаемый отпечаток или <see langword="null"/> для сопряжения.</param>
     /// <param name="token">Отмена.</param>
+    /// <param name="timeout">Сколько ждать соединения вместе с TLS.</param>
     /// <returns>Поток и отпечаток сертификата, который показал хаб.</returns>
+    /// <exception cref="TimeoutException">Никто не ответил вовремя.</exception>
     /// <exception cref="HubIdentityException">Отпечаток не совпал с <paramref name="pinned"/>.</exception>
     public static async Task<(SslStream Stream, byte[] Fingerprint)> ConnectTlsAsync(string host, int port, byte[]? pinned,
-        CancellationToken token)
+        CancellationToken token, TimeSpan? timeout = null)
     {
         var tcp = new TcpClient { NoDelay = true };
+        // Срок общий и для TLS: если сеть пропала сразу после соединения, рукопожатие само не закончится никогда.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(timeout ?? ConnectTimeout);
         try
         {
-            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
-            {
-                timeout.CancelAfter(TimeSpan.FromSeconds(10));
-                await tcp.ConnectAsync(host, port, timeout.Token);
-            }
+            await tcp.ConnectAsync(host, port, limit.Token);
 
             byte[]? seen = null;
             var ssl = new SslStream(tcp.GetStream(), false, (_, certificate, _, _) =>
@@ -67,7 +74,7 @@ public static class PhoneLink
 
             try
             {
-                await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = "quantumhub" }, token);
+                await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = "quantumhub" }, limit.Token);
             }
             catch (AuthenticationException) when (pinned is not null && seen is not null)
             {
@@ -75,6 +82,11 @@ public static class PhoneLink
                 throw new HubIdentityException("The hub certificate changed since pairing.");
             }
             return (ssl, seen!);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            tcp.Dispose();
+            throw new TimeoutException($"No answer from {host}:{port}.");
         }
         catch
         {
@@ -141,7 +153,7 @@ public static class PhoneLink
                 DeviceId = deviceId,
                 Token = ByteString.CopyFrom(hub.Token),
                 Device = device,
-            }), token: token)).AsProto<Welcome>();
+            }), HelloTimeout, token)).AsProto<Welcome>();
             return (link, welcome);
         }
         catch
