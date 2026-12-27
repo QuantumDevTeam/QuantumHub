@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using QuantumHub.Client;
 
 namespace QuantumHub.PresenceHud;
 
@@ -54,7 +55,11 @@ public sealed class PresenceHudWindow : Window
         Opacity = 0;
         Content = _row;
 
-        SourceInitialized += (_, _) => ApplyStyle();
+        SourceInitialized += (_, _) =>
+        {
+            ApplyStyle();
+            ApplyCapture();
+        };
         Loaded += (_, _) => _watch.Start();
         Closed += (_, _) => _watch.Stop();
         _watch.Tick += (_, _) => Tick();
@@ -64,6 +69,7 @@ public sealed class PresenceHudWindow : Window
     public void Update(PresenceSnapshot snapshot)
     {
         _snapshot = snapshot;
+        ApplyCapture();
         var items = Items(snapshot);
         if (!snapshot.Enabled || items.Count == 0)
         {
@@ -203,6 +209,10 @@ public sealed class PresenceHudWindow : Window
         _hideRequested = true;
         Hide();
     }
+
+    // #<UNRV>
+    /// <summary>Прячет строку от записи экрана, если плагин попросил.</summary>
+    private void ApplyCapture() => WindowCapture.Hide(new WindowInteropHelper(this).Handle, _snapshot?.Hud.HideFromCapture == true);
 
     private void ApplyStyle()
     {

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.Gui.Services;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 
@@ -80,6 +81,8 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
         "live" => RenderLive(node),
         "icon" => RenderIcon(node),
         "file" => RenderFile(node),
+        "copy" => RenderCopy(node),
+        "web" => new WebPreview(node).Attach(setter => Bind(node, "url", setter)),
         "separator" => new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Background = Fluent.Resource("DividerStrokeColorDefaultBrush") },
         // Плагин новее этого GUI: говорим об этом, а не роняем всю страницу.
         _ => new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Warning, Title = Loc.T($"Неизвестный элемент: {node.Type}", $"Unknown element: {node.Type}") },
@@ -497,6 +500,33 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
             if (await files.PickSingleFileAsync() is { } file) Send(node, "changed", file.Path);
         };
         return button;
+    }
+
+    // #<UNRV>
+    /// <summary>Текст с кнопкой «Копировать».</summary>
+    private Grid RenderCopy(UiNode node)
+    {
+        var text = new TextBox { IsReadOnly = true };
+        var button = new Button { Content = Loc.T("Копировать", "Copy") };
+        Bind(node, "text", value =>
+        {
+            text.Text = value;
+            button.IsEnabled = value.Length > 0;
+            button.Content = Loc.T("Копировать", "Copy");
+        });
+        button.Click += (_, _) =>
+        {
+            var package = new DataPackage();
+            package.SetText(text.Text);
+            Clipboard.SetContent(package);
+            button.Content = Loc.T("Скопировано", "Copied");
+        };
+
+        var row = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } } };
+        Grid.SetColumn(button, 1);
+        row.Children.Add(text);
+        row.Children.Add(button);
+        return row;
     }
 
     /// <summary>Информационная полоса.</summary>

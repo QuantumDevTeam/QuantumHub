@@ -104,14 +104,15 @@ flowchart TD
 | Плагин | Что делает | Предоставляет | Нужно ему |
 |---|---|---|---|
 | [User Activity](../plugins/QuantumHub.Plugin.Activity/README.md) | Окно в фокусе, процессы, простой, запущен ли VR | `user.activity` | |
-| [Presence](../plugins/QuantumHub.Plugin.Presence/README.md) | DND, Deep Flow и свои статусы, строка над панелью задач | `user.presence` | `user.activity`, `audio.devices`* |
+| [Presence](../plugins/QuantumHub.Plugin.Presence/README.md) | DND, Deep Flow и свои статусы, строка над панелью задач | `user.presence` | `user.activity`, `audio.devices`*, `obs.studio`* |
 | [System Specs](../plugins/QuantumHub.Plugin.SystemSpecs/README.md) | Характеристики и загрузка компьютера | `system.specs`, `system.stats` | |
 | [Audio Devices](../plugins/QuantumHub.Plugin.AudioDevices/README.md) | Устройства, приложения со звуком, громкость, уровни микрофонов, воспроизведение | `audio.devices` | |
 | [Sound](../plugins/QuantumHub.Plugin.Sound/README.md) | Проигрывает звуки по просьбе других плагинов: несколько сразу, из файла или памяти | `audio.sound` | `audio.devices` |
 | [Icons](../plugins/QuantumHub.Plugin.Icons/README.md) | Хранилище иконок: общий набор, иконки плагинов и картинки пользователя | `ui.icons` | |
 | [File Types](../plugins/QuantumHub.Plugin.FileTypes/README.md) | Файлы и ссылки плагинов в Windows | | `ui.icons`* |
 | [Mic Switcher](../plugins/QuantumHub.Plugin.MicSwitcher/README.md) | Переключает на микрофон, где появился голос | `audio.micswitch` | `audio.devices`, `ui.notifications`*, `vr.session`* |
-| [Notifications](../plugins/QuantumHub.Plugin.Notifications/README.md) | Всплывающие окошки с кнопками для всех | `ui.notifications` | |
+| [Notifications](../plugins/QuantumHub.Plugin.Notifications/README.md) | Всплывающие окошки с кнопками для всех | `ui.notifications` | `obs.studio`* |
+| [OBS](../plugins/QuantumHub.Plugin.Obs/README.md) | Виджеты для OBS и сигнал, что он запущен | `obs.studio` | `user.activity`, `media.player`*, `ui.notifications`* |
 | [Music](../plugins/QuantumHub.Plugin.Music/README.md) | Трек, уведомления, приглушение | `media.player` | `audio.devices`*, `ui.notifications`* |
 | [VR Switcher](../plugins/QuantumHub.Plugin.VrSwitcher/README.md) | Переводит звук на гарнитуру, пресеты | `vr.session` | `audio.devices`, `user.activity` |
 | [Pico Sleep Mode](../plugins/QuantumHub.Plugin.PicoAntiSleep/README.md) | Не даёт шлему заснуть | `vr.pico.sleep` | `vr.session` |
@@ -120,7 +121,7 @@ flowchart TD
 | [Discord Status](../plugins/QuantumHub.Plugin.DiscordStatus/README.md) | Свой Rich Presence из настроек, апп для конвейера | | `discord.presence` |
 | [SteamVR Dashboard](../plugins/QuantumHub.Plugin.VrDashboard/README.md) | Вкладка в меню SteamVR: звук, Discord, режим сна, чатбокс | | `user.activity`, `vr.session`*, `discord.remote`*, `vr.pico.sleep`*, `vrchat.chatbox`* |
 | [VRChat OSC](../plugins/QuantumHub.Plugin.VrChatOsc/README.md) | Связь с игрой: чат, аватар, трекеры, приём | `vrchat.osc` | |
-| [VRChat Chatbox](../plugins/QuantumHub.Plugin.Chatbox/README.md) | Строки в чатбоксе, статус, мини-окно | `vrchat.chatbox` | `vrchat.osc`, `user.activity`, `media.player`*, `system.stats`* |
+| [VRChat Chatbox](../plugins/QuantumHub.Plugin.Chatbox/README.md) | Строки в чатбоксе, статус, мини-окно | `vrchat.chatbox` | `vrchat.osc`, `user.activity`, `media.player`*, `system.stats`*, `obs.studio`* |
 | [Mobile](../plugins/QuantumHub.Plugin.Mobile/README.md) | Связь с телефоном на Android: сопряжение, вызовы, события, потоки | `mobile.link` | `ui.notifications`* |
 | [Mobile Screen](../plugins/QuantumHub.Plugin.MobileScreen/README.md) | Экран телефона в окне | `mobile.screen` | `mobile.link` |
 | [Mobile Camera](../plugins/QuantumHub.Plugin.MobileCamera/README.md) | Камера телефона в окне и для других плагинов | `mobile.camera` | `mobile.link` |
@@ -151,6 +152,11 @@ flowchart BT
     Mic["Mic Switcher"] --> Audio
     Mic -.-> Notify
     Mic -.-> Switcher
+    Obs["OBS"] --> Activity
+    Obs -.-> Music
+    Notify -.-> Obs
+    Presence -.-> Obs
+    Chatbox -.-> Obs
 ```
 
 Сплошная стрелка — обязательная зависимость, пунктирная — необязательная.

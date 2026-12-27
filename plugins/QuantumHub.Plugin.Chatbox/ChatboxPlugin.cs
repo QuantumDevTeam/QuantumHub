@@ -12,7 +12,9 @@ namespace QuantumHub.Plugin.Chatbox;
 /// <param name="Statuses">Сохранённые статусы, новые первыми.</param>
 /// <param name="Preview">Что сейчас показывается в чатбоксе.</param>
 /// <param name="OnTop">Держать ли мини-окно поверх остальных.</param>
-public sealed record ChatboxState(bool GameRunning, bool Sending, string Status, IReadOnlyList<string> Statuses, string Preview, bool OnTop);
+/// <param name="HideFromCapture">Прятать ли мини-окно от записи экрана прямо сейчас.</param>
+public sealed record ChatboxState(bool GameRunning, bool Sending, string Status, IReadOnlyList<string> Statuses, string Preview, bool OnTop,
+    bool HideFromCapture = false);
 
 /// <summary>
 /// Чатбокс VRChat. Сам плагин знает только про личный статус и время, остальное берёт у других: окно, VR и запуск
@@ -38,6 +40,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     private CancellationTokenSource? _stop;
     private Task? _loop;
     private string _published = string.Empty;
+    private CaptureGuard _capture = null!;
 
     /// <inheritdoc/>
     public async Task StartAsync(IPluginContext context, CancellationToken token)
@@ -45,6 +48,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
         _context = context;
         _engine = new ChatboxEngine(new BusChatData(context.Bus, ShowAway), new OscChatSink(context.Bus), ReadOptions);
         _panel = new CompanionProcess(Path.Combine(context.Paths.InstallDir, "companion", "QuantumHub.VrChatPanel.exe"), context);
+        _capture = new CaptureGuard(context, Publish);
 
         context.Bus.Handle("chatbox.state", (_, _) => ValueTask.FromResult(HubPayload.Json(State())));
         context.Bus.Handle("chatbox.status.set", (request, _) =>
@@ -82,6 +86,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
         context.Config.Changed += OnConfigChanged;
 
         _subscription = await context.Bus.SubscribeAsync("activity.process.changed", OnProcessChanged, token);
+        await _capture.StartAsync(token);
         await WatchGameAsync(token);
 
         _stop = new CancellationTokenSource();
@@ -106,6 +111,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     /// <inheritdoc/>
     public async Task StopAsync(CancellationToken token)
     {
+        _capture.Dispose();
         _subscription?.Dispose();
         if (_stop is not null) await _stop.CancelAsync();
         if (_loop is not null) await _loop;
@@ -198,7 +204,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     private void OnConfigChanged(string key)
     {
         if (key == "sending") ShowGame();
-        if (key is "status" or "sending" or "panelOnTop") Publish();
+        if (key is "status" or "sending" or "panelOnTop" or "panelCapture") Publish();
     }
 
     private List<string> Statuses() => _context.Config.Get("statuses", new List<string>())!;
@@ -220,7 +226,8 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     }
 
     private ChatboxState State() => new(_engine.GameRunning, _context.Config.Get("sending", true),
-        _context.Config.Get("status", string.Empty)!, Statuses(), _engine.Preview, _context.Config.Get("panelOnTop", true));
+        _context.Config.Get("status", string.Empty)!, Statuses(), _engine.Preview, _context.Config.Get("panelOnTop", true),
+        _capture.Hides(_context.Config.Get("panelCapture", CaptureGuard.WithObs)));
 
     private void Publish()
     {

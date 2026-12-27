@@ -39,6 +39,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
     private bool _away;
     private bool _vrActive;
     private PresenceSnapshot? _lastSnapshot;
+    private CaptureGuard _capture = null!;
     private string? _lastKey;
     private string _historyPath = string.Empty;
     private CancellationTokenSource? _stop;
@@ -55,6 +56,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         _historyPath = Path.Combine(context.Paths.DataDir, "history.json");
         LoadHistory();
 
+        _capture = new CaptureGuard(context, () => Evaluate());
         context.Config.Changed += OnConfigChanged;
         context.Bus.Handle("presence.get", (_, _) =>
             ValueTask.FromResult(HubPayload.Json(_lastSnapshot ?? Snapshot())));
@@ -80,6 +82,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
 
         await RefreshAllAsync(token);
         Evaluate(force: true);
+        await _capture.StartAsync(token);
 
         _stop = new CancellationTokenSource();
         _loop = Task.Run(() => PollAsync(_stop.Token), CancellationToken.None);
@@ -93,6 +96,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         if (_stop is not null) await _stop.CancelAsync();
         if (_loop is not null) await _loop;
 
+        _capture.Dispose();
         foreach (var subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();
         _hud?.Dispose();
@@ -339,7 +343,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
     private static string Key(PresenceSnapshot snapshot) =>
         $"{snapshot.Enabled}|{snapshot.Primary?.Id}|{snapshot.Primary?.Label}|{snapshot.Primary?.Color}|" +
         string.Join(';', snapshot.Badges.Select(badge => $"{badge.Id}:{badge.Label}:{badge.Color}")) +
-        $"|{snapshot.Hud.MarginRight}:{snapshot.Hud.MarginBottom}:{snapshot.Hud.MaxBadges}:{snapshot.Hud.HideInFullscreen}";
+        $"|{snapshot.Hud.MarginRight}:{snapshot.Hud.MarginBottom}:{snapshot.Hud.MaxBadges}:{snapshot.Hud.HideInFullscreen}:{snapshot.Hud.HideFromCapture}";
 
     private void Record(PresenceItem? primary)
     {
@@ -379,7 +383,8 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         (int)Math.Clamp(_context.Config.Get("marginRight", 20d), 0d, 400d),
         (int)Math.Clamp(_context.Config.Get("marginBottom", 8d), 0d, 100d),
         (int)Math.Clamp(_context.Config.Get("maxBadges", 3d), 0d, 8d),
-        _context.Config.Get("hideInFullscreen", true));
+        _context.Config.Get("hideInFullscreen", true),
+        _capture.Hides(_context.Config.Get("capture", CaptureGuard.WithObs)));
 
     private static bool NeedsSound(IEnumerable<StatusDefinition> definitions) =>
         definitions.Any(definition => definition.Enabled && !definition.Manual

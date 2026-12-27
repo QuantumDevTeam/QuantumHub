@@ -14,7 +14,8 @@
     { "capability": "vrchat.osc", "version": ">=1.0.0" },
     { "capability": "user.activity", "version": ">=1.2.0" },
     { "capability": "media.player", "version": ">=1.0.0", "optional": true, "when": "lazy" },
-    { "capability": "system.stats", "version": ">=1.0.0", "optional": true, "when": "lazy" }
+    { "capability": "system.stats", "version": ">=1.0.0", "optional": true, "when": "lazy" },
+    { "capability": "obs.studio", "version": ">=1.0.0 <2.0.0", "optional": true, "when": "lazy" }
   ],
   "tray": [
     { "type": "toggle", "id": "sending", "title": "Отправлять в VRChat", "bind": "config:sending" },
@@ -62,6 +63,16 @@
       "group": "Отправка",
       "title": "Мини-окно поверх остальных окон",
       "default": true
+    },
+    {
+      "key": "panelCapture",
+      "group": "Отправка",
+      "type": "choice",
+      "title": "Прятать мини-окно от записи",
+      "description": "Окно на экране видно, а в записи, на снимках и в демонстрации экрана его нет. «Пока запущен OBS» работает с плагином OBS.",
+      "options": [ "never", "always", "obs" ],
+      "optionLabels": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "default": "obs"
     },
     { "key": "modStatus", "type": "bool", "group": "Что показывать", "title": "Личный статус", "default": true },
     {
@@ -182,6 +193,11 @@
         },
         "panelOnTop": {
           "title": "Keep the mini window on top"
+        },
+        "panelCapture": {
+          "title": "Hide the mini window from recording",
+          "description": "The window: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin.",
+          "options": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
         },
         "modStatus": {
           "title": "Personal status"

@@ -6,8 +6,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using QuantumHub.Client;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Links;
+using QuantumHub.Contracts.Plugin;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.Gui.Pages;
 using QuantumHub.Gui.Services;
@@ -20,6 +22,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly HubConnection _hub;
     private readonly string _initialPage;
+    private bool _obsRunning;
     private readonly string _instance;
     /// <summary>Плагины и их папки в меню.</summary>
     private readonly PluginMenu _pluginMenu;
@@ -127,10 +130,39 @@ public sealed partial class MainWindow : Window
         RootGrid.Background = settings.Backdrop == "none" ? Fluent.Resource("SolidBackgroundFillColorBaseBrush") : null;
         StatusPill.Visibility = settings.ShowStatus ? Visibility.Visible : Visibility.Collapsed;
         if (AppWindow.Presenter is OverlappedPresenter presenter) presenter.IsAlwaysOnTop = settings.AlwaysOnTop;
+        ApplyCapture();
 
         var showPlugins = settings.MenuPlugins != "none";
         PluginsHeader.Visibility = showPlugins ? Visibility.Visible : Visibility.Collapsed;
         if (_hub.IsConnected) _ = RefreshPluginsAsync();
+    }
+
+    // #<UNRV>
+    /// <summary>Прячет окно от записи экрана по настройке.</summary>
+    private void ApplyCapture()
+    {
+        var mode = GuiSettings.Current.Capture;
+        WindowCapture.Hide(Hwnd, mode == CaptureGuard.Always || mode == CaptureGuard.WithObs && _obsRunning);
+    }
+
+    // #<UNRV>
+    /// <summary>Узнаёт, запущена ли программа записи. Без плагина OBS она считается закрытой.</summary>
+    private async Task ReadObsAsync()
+    {
+        try
+        {
+            SetObs(await _hub.Client!.CallAsync(CaptureGuard.Target, CaptureGuard.StateMethod));
+        }
+        catch (Exception ex) when (ex is HubCallException or TimeoutException or IOException)
+        {
+            // Плагина нет: событие придёт, когда он появится.
+        }
+    }
+
+    private void SetObs(HubPayload payload)
+    {
+        _obsRunning = payload.AsJson<ObsState>()?.Running == true;
+        ApplyCapture();
     }
 
     /// <summary>Возвращает окну размер и место по умолчанию.</summary>
@@ -193,8 +225,10 @@ public sealed partial class MainWindow : Window
             await _hub.Client!.SubscribeAsync("hub.plugin.state", e => _hub.Post(() => { _ = RefreshPluginsAsync(); }));
             await _hub.Client.SubscribeAsync("hub.plugin.removed", e => _hub.Post(() => { _ = RefreshPluginsAsync(); }));
             await _hub.Client.SubscribeAsync("icons.changed", _ => _hub.Post(OnIconsChanged));
+            await _hub.Client.SubscribeAsync(CaptureGuard.ChangedTopic, e => _hub.Post(() => SetObs(e.Payload)));
         }
 
+        _ = ReadObsAsync();
         await RefreshPluginsAsync();
 
         // Страница, построенная до подключения, пуста: её надо создать заново, даже если выбор не меняется.

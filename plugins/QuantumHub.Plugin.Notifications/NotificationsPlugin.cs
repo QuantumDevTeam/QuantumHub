@@ -13,6 +13,7 @@ namespace QuantumHub.Plugin.Notifications;
 /// <param name="Badge">Значок поверх картинки, сейчас только "pause".</param>
 /// <param name="Actions">Кнопки. Без них окошко пропускает щелчки сквозь себя, с ними ловит. Нужен <paramref name="Key"/>.</param>
 /// <param name="DurationSeconds">Сколько показывать вместо обычной настройки: кнопку надо успеть нажать.</param>
+/// <param name="Capture">Прятать ли от записи экрана: "never", "always" или "obs". Другое значение или пусто — как в настройках Notifications.</param>
 public sealed record NotificationRequest(
     string? Key,
     string Title,
@@ -20,7 +21,8 @@ public sealed record NotificationRequest(
     string? ImageBase64,
     string? Badge,
     IReadOnlyList<NotificationAction>? Actions = null,
-    double? DurationSeconds = null);
+    double? DurationSeconds = null,
+    string? Capture = null);
 
 /// <summary>Кнопка в окошке.</summary>
 /// <param name="Id">Что придёт в событии notify.action.</param>
@@ -46,6 +48,8 @@ public sealed record NotificationHide(string Key);
 /// <param name="ColorMode">Откуда цвет: "dark", "picture" (по картинке) или "custom".</param>
 /// <param name="Color">Свой цвет фона вида "#1E90FF".</param>
 /// <param name="Source">Какой плагин попросил показать.</param>
+/// <param name="Capture">Прятать ли от записи: "never", "always" или "obs", уже с учётом настроек.</param>
+/// <param name="ObsRunning">Запущена ли программа записи.</param>
 public sealed record NotificationDisplay(
     NotificationRequest Request,
     int DurationMs,
@@ -55,7 +59,9 @@ public sealed record NotificationDisplay(
     long SentUnixMs,
     string ColorMode,
     string Color,
-    string Source);
+    string Source,
+    string Capture,
+    bool ObsRunning);
 
 /// <summary>
 /// Уведомления для всех плагинов. Хаб — фоновый процесс без окон, поэтому сам показ лежит на внешней части:
@@ -73,17 +79,23 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
     /// <summary>Топик, который просит внешнюю часть убрать окошко. Тело: <see cref="NotificationHide"/> в JSON.</summary>
     public const string HideTopic = "notify.hide";
 
+    // #<UNRV>
+    /// <summary>Топик, по которому открытые окошки прячутся от записи или возвращаются. Тело: <see cref="ObsState"/> в JSON.</summary>
+    public const string CaptureTopic = "notify.capture";
+
     private const double MaxDurationSeconds = 120;
 
     private IPluginContext _context = null!;
     private CompanionProcess _overlay = null!;
+    private CaptureGuard _capture = null!;
     private NotificationDisplay? _last;
 
     /// <inheritdoc/>
-    public Task StartAsync(IPluginContext context, CancellationToken token)
+    public async Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
         _overlay = new CompanionProcess(Path.Combine(context.Paths.InstallDir, "companion", "QuantumHub.Notifier.exe"), context);
+        _capture = new CaptureGuard(context, OnObsChanged);
 
         context.Bus.Handle("notify.show", (request, _) =>
         {
@@ -126,12 +138,13 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
 
         // Запущенная по требованию внешняя часть подключается позже, чем было отправлено первое уведомление.
         context.Bus.Handle("notify.pending", (_, _) => ValueTask.FromResult(HubPayload.Json(_last)));
-        return Task.CompletedTask;
+        await _capture.StartAsync(token);
     }
 
     /// <inheritdoc/>
     public Task StopAsync(CancellationToken token)
     {
+        _capture.Dispose();
         _overlay.Dispose();
         return Task.CompletedTask;
     }
@@ -141,6 +154,10 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
     {
         if (_last?.Request.Key == key) _last = null;
     }
+
+    // #<UNRV>
+    /// <summary>Окошко с кнопкой висит долго: программа записи может запуститься, пока оно на экране.</summary>
+    private void OnObsChanged() => _ = _context.Bus.PublishAsync(CaptureTopic, HubPayload.Json(new ObsState(_capture.ObsRunning)));
 
     private void Show(NotificationRequest request, string source)
     {
@@ -154,7 +171,9 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
             DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             config.Get("colorMode", "picture")!,
             config.Get("color", string.Empty)!,
-            source);
+            source,
+            request.Capture is CaptureGuard.Never or CaptureGuard.Always or CaptureGuard.WithObs ? request.Capture : config.Get("capture", CaptureGuard.WithObs)!,
+            _capture.ObsRunning);
 
         _last = display;
         _overlay.Ensure();

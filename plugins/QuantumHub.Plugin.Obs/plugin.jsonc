@@ -1,0 +1,125 @@
+// Помощник для OBS: знает, запущен ли он, и отдаёт виджеты для источника «Браузер». Самим OBS не управляет.
+{
+  "id": "qh.obs",
+  "name": "OBS",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Виджеты для OBS: трек и уведомления. Подсказывает другим плагинам, что запись запущена, и они прячут от неё свои окна.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:media/record",
+  "service": { "assembly": "QuantumHub.Plugin.Obs.dll" },
+  "provides": [ { "name": "obs.studio", "version": "1.0.0" } ],
+  "dependencies": [
+    { "capability": "user.activity", "version": ">=1.2.0" },
+    { "capability": "media.player", "version": ">=1.1.0 <2.0.0", "optional": true, "when": "lazy" },
+    { "capability": "ui.notifications", "version": ">=1.1.0 <2.0.0", "optional": true, "when": "lazy" }
+  ],
+  "settings": [
+    {
+      "key": "trackShow",
+      "group": "Трек",
+      "type": "choice",
+      "title": "Когда показывать",
+      "description": "При смене: карточка выезжает на новый трек и прячется сама, а на паузе остаётся.",
+      "options": [ "change", "playing", "always" ],
+      "optionLabels": { "change": "При смене трека и на паузе", "playing": "Пока играет", "always": "Всегда" },
+      "default": "change"
+    },
+    {
+      "key": "trackSeconds",
+      "group": "Трек",
+      "type": "number",
+      "title": "Прятать через, секунд",
+      "description": "Для показа при смене трека.",
+      "default": 10,
+      "min": 2,
+      "max": 60
+    },
+    { "key": "trackProgress", "group": "Трек", "type": "bool", "title": "Полоса времени", "default": true },
+    {
+      "key": "notices",
+      "group": "Уведомления",
+      "type": "bool",
+      "title": "Виджет уведомлений",
+      "description": "Повторяет уведомления плагинов в кадре. Те, что сам плагин велел прятать от записи, сюда не попадают.",
+      "default": false
+    },
+    {
+      "key": "side",
+      "group": "Вид",
+      "type": "choice",
+      "title": "К какому краю прижимать",
+      "options": [ "left", "right" ],
+      "optionLabels": { "left": "К левому", "right": "К правому" },
+      "default": "right"
+    },
+    {
+      "key": "colors",
+      "group": "Вид",
+      "type": "choice",
+      "title": "Цвета",
+      "options": [ "picture", "dark" ],
+      "optionLabels": { "picture": "По картинке", "dark": "Тёмные" },
+      "default": "picture"
+    },
+    { "key": "opacity", "group": "Вид", "type": "number", "title": "Непрозрачность, %", "default": 92, "min": 20, "max": 100 },
+    {
+      "key": "programs",
+      "group": "Подключение",
+      "type": "list",
+      "title": "Программы записи",
+      "description": "Имена процессов без .exe, по одному на строку. Пока хоть одна запущена, окна с режимом «Пока запущен OBS» спрятаны.",
+      "default": [ "obs64" ]
+    },
+    {
+      "key": "port",
+      "group": "Подключение",
+      "type": "number",
+      "title": "Порт виджетов",
+      "description": "Виджеты доступны только с этого компьютера. После смены порта ссылки в OBS надо заменить.",
+      "default": 47830,
+      "min": 1024,
+      "max": 65535
+    }
+  ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "obs.state", "description": "Whether the recording program (OBS) is running.",
+      "returns": "{ running }" },
+    { "method": "obs.widgets", "description": "Addresses of the widgets for an OBS Browser source.",
+      "returns": "{ track, notices }, empty if the port is busy" }
+  ],
+  "events": [
+    { "topic": "obs.changed", "description": "The recording program started or closed: { running }." }
+  ],
+  "locales": {
+    "en": {
+      "description": "Widgets for OBS: the track and notifications. Tells other plugins that a recorder is running, so they hide their windows from it.",
+      "groups": { "Трек": "Track", "Уведомления": "Notifications", "Вид": "Look", "Подключение": "Connection" },
+      "settings": {
+        "trackShow": {
+          "title": "When to show",
+          "description": "On change: the card slides in for a new track and hides by itself, but stays while paused.",
+          "options": { "change": "On track change and pause", "playing": "While playing", "always": "Always" }
+        },
+        "trackSeconds": { "title": "Hide after, seconds", "description": "For showing on track change." },
+        "trackProgress": { "title": "Time bar" },
+        "notices": {
+          "title": "Notification widget",
+          "description": "Repeats notifications of plugins in the scene. Those that a plugin itself hides from recording are left out."
+        },
+        "side": { "title": "Which edge to stick to", "options": { "left": "Left", "right": "Right" } },
+        "colors": { "title": "Colors", "options": { "picture": "From the picture", "dark": "Dark" } },
+        "opacity": { "title": "Opacity, %" },
+        "programs": {
+          "title": "Recording programs",
+          "description": "Process names without .exe, one per line. While any of them runs, windows set to “While OBS is running” are hidden."
+        },
+        "port": {
+          "title": "Widget port",
+          "description": "Widgets are available only on this computer. After changing the port, replace the links in OBS."
+        }
+      }
+    }
+  }
+}

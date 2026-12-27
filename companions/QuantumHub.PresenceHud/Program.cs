@@ -12,7 +12,7 @@ namespace QuantumHub.PresenceHud;
 public sealed record PresenceItem(string Id, string Label, string Color, long SinceUnixMs);
 
 /// <summary>Настройки строки.</summary>
-public sealed record PresenceHudSettings(int MarginRight, int MarginBottom, int MaxBadges, bool HideInFullscreen);
+public sealed record PresenceHudSettings(int MarginRight, int MarginBottom, int MaxBadges, bool HideInFullscreen, bool HideFromCapture = false);
 
 /// <summary>Снимок состояния, который присылает плагин.</summary>
 public sealed record PresenceSnapshot(

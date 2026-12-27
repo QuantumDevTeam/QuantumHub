@@ -47,6 +47,16 @@
       "title": "Принимать новые телефоны",
       "description": "Каждый новый телефон всё равно надо подтвердить кодом.",
       "default": true
+    },
+    {
+      "key": "noticeCapture",
+      "group": "Сопряжение",
+      "type": "choice",
+      "title": "Прятать уведомления от записи",
+      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "options": [ "default", "never", "always", "obs" ],
+      "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "default": "default"
     }
   ],
   // Для нейронок и скриптов: quantumhub tools.
@@ -81,7 +91,12 @@
         "hubName": { "title": "Name on the phone", "description": "Empty means the computer name." },
         "port": { "title": "TCP port" },
         "discovery": { "title": "Answer discovery", "description": "The phone finds the PC by itself. Without it, type the address." },
-        "allowPairing": { "title": "Accept new phones", "description": "Each new phone still has to be confirmed with a code." }
+        "allowPairing": { "title": "Accept new phones", "description": "Each new phone still has to be confirmed with a code." },
+        "noticeCapture": {
+          "title": "Hide notifications from recording",
+          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
+          "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+        }
       }
     }
   }

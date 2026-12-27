@@ -2,13 +2,16 @@
 {
   "id": "qh.ui.notify",
   "name": "Notifications",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "hub": ">=1.0.0 <2.0.0",
   "description": "Небольшие всплывающие окошки поверх экрана. Ими может пользоваться любой плагин.",
   "author": "QuantumDevTeam",
   "icon": "icons:symbol/bell",
   "service": { "assembly": "QuantumHub.Plugin.Notifications.dll" },
-  "provides": [ { "name": "ui.notifications", "version": "1.1.0" } ],
+  "provides": [ { "name": "ui.notifications", "version": "1.2.0" } ],
+  "dependencies": [
+    { "capability": "obs.studio", "version": ">=1.0.0 <2.0.0", "optional": true, "when": "lazy" }
+  ],
   "settings": [
     {
       "key": "durationSeconds",
@@ -18,6 +21,16 @@
       "default": 3,
       "min": 1,
       "max": 15
+    },
+    {
+      "key": "capture",
+      "group": "Показ",
+      "type": "choice",
+      "title": "Прятать от записи",
+      "description": "Окошки на экране видны, а в записи, на снимках и в демонстрации экрана их нет. «Пока запущен OBS» работает с плагином OBS. У плагинов бывает своя такая настройка.",
+      "options": [ "never", "always", "obs" ],
+      "optionLabels": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "default": "obs"
     },
     {
       "key": "opacity",
@@ -75,6 +88,7 @@
         { "name": "key", "type": "string", "description": "a window with the same key is updated instead of adding one; required with actions" },
         { "name": "actions", "type": "array", "description": "buttons: [ { \"id\", \"label\" } ]" },
         { "name": "durationSeconds", "type": "number" },
+        { "name": "capture", "type": "string", "description": "hide it from screen recording: never, always, obs (while OBS runs); by default as in the settings" },
         { "name": "imageBase64", "type": "string", "description": "png or jpeg" } ] },
     { "method": "notify.hide", "description": "Hides a window.",
       "parameters": [
@@ -94,6 +108,11 @@
       "settings": {
         "durationSeconds": {
           "title": "Show for, seconds"
+        },
+        "capture": {
+          "title": "Hide from recording",
+          "description": "A popup: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin. Plugins can have their own setting.",
+          "options": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
         },
         "opacity": {
           "title": "Opacity, %"

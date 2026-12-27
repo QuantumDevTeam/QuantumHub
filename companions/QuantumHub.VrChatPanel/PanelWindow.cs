@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using QuantumHub.Client;
 using QuantumHub.Contracts.Bus;
@@ -154,6 +155,7 @@ public sealed class PanelWindow : Window
         _preview.Set(state.Preview);
         _sending.IsChecked = state.Sending;
         _onTop.IsChecked = Topmost = state.OnTop;
+        WindowCapture.Hide(new WindowInteropHelper(this).Handle, state.HideFromCapture);
         if (!_status.IsKeyboardFocused) _status.Text = state.Status;
 
         // Состояние приходит при каждой смене текста, а новый список сбросил бы прокрутку.
