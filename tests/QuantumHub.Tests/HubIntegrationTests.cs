@@ -611,7 +611,9 @@ public class HubIntegrationTests
         Assert.Contains("Mood", (await client.CallAsync("cap:vrchat.osc", "avatar.get")).AsText());
 
         await client.CallAsync("cap:vrchat.chatbox", "chatbox.status.set", HubPayload.Text("new status"));
+        await client.CallAsync("cap:vrchat.chatbox", "chatbox.ontop.set", HubPayload.Text("false"));
         var updated = JsonDocument.Parse((await client.CallAsync("cap:vrchat.chatbox", "chatbox.state")).Data).RootElement;
+        Assert.False(updated.GetProperty("onTop").GetBoolean());
         Assert.Equal("new status", updated.GetProperty("status").GetString());
         Assert.Equal("new status", updated.GetProperty("statuses")[0].GetString());
     }

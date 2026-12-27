@@ -11,7 +11,8 @@ namespace QuantumHub.Plugin.Chatbox;
 /// <param name="Status">Личный статус.</param>
 /// <param name="Statuses">Сохранённые статусы, новые первыми.</param>
 /// <param name="Preview">Что сейчас показывается в чатбоксе.</param>
-public sealed record ChatboxState(bool GameRunning, bool Sending, string Status, IReadOnlyList<string> Statuses, string Preview);
+/// <param name="OnTop">Держать ли мини-окно поверх остальных.</param>
+public sealed record ChatboxState(bool GameRunning, bool Sending, string Status, IReadOnlyList<string> Statuses, string Preview, bool OnTop);
 
 /// <summary>
 /// Чатбокс VRChat. Сам плагин знает только про личный статус и время, остальное берёт у других: окно, VR и запуск
@@ -42,7 +43,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     public async Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
-        _engine = new ChatboxEngine(new BusChatData(context.Bus, AwayAfter), new OscChatSink(context.Bus), ReadOptions);
+        _engine = new ChatboxEngine(new BusChatData(context.Bus, ShowAway), new OscChatSink(context.Bus), ReadOptions);
         _panel = new CompanionProcess(Path.Combine(context.Paths.InstallDir, "companion", "QuantumHub.VrChatPanel.exe"), context);
 
         context.Bus.Handle("chatbox.state", (_, _) => ValueTask.FromResult(HubPayload.Json(State())));
@@ -68,6 +69,13 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
         {
             context.Config.Set("sending", request.Payload.AsText() == "true");
             Publish();
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
+
+        context.Bus.Handle("chatbox.ontop.set", (request, _) =>
+        {
+            // Окно узнает о смене через OnConfigChanged.
+            context.Config.Set("panelOnTop", request.Payload.AsText() == "true");
             return ValueTask.FromResult(HubPayload.Empty);
         });
 
@@ -158,8 +166,8 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
         }
     }
 
-    /// <summary>Через сколько секунд простоя показывать Away. <see langword="null"/>, если это выключено.</summary>
-    private double? AwayAfter() => _context.Config.Get("showAway", true) ? _context.Config.Get("awaySeconds", 300d) : null;
+    // #<UNRV>
+    private bool ShowAway() => _context.Config.Get("showAway", true);
 
     private ChatboxOptions ReadOptions()
     {
@@ -190,7 +198,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     private void OnConfigChanged(string key)
     {
         if (key == "sending") ShowGame();
-        if (key is "status" or "sending") Publish();
+        if (key is "status" or "sending" or "panelOnTop") Publish();
     }
 
     private List<string> Statuses() => _context.Config.Get("statuses", new List<string>())!;
@@ -212,7 +220,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     }
 
     private ChatboxState State() => new(_engine.GameRunning, _context.Config.Get("sending", true),
-        _context.Config.Get("status", string.Empty)!, Statuses(), _engine.Preview);
+        _context.Config.Get("status", string.Empty)!, Statuses(), _engine.Preview, _context.Config.Get("panelOnTop", true));
 
     private void Publish()
     {
@@ -245,7 +253,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     }
 
     /// <summary>Данные из других плагинов. Если кого-то нет, его строка просто не показывается.</summary>
-    private sealed class BusChatData(IHubBus bus, Func<double?> awayAfter) : IChatData
+    private sealed class BusChatData(IHubBus bus, Func<bool> showAway) : IChatData
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
 
@@ -253,20 +261,17 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
 
         private sealed record VrState(bool Active);
 
-        private sealed record IdleState(double IdleSeconds);
+        private sealed record IdleState(bool IsIdle);
 
         public async Task<ChatInputs> ReadAsync(string status, ChatModules modules)
         {
             var window = modules.Window ? await TryAsync<Window>("cap:user.activity", "window.current") : null;
-            var after = modules.Status ? awayAfter() : null;
-            var vr = modules.Window || after is not null ? await TryAsync<VrState>("cap:user.activity", "vr.get") : null;
-            var idle = after is not null ? await TryAsync<IdleState>("cap:user.activity", "idle.get") : null;
+            var vr = modules.Window ? await TryAsync<VrState>("cap:user.activity", "vr.get") : null;
+            var idle = modules.Status && showAway() ? await TryAsync<IdleState>("cap:user.activity", "idle.get") : null;
             var stats = modules.Component ? await TryAsync<StatsInfo>("cap:system.stats", "stats.get") : null;
             var media = modules.Media ? await TryAsync<MediaInfo>("cap:media.player", "player.current") : null;
 
-            // В шлеме клавиатура и мышь простаивают всегда, поэтому в VR простой ни о чём не говорит.
-            var away = vr?.Active != true && idle?.IdleSeconds >= after;
-            return new ChatInputs(status, window?.Process, vr?.Active == true, stats, media, DateTimeOffset.Now, window?.Title, away);
+            return new ChatInputs(status, window?.Process, vr?.Active == true, stats, media, DateTimeOffset.Now, window?.Title, idle?.IsIdle == true);
         }
 
         private async Task<T?> TryAsync<T>(string target, string method) where T : class
