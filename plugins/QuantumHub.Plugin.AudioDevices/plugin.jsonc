@@ -7,6 +7,7 @@
   "description": "Показывает, какие наушники и микрофон сейчас используются, даёт плагинам и внешним программам их менять и проигрывать звуки.",
   "author": "QuantumDevTeam",
   "icon": "icons:sound/speakers",
+  "folder": "Звук",
   "service": { "assembly": "QuantumHub.Plugin.AudioDevices.dll" },
   "provides": [ { "name": "audio.devices", "version": "1.3.0" } ],
   "settings": [
@@ -21,6 +22,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Sound",
       "description": "Shows which headphones and microphone are in use, lets plugins and external programs change them and play sounds.",
       "settings": {
         "checkSeconds": {

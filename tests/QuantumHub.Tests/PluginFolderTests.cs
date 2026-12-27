@@ -46,14 +46,26 @@ public sealed class PluginFolderTests : IDisposable
     }
 
     [Fact]
-    public void Phone_plugins_are_arranged_into_an_inner_folder()
+    public void Plugins_go_where_their_manifest_says()
     {
-        var folders = PluginFolders.Arrange([], ["qh.mobile", "qh.mobile.screen", "qh.mobile.discord"]);
+        var folders = PluginFolders.Arrange([], [Wants("a", "Phone"), Wants("b", "Phone/Extras"), Wants("c", " phone / extras "), Wants("d", ""), Wants("e", "/")]);
 
-        var inner = PluginFolders.FolderOf(folders, "qh.mobile.screen")!;
-        Assert.Equal(inner, PluginFolders.FolderOf(folders, "qh.mobile.discord"));
-        Assert.Equal(PluginFolders.FolderOf(folders, "qh.mobile")!.Name, inner.Parent);
+        Assert.Equal(["Phone"], Level(folders, ""));
+        Assert.Equal(["Extras"], Level(folders, "Phone"));
+        Assert.Equal(["b", "c"], PluginFolders.FolderOf(folders, "b")!.Plugins);
+        Assert.Null(PluginFolders.FolderOf(folders, "d"));
+        Assert.Null(PluginFolders.FolderOf(folders, "e"));
     }
+
+    [Fact]
+    public void Arranging_does_not_move_a_folder_the_user_has_moved()
+    {
+        var folders = PluginFolders.Arrange(Named("Extras"), [Wants("b", "Phone/Extras")]);
+
+        Assert.Equal("", PluginFolders.FolderOf(folders, "b")!.Parent);
+    }
+
+    private static PluginManifest Wants(string id, string folder) => new() { Id = id, Folder = folder };
 
     private static PluginFolder[] Named(params string[] names) => [.. names.Select(name => new PluginFolder { Name = name })];
 
@@ -122,15 +134,15 @@ public sealed class PluginFolderTests : IDisposable
         var folders = PluginFolders.Move(PluginFolders.Create([], "Моё"), "qh.sound", "Моё");
         folders = PluginFolders.Create(folders, "discord");
 
-        folders = PluginFolders.Arrange(folders, ["qh.discord", "qh.mobile.discord", "qh.sound", "qh.vr.dashboard", "qh.vrchat.osc", "qh.presence"]);
+        folders = PluginFolders.Arrange(folders, [Wants("qh.discord", "Discord"), Wants("qh.mobile.discord", "Телефон"), Wants("qh.sound", "Звук"),
+            Wants("qh.vr.dashboard", "VR"), Wants("qh.vrchat.osc", "VR"), Wants("qh.presence", "")]);
 
         Assert.Equal("Моё", PluginFolders.FolderOf(folders, "qh.sound")?.Name);
         Assert.Equal("discord", PluginFolders.FolderOf(folders, "qh.discord")?.Name);
         Assert.Equal(["qh.mobile.discord"], PluginFolders.FolderOf(folders, "qh.mobile.discord")!.Plugins);
         Assert.Equal(["qh.vr.dashboard", "qh.vrchat.osc"], folders.Single(folder => folder.Name == "VR").Plugins);
         Assert.Null(PluginFolders.FolderOf(folders, "qh.presence"));
-        // Пятая — «Плагины» внутри «Телефона».
-        Assert.Equal(5, folders.Length);
+        Assert.Equal(4, folders.Length);
     }
 
     [Fact]

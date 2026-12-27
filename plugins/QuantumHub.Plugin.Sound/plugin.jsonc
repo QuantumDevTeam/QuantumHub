@@ -7,6 +7,7 @@
   "description": "Проигрывает звуки для других плагинов: несколько звуков сразу, общая громкость, WAV, MP3 и другие форматы Windows, плюс системный бип.",
   "author": "QuantumDevTeam",
   "icon": "icons:sound/volume",
+  "folder": "Звук",
   "service": { "assembly": "QuantumHub.Plugin.Sound.dll" },
   "provides": [ { "name": "audio.sound", "version": "1.0.0" } ],
   "dependencies": [ { "capability": "audio.devices", "version": ">=1.3.0" } ],
@@ -32,6 +33,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Sound",
       "description": "Plays sounds for other plugins: several at once, master volume, WAV, MP3 and other Windows formats, plus a system beep.",
       "groups": {
         "Воспроизведение": "Playback"
