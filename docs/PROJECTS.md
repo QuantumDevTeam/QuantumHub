@@ -1,6 +1,6 @@
 # Что за проекты
 
-В решении 40 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
+В решении 49 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
 ему нужно**. Хабу незачем знать про WinUI, GUI незачем уметь загружать плагины, а внешнему плагину
 незачем тянуть всё ядро.
 
@@ -125,6 +125,12 @@ flowchart TD
 | [Mobile Screen](../plugins/QuantumHub.Plugin.MobileScreen/README.md) | Экран телефона в окне | `mobile.screen` | `mobile.link` |
 | [Mobile Camera](../plugins/QuantumHub.Plugin.MobileCamera/README.md) | Камера телефона в окне и для других плагинов | `mobile.camera` | `mobile.link` |
 | [Mobile Discord](../plugins/QuantumHub.Plugin.MobileDiscord/README.md) | Пульт Discord в приложении на телефоне | | `mobile.link`, `discord.remote` |
+| [Mobile Music](../plugins/QuantumHub.Plugin.MobileMusic/README.md) | Музыка с ПК: плеер в шторке и пульт | | `mobile.link`, `media.player` |
+| [Mobile Audio](../plugins/QuantumHub.Plugin.MobileAudio/README.md) | Пульт громкости и устройств звука | | `mobile.link`, `audio.devices` |
+| [Mobile Chatbox](../plugins/QuantumHub.Plugin.MobileChatbox/README.md) | Пульт чатбокса VRChat | | `mobile.link`, `vrchat.chatbox` |
+| [Mobile Presence](../plugins/QuantumHub.Plugin.MobilePresence/README.md) | Пульт статусов | | `mobile.link`, `user.presence` |
+| [Mobile VR](../plugins/QuantumHub.Plugin.MobileVr/README.md) | Пульт VR: звук и сон Pico | | `mobile.link`, `vr.session` |
+| [Mobile Notifications](../plugins/QuantumHub.Plugin.MobileNotify/README.md) | Повторяет уведомления ПК на телефоне | | `mobile.link`, `ui.notifications` |
 | [UUID Backend](../plugins/QuantumHub.Plugin.UuidBackend/README.md) | Пример: хабовая половина разделённого плагина | | |
 
 Звёздочкой отмечены необязательные зависимости: без них плагин работает, просто умеет меньше.

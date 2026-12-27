@@ -62,6 +62,16 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
         
         context.Bus.Handle("volume.get", (_, _) =>
             ValueTask.FromResult(HubPayload.Json(_volume.Current)));
+        // #<UNRV>
+        context.Bus.Handle("volume.set", (request, _) =>
+        {
+            if (request.Payload.AsJson<SetVolumeRequest>() is not { } change || (change.Level is null && change.Muted is null))
+                throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Нужны level или muted.", "level or muted is required."));
+
+            if (change.Level is { } level) _volume.Set(level);
+            if (change.Muted is { } muted) _volume.Mute(muted);
+            return ValueTask.FromResult(HubPayload.Json(_volume.Current));
+        });
 
         context.Bus.Handle("mics.levels", (request, _) =>
         {

@@ -48,6 +48,19 @@ internal static class AppStore
         edit.Commit();
     }
 
+    // #<UNRV>
+    /// <summary>Показывать ли плеер ПК в шторке.</summary>
+    public static bool ShowPlayer(Context context) => Prefs(context).GetBoolean("showPlayer", true);
+
+    // #<UNRV>
+    /// <summary>Показывать ли уведомления с ПК.</summary>
+    public static bool ShowNotices(Context context) => Prefs(context).GetBoolean("showNotices", true);
+
+    // #<UNRV>
+    /// <summary>Запоминает, что показывать в шторке.</summary>
+    public static void SaveNotices(Context context, bool player, bool notices) =>
+        Prefs(context).Edit()!.PutBoolean("showPlayer", player)!.PutBoolean("showNotices", notices)!.Commit();
+
     /// <summary>Что телефон сообщает о себе хабу.</summary>
     public static DeviceInfo Device(Context context)
     {
