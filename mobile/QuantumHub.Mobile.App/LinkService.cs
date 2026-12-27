@@ -164,7 +164,8 @@ public sealed class LinkService : Service
         {
             var type = ForegroundService.TypeConnectedDevice;
             if (_projecting) type |= ForegroundService.TypeMediaProjection;
-            if (_camera) type |= ForegroundService.TypeCamera;
+            // Этот тип появился только в Android 11.
+            if (_camera && Build.VERSION.SdkInt >= BuildVersionCodes.R) type |= ForegroundService.TypeCamera;
             StartForeground(NotificationId, notification, type);
         }
         else
