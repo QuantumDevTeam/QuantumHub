@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Plugin;
 using QuantumHub.Contracts.Proto;
@@ -29,7 +28,7 @@ public sealed record IdleState(double IdleSeconds, bool IsIdle);
 public sealed record VrState(bool Active);
 
 /// <summary>
-/// Смотрит за активностью пользователя и предоставляет её как возможность user.activity. Смену окна
+/// Смотрит за активностью пользователя и предоставляет её как возможность user.activity. Смену окна и заголовка
 /// сообщает сама Windows, а процессы и простой проверяются таймером раз в две секунды.
 /// </summary>
 [HubPlugin]
@@ -37,6 +36,9 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
 {
     /// <summary>Топик смены активного окна.</summary>
     public const string WindowTopic = "activity.window.changed";
+
+    /// <summary>Топик смены заголовка у активного окна.</summary>
+    public const string TitleTopic = "activity.title.changed";
 
     /// <summary>Топик запуска и закрытия наблюдаемого процесса.</summary>
     public const string ProcessTopic = "activity.process.changed";
@@ -47,19 +49,12 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
     /// <summary>Топик запуска и закрытия VR.</summary>
     public const string VrTopic = "activity.vr.changed";
 
-    private const uint EventSystemForeground = 3;
-    private const uint WinEventOutOfContext = 0;
-    private const uint WmQuit = 0x0012;
-
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
 
     private readonly ProcessWatcher _processes = new();
     private readonly IdleTracker _idle = new();
     private IPluginContext _context = null!;
-    private WinEventProc? _callback;
-    private Thread? _thread;
-    private uint _threadId;
-    private volatile ForegroundWindow? _current;
+    private WindowWatcher? _window;
     private int _switches;
     private bool _vrActive;
     private CancellationTokenSource? _stop;
@@ -69,7 +64,7 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
     public Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
-        context.Bus.Handle("window.current", (_, _) => ValueTask.FromResult(HubPayload.Json(_current)));
+        context.Bus.Handle("window.current", (_, _) => ValueTask.FromResult(HubPayload.Json(_window?.Current)));
         context.Bus.Handle("vr.get", (_, _) => ValueTask.FromResult(HubPayload.Json(new VrState(IsVrRunning()))));
         context.Bus.Handle("idle.get", (_, _) => ValueTask.FromResult(HubPayload.Json(ReadIdle())));
         context.Bus.Handle("process.list", (request, _) =>
@@ -83,14 +78,9 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
             return ValueTask.FromResult(HubPayload.Empty);
         });
 
-        // События приходят через очередь сообщений потока, поставившего хук, поэтому ему нужен
-        // свой цикл сообщений. Опроса нет, и между переключениями это ничего не стоит.
-        var ready = new ManualResetEventSlim();
-        _thread = new Thread(() => HookLoop(ready)) { IsBackground = true, Name = "Activity hook" };
-        _thread.Start();
-        ready.Wait(token);
-
-        Update(GetForegroundWindow());
+        _window = new WindowWatcher(() => context.Config.Get("includeTitle", true), OnWindow, OnTitle,
+            ex => context.Logger.Error(Loc.T("Не удалось прочитать активное окно", "Could not read the active window"), ex));
+        _window.Start(token);
 
         _stop = new CancellationTokenSource();
         _loop = Task.Run(() => PollLoopAsync(_stop.Token), CancellationToken.None);
@@ -101,8 +91,7 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
     /// <param name="token">Отмена.</param>
     public async Task StopAsync(CancellationToken token)
     {
-        PostThreadMessage(_threadId, WmQuit, 0, 0);
-        _thread?.Join(TimeSpan.FromSeconds(2));
+        _window?.Dispose();
         if (_stop is not null) await _stop.CancelAsync();
         if (_loop is not null) await _loop;
     }
@@ -165,68 +154,20 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
         return found;
     }
 
-    /// <summary>Ставит хук и крутит цикл сообщений.</summary>
-    /// <param name="ready">Сигнал, что хук установлен.</param>
-    private void HookLoop(ManualResetEventSlim ready)
+    // #<UNRV>
+    private void OnWindow(ForegroundWindow window)
     {
-        _threadId = GetCurrentThreadId();
-        _callback = (_, _, window, _, _, _, _) => Update(window);
-        var hook = SetWinEventHook(EventSystemForeground, EventSystemForeground, 0, _callback, 0, 0, WinEventOutOfContext);
-
-        // Заставляет очередь появиться, чтобы остановка сразу после запуска не потерялась.
-        PeekMessage(out _, 0, 0, 0, 0);
-        ready.Set();
-
-        while (GetMessage(out var message, 0, 0, 0) > 0)
-        {
-            TranslateMessage(ref message);
-            DispatchMessage(ref message);
-        }
-
-        UnhookWinEvent(hook);
+        _context.Ui.Set("process", window.Process);
+        _context.Ui.Set("title", window.Title);
+        _context.Ui.Set("switches", Interlocked.Increment(ref _switches).ToString());
+        _ = _context.Bus.PublishAsync(WindowTopic, HubPayload.Json(window));
     }
 
-    /// <summary>Обрабатывает смену окна.</summary>
-    /// <param name="window">Хэндл окна.</param>
-    private void Update(nint window)
+    // #<UNRV>
+    private void OnTitle(ForegroundWindow window)
     {
-        try
-        {
-            GetWindowThreadProcessId(window, out var pid);
-            if (pid == 0) return;
-
-            string process;
-            try
-            {
-                using var info = Process.GetProcessById((int)pid);
-                process = info.ProcessName;
-            }
-            catch (ArgumentException)
-            {
-                return; // Процесс уже завершился.
-            }
-
-            var title = _context.Config.Get("includeTitle", true) ? ReadTitle(window) : string.Empty;
-            var current = new ForegroundWindow(process, title, (int)pid, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-            _current = current;
-
-            _context.Ui.Set("process", process);
-            _context.Ui.Set("title", title);
-            _context.Ui.Set("switches", Interlocked.Increment(ref _switches).ToString());
-            _ = _context.Bus.PublishAsync(WindowTopic, HubPayload.Json(current));
-        }
-        catch (Exception ex)
-        {
-            _context.Logger.Error(Loc.T("Не удалось прочитать активное окно", "Could not read the active window"), ex);
-        }
-    }
-
-    /// <summary>Читает заголовок окна.</summary>
-    private static string ReadTitle(nint window)
-    {
-        var buffer = new StringBuilder(512);
-        GetWindowText(window, buffer, buffer.Capacity);
-        return buffer.ToString();
+        _context.Ui.Set("title", window.Title);
+        _ = _context.Bus.PublishAsync(TitleTopic, HubPayload.Json(window));
     }
 
     /// <inheritdoc/>
@@ -245,22 +186,6 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
     {
     }
 
-    /// <summary>Сигнатура колбэка SetWinEventHook.</summary>
-    private delegate void WinEventProc(nint hook, uint eventType, nint window, int objectId, int childId, uint thread, uint time);
-
-    /// <summary>Структура MSG из WinAPI.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Message
-    {
-        public nint Window;
-        public uint Id;
-        public nuint WParam;
-        public nint LParam;
-        public uint Time;
-        public int X;
-        public int Y;
-    }
-
     /// <summary>Структура LASTINPUTINFO из WinAPI.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct LastInputInfo
@@ -269,16 +194,5 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
         public uint Time;
     }
 
-    [DllImport("user32.dll")] private static extern nint SetWinEventHook(uint min, uint max, nint module, WinEventProc callback, uint process, uint thread, uint flags);
-    [DllImport("user32.dll")] private static extern bool UnhookWinEvent(nint hook);
-    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetWindowTextW")] private static extern int GetWindowText(nint window, StringBuilder text, int count);
-    [DllImport("user32.dll", EntryPoint = "GetMessageW")] private static extern int GetMessage(out Message message, nint window, uint min, uint max);
-    [DllImport("user32.dll", EntryPoint = "PeekMessageW")] private static extern bool PeekMessage(out Message message, nint window, uint min, uint max, uint remove);
-    [DllImport("user32.dll")] private static extern bool TranslateMessage(ref Message message);
-    [DllImport("user32.dll", EntryPoint = "DispatchMessageW")] private static extern nint DispatchMessage(ref Message message);
-    [DllImport("user32.dll", EntryPoint = "PostThreadMessageW")] private static extern bool PostThreadMessage(uint thread, uint message, nuint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInputInfo info);
-    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 }
