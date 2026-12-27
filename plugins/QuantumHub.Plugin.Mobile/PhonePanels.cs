@@ -12,24 +12,24 @@ namespace QuantumHub.Plugin.Mobile;
 /// <param name="Owner">Id плагина, которому принадлежит пульт.</param>
 /// <param name="Id">Id пульта у этого плагина.</param>
 /// <param name="Title">Название.</param>
-/// <param name="Icon">Глиф Segoe Fluent Icons или пусто.</param>
+/// <param name="Icon">Иконка из хранилища: "icons:music/note". Пусто — без неё.</param>
 /// <param name="Order">Порядок в списке: меньше — выше.</param>
 public sealed record PanelInfo(string Owner, string Id, string Title, string? Icon, int Order);
 
 /// <summary>Запрос panels.register.</summary>
 /// <param name="Id">Id пульта.</param>
 /// <param name="Title">Название.</param>
-/// <param name="Icon">Глиф.</param>
+/// <param name="Icon">Иконка из хранилища.</param>
 /// <param name="Order">Порядок.</param>
 public sealed record PanelRegistration(string Id, string Title, string? Icon = null, int Order = 100);
 
 /// <summary>
 /// Пульты на телефоне: компаньоны плагинов, которые «переезжают» с ПК на телефон. Апп регистрирует пульт и отвечает на
-/// panel.get и panel.press, а ядро только пересылает. Телефон может звать у плагина лишь эти два метода и лишь для
+/// panel.get, panel.press и panel.image, а ядро только пересылает. Телефон может звать у плагина лишь эти методы и лишь для
 /// зарегистрированного пульта — больше ничего на ПК ему не доступно.
 /// </summary>
 /// <remarks>
-/// Пульт — список плиток <c>{ id, caption, value, detail, active, enabled, size }</c>, как на панели SteamVR. Как они
+/// Пульт — список плиток <see cref="QuantumHub.Contracts.Mobile.PanelTile"/>, как на панели SteamVR. Как они
 /// выглядят, решает телефон; что на них и что делает нажатие, решает плагин.
 /// </remarks>
 internal sealed class PhonePanels(IHubBus bus, Func<IEnumerable<DeviceSession>> sessions)
@@ -37,6 +37,8 @@ internal sealed class PhonePanels(IHubBus bus, Func<IEnumerable<DeviceSession>> 
     /// <summary>Топик, которым апп сообщает, что пульт поменялся. Тело: <c>{ id }</c>.</summary>
     public const string ChangedTopic = "mobile.panel.changed";
 
+    /// <summary>Сторона иконки в пикселях: с запасом на плотный экран телефона.</summary>
+    private const int IconSize = 144;
     private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(15);
     private readonly ConcurrentDictionary<(string Owner, string Id), PanelInfo> _panels = new();
 
@@ -68,13 +70,20 @@ internal sealed class PhonePanels(IHubBus bus, Func<IEnumerable<DeviceSession>> 
                 Broadcast("panel.changed", new { owner = e.Source, id = panel });
         }, token);
 
-        // Плагин удалили — его пульты тоже уходят.
-        await bus.SubscribeAsync("hub.plugin.removed", e =>
+        // Плагин удалили или выключили — его пульты тоже уходят. Запустится снова — зарегистрирует их сам.
+        await bus.SubscribeAsync("hub.plugin.removed", e => Remove(e.Payload.AsText()), token);
+        await bus.SubscribeAsync("hub.plugin.state", e =>
         {
-            var owner = e.Payload.AsText();
-            var removed = _panels.Keys.Where(k => k.Owner == owner).Aggregate(false, (any, key) => _panels.TryRemove(key, out _) || any);
-            if (removed) Broadcast("panels.changed", new { });
+            var plugin = e.Payload.AsProto<PluginInfo>();
+            if (plugin.State is not (PluginState.Starting or PluginState.Running)) Remove(plugin.Manifest.Id);
         }, token);
+    }
+
+    // #<UNRV>
+    private void Remove(string owner)
+    {
+        var removed = _panels.Keys.Where(k => k.Owner == owner).Aggregate(false, (any, key) => _panels.TryRemove(key, out _) || any);
+        if (removed) Broadcast("panels.changed", new { });
     }
 
     /// <summary>Методы на соединении телефона.</summary>
@@ -83,6 +92,27 @@ internal sealed class PhonePanels(IHubBus bus, Func<IEnumerable<DeviceSession>> 
         link.Handle("panels.list", (_, _) => ValueTask.FromResult(LinkPayload.Json(All)));
         link.Handle("panel.get", (request, token) => ForwardAsync(request, "panel.get", device, token));
         link.Handle("panel.press", (request, token) => ForwardAsync(request, "panel.press", device, token));
+        link.Handle("panel.image", (request, token) => ImageAsync(request, device, token));
+    }
+
+    // #<UNRV>
+    /// <summary>Картинка плитки: из хранилища иконок или у плагина, которому принадлежит пульт.</summary>
+    private async ValueTask<LinkPayload> ImageAsync(LinkRequest request, string device, CancellationToken token)
+    {
+        var body = request.Payload.AsJson<JsonElement>();
+        if (!body.TryGetProperty("name", out var value) || value.GetString() is not { Length: > 0 } name) return LinkPayload.Empty;
+        if (!name.StartsWith("icons:", StringComparison.Ordinal)) return await ForwardAsync(request, "panel.image", device, token);
+
+        try
+        {
+            var icon = await bus.CallAsync("cap:ui.icons", "icons.get", HubPayload.Json(new { icon = name, size = IconSize }), CallTimeout, token);
+            return new LinkPayload("image/png", icon.AsProto<AssetResponse>().Data.Memory);
+        }
+        catch (HubCallException)
+        {
+            // Без иконки пульт всё равно работает.
+            return LinkPayload.Empty;
+        }
     }
 
     private async ValueTask<LinkPayload> ForwardAsync(LinkRequest request, string method, string device, CancellationToken token)
@@ -102,7 +132,7 @@ internal sealed class PhonePanels(IHubBus bus, Func<IEnumerable<DeviceSession>> 
         try
         {
             var reply = await bus.CallAsync(owner, method, HubPayload.Json(forward), CallTimeout, token);
-            return reply.IsEmpty ? LinkPayload.Empty : new LinkPayload(LinkPayload.JsonType, reply.Data);
+            return reply.IsEmpty ? LinkPayload.Empty : new LinkPayload(reply.ContentType, reply.Data);
         }
         catch (HubCallException ex)
         {

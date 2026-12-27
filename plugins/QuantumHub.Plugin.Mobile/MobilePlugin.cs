@@ -77,6 +77,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
     private DeviceStore _store = null!;
     private MobileServer? _server;
     private PhonePanels _panels = null!;
+    private PhoneNotices _notices = null!;
     private readonly SemaphoreSlim _restart = new(1, 1);
     private readonly Lock _gate = new();
     private (PairingRequest Request, TaskCompletionSource<bool> Decision)? _pending;
@@ -95,6 +96,8 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
         _store = new DeviceStore(context.Paths.DataDir);
         _panels = new PhonePanels(context.Bus, () => _server?.Sessions ?? []);
         await _panels.AttachAsync(token);
+        _notices = new PhoneNotices(context.Bus, () => _server?.Sessions ?? []);
+        await _notices.AttachAsync(token);
 
         context.Bus.Handle("mobile.devices", (_, _) => ValueTask.FromResult(HubPayload.Json(Devices())));
         context.Bus.Handle("mobile.status", (_, _) => ValueTask.FromResult(HubPayload.Json(new MobileStatus(
@@ -155,7 +158,11 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
             }, _identity, _store)
             {
                 ApprovePairing = AskUserAsync,
-                ConfigureSession = _panels.Configure,
+                ConfigureSession = (link, device) =>
+                {
+                    _panels.Configure(link, device);
+                    _notices.Configure(link, device);
+                },
             };
             server.DeviceOnline += session => Publish(OnlineTopic, HubPayload.Json(ToDevice(session.Id, session)));
             server.DeviceOffline += session =>
@@ -163,6 +170,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
                 Publish(OfflineTopic, HubPayload.Json(ToDevice(session.Id, null)));
                 RefreshUi();
             };
+            server.DeviceOnline += _notices.Restore;
             server.DeviceOnline += _ => RefreshUi();
             server.DevicePaired += _ => RefreshUi();
             server.EventReceived += (session, topic, payload) => Publish(EventTopic, HubPayload.Json(new MobileEvent(session.Id, topic,
