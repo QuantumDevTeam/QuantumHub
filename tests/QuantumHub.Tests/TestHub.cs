@@ -64,6 +64,8 @@ public sealed class TestHub : IAsyncDisposable
 
     /// <summary>Id плагина File Types.</summary>
     public const string FileTypes = "qh.files";
+    /// <summary>Id плагина OBS.</summary>
+    public const string Obs = "qh.obs";
     /// <summary>Id плагина MobileMusic.</summary>
     public const string MobileMusic = "qh.mobile.music";
     /// <summary>Id плагина MobileNotify.</summary>
@@ -75,6 +77,7 @@ public sealed class TestHub : IAsyncDisposable
     {
         [Icons] = "QuantumHub.Plugin.Icons",
         [FileTypes] = "QuantumHub.Plugin.FileTypes",
+        [Obs] = "QuantumHub.Plugin.Obs",
         [MobileMusic] = "QuantumHub.Plugin.MobileMusic",
         [MobileNotify] = "QuantumHub.Plugin.MobileNotify",
         [MobileAudio] = "QuantumHub.Plugin.MobileAudio",

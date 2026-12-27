@@ -111,6 +111,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuantumHub.Plugin.FileTypes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuantumHub.Opener", "companions\QuantumHub.Opener\QuantumHub.Opener.csproj", "{6631F474-6AA9-4824-9EE9-66BEE5957C69}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuantumHub.Plugin.Obs", "plugins\QuantumHub.Plugin.Obs\QuantumHub.Plugin.Obs.csproj", "{883B0A53-8165-4A78-AED8-12CF5BBA3423}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -709,6 +711,18 @@ Global
 		{6631F474-6AA9-4824-9EE9-66BEE5957C69}.Release|x64.Build.0 = Release|Any CPU
 		{6631F474-6AA9-4824-9EE9-66BEE5957C69}.Release|x86.ActiveCfg = Release|Any CPU
 		{6631F474-6AA9-4824-9EE9-66BEE5957C69}.Release|x86.Build.0 = Release|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Debug|x64.Build.0 = Debug|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Debug|x86.Build.0 = Debug|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Release|Any CPU.Build.0 = Release|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Release|x64.ActiveCfg = Release|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Release|x64.Build.0 = Release|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Release|x86.ActiveCfg = Release|Any CPU
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -763,5 +777,6 @@ Global
 		{74CF81D1-21A6-48E0-9866-420485051054} = {07D57EEB-2F50-60C4-C011-FE4FA775C9A8}
 		{3810AF20-176D-45B6-935C-68FA3056104B} = {07D57EEB-2F50-60C4-C011-FE4FA775C9A8}
 		{6631F474-6AA9-4824-9EE9-66BEE5957C69} = {FB2BDE23-E2A5-E65D-11DD-86BB88D265E4}
+		{883B0A53-8165-4A78-AED8-12CF5BBA3423} = {07D57EEB-2F50-60C4-C011-FE4FA775C9A8}
 	EndGlobalSection
 EndGlobal

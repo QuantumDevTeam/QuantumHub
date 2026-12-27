@@ -95,6 +95,18 @@ public static class Ui
         Node("file", id).Prop("label", label).Prop("extensions", string.Join(' ', extensions));
 
     // #<UNRV>
+    /// <summary>Текст, который нужен в другой программе, и кнопка «Копировать». Пока значение пустое, кнопка не работает.</summary>
+    /// <param name="stateKey">Ключ текста.</param>
+    public static UiNode Copy(string stateKey) => Node("copy").Bind("text", stateKey);
+
+    // #<UNRV>
+    /// <summary>Страница, которую отдаёт сам плагин, например предпросмотр виджета. Открываются только адреса <c>http://localhost</c>.</summary>
+    /// <param name="stateKey">Ключ адреса. Пустой прячет страницу.</param>
+    /// <param name="height">Высота.</param>
+    public static UiNode Web(string stateKey, int height) =>
+        Node("web").Prop("height", height.ToString(System.Globalization.CultureInfo.InvariantCulture)).Bind("url", stateKey);
+
+    // #<UNRV>
     /// <summary>Состояние в одну строку: цветная точка, текст и кнопки справа. Меняет её <see cref="UiStateExtensions.SetStatus"/>.</summary>
     /// <param name="stateKey">Ключ строки.</param>
     /// <param name="actions">Кнопки справа.</param>
