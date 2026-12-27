@@ -83,6 +83,8 @@ public sealed class AudioSwitcher : IHubPlugin, IUiProvider
   "service": { "assembly": "Acme.Audio.dll" },   // "type" не нужен, есть [HubPlugin]
   "ui": { "assembly": "Acme.Audio.Ui.dll" },     // необязательно, нативный интерфейс
 
+  "companions": ["companion/Acme.Window.exe"],   // необязательно, внешние программы плагина
+
   "provides": [ { "name": "audio.routing", "version": "1.0.0" } ],
 
   "dependencies": [
@@ -104,6 +106,9 @@ public sealed class AudioSwitcher : IHubPlugin, IUiProvider
 объединяет настройки под общим заголовком. Читаются они как обычно: `Config.Get<List<string>>("apps")`.
 
 Настройки, API и внешние части необязательны. Плагин объявляет только то, что ему нужно.
+
+Пакет, в котором нет сборки из `service` или `ui` либо программы из `companions`, хаб не установит и назовёт недостающий файл. Прежняя версия при этом
+продолжит работать.
 
 Версии: `*`, `1.2.3`, `>=1.0.0 <2.0.0`, `^1.2.0`, `~1.2.0`.
 
@@ -138,6 +143,27 @@ context.Bus.Handle(HubLink.RunMethod, async (request, _) =>
 ```
 
 Ссылку может составить кто угодно, поэтому параметры нужно проверять, а опасные действия не объявлять вовсе. Подробнее в статье [Управление извне](AUTOMATION.md).
+
+## Методы для нейронок и скриптов
+
+Опиши методы, которые полезно звать снаружи, и их покажет `quantumhub tools`. Нейронка узнает о них сама, отдельной подсказки для твоего плагина не нужно.
+
+```jsonc
+"tools": [
+  { "method": "lamp.get", "description": "The state of the lamp.", "returns": "{ on, level }" },
+  { "method": "lamp.set", "description": "Turns the lamp on or off.",
+    "parameters": [
+      { "name": "on", "type": "boolean", "required": true },
+      { "name": "level", "type": "number", "description": "0..1" } ] },
+  { "method": "lamp.say", "description": "Shows a text to everyone in the room.", "text": "the message", "ask": true }
+],
+"events": [ { "topic": "lamp.changed", "description": "The lamp changed, same body as lamp.get." } ]
+```
+
+- Тексты пишутся на английском и не переводятся: их читает программа.
+- `parameters` — поля JSON-запроса, `text` — тело простым текстом. Нужно что-то одно или ничего.
+- `ask` ставь, если действие увидят другие люди или его трудно отменить. Нейронка сначала спросит пользователя. Хаб ничего не запрещает, это только пометка.
+- Служебные методы, которые зовут лишь твои же окна, описывать не нужно.
 
 ## Иконки и ресурсы
 

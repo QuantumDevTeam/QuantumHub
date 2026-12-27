@@ -49,6 +49,15 @@
       "default": true
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "mobile.devices", "description": "Paired phones.",
+      "returns": "[ { id, name, model, online, features } ]" }
+  ],
+  "events": [
+    { "topic": "mobile.device.online", "description": "A phone connected." },
+    { "topic": "mobile.device.offline", "description": "A phone disconnected." }
+  ],
   "locales": {
     "en": {
       "folder": "Phone",

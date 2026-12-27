@@ -1,4 +1,5 @@
 // #<UNRV>
+using System.IO.Compression;
 using QuantumHub.Core.Plugins;
 using Xunit;
 
@@ -36,6 +37,37 @@ public sealed class PluginInstallTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Installed, "a.dll")));
         Assert.Single(Directory.GetDirectories(Plugins));
     }
+
+    [Theory]
+    [InlineData("\"companions\": [\"companion/Acme.exe\"]", "companion/Acme.exe")]
+    [InlineData("\"service\": { \"assembly\": \"Acme.dll\" }", "Acme.dll")]
+    [InlineData("\"ui\": { \"assembly\": \"Acme.Ui.dll\" }", "Acme.Ui.dll")]
+    public void An_incomplete_package_is_refused_before_anything_changes(string part, string file)
+    {
+        PluginCatalog.Install(Source("1.0.0", "old.dll"), Plugins);
+        var source = Source("2.0.0");
+        File.WriteAllText(Path.Combine(source, "plugin.jsonc"), $$"""{ "id": "a.b", "version": "2.0.0", {{part}} }""");
+        var archive = Path.Combine(_root, "a.qhp");
+
+        // И папка, и архив: у архива ошибка видна ещё до распаковки, пока старая версия работает.
+        ZipFile.CreateFromDirectory(source, archive);
+        Assert.Contains(file, PluginCatalog.Inspect(archive)!.Error);
+        Assert.Contains(file, Assert.Throws<InvalidDataException>(() => PluginCatalog.Install(source, Plugins)).Message);
+        Assert.Equal("1.0.0", PluginCatalog.ReadFolder(Installed)!.Manifest.Version);
+
+        // Windows PowerShell пишет в архив пути с обратной чертой.
+        using (var zip = ZipFile.Open(archive, ZipArchiveMode.Update)) zip.CreateEntry(file.Replace('/', '\\'));
+        Assert.Null(PluginCatalog.Inspect(archive)!.Error);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(source, file))!);
+        File.WriteAllText(Path.Combine(source, file), "x");
+        Assert.Equal("2.0.0", PluginCatalog.Install(source, Plugins).Manifest.Version);
+    }
+
+    [Theory]
+    [InlineData("../evil.exe")]
+    [InlineData("C:/Windows/notepad.exe")]
+    public void A_companion_outside_the_plugin_is_refused(string file) =>
+        Assert.Throws<InvalidDataException>(() => ManifestReader.Parse($$"""{ "id": "a.b", "version": "1.0.0", "companions": ["{{file}}"] }"""));
 
     /// <inheritdoc/>
     public void Dispose()

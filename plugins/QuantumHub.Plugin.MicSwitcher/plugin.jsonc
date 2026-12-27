@@ -107,6 +107,20 @@
       "max": 2000
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "mic.current", "description": "The default microphone.",
+      "returns": "{ id, name } or null" },
+    { "method": "mic.levels", "description": "Microphones with their levels and the reason why some are skipped.",
+      "returns": "[ { id, name, bluetooth, isDefault, peak, listening, excluded } ]" },
+    { "method": "mic.switch", "description": "Makes a microphone the default one.",
+      "parameters": [
+        { "name": "id", "type": "string", "description": "from mic.levels", "required": true } ] },
+    { "method": "mode.set", "description": "How the microphone is chosen when the user speaks into another one.",
+      "parameters": [
+        { "name": "mode", "type": "string", "description": "off, hint (asks the user) or auto", "required": true } ],
+      "returns": "{ mode, status }" }
+  ],
   "locales": {
     "en": {
       "folder": "Sound",

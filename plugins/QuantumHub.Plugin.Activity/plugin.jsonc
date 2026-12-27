@@ -36,6 +36,28 @@
       "default": [ "vrserver", "vrmonitor" ]
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "window.current", "description": "The window in focus.",
+      "returns": "{ process, title, processId, unixMs } or null" },
+    { "method": "idle.get", "description": "Whether the user is away from the computer. Never away while VR runs.",
+      "returns": "{ idleSeconds, isIdle }" },
+    { "method": "vr.get", "description": "Whether SteamVR is running.",
+      "returns": "{ active }" },
+    { "method": "process.list", "description": "Which of the given programs run now.",
+      "parameters": [
+        { "name": "names", "type": "array", "description": "process names without .exe", "required": true } ] },
+    { "method": "process.watch", "description": "Starts reporting the given programs in activity.process.changed.",
+      "parameters": [
+        { "name": "names", "type": "array", "description": "process names without .exe", "required": true } ] }
+  ],
+  "events": [
+    { "topic": "activity.window.changed", "description": "Another window got the focus: { process, title, processId, unixMs }." },
+    { "topic": "activity.title.changed", "description": "The title of the focused window changed, same body." },
+    { "topic": "activity.idle.changed", "description": "The user left or came back: { idleSeconds, isIdle }." },
+    { "topic": "activity.vr.changed", "description": "SteamVR started or ended: { active }." },
+    { "topic": "activity.process.changed", "description": "A watched program started or ended: { name, running }. Call process.watch first." }
+  ],
   "locales": {
     "en": {
       "description": "Knows which window is focused, which programs are running and whether you are away. Shares it with other plugins.",

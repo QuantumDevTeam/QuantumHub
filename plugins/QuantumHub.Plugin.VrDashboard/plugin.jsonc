@@ -23,6 +23,7 @@
     { "key": "showChatbox", "type": "bool", "group": "Что показывать", "title": "Чатбокс VRChat", "default": true },
     { "key": "flipPointer", "type": "bool", "group": "Управление", "title": "Считать луч снизу вверх", "description": "Так работает SteamVR. Выключи, только если нажатия срабатывают на кнопках с другой стороны панели.", "default": true }
   ],
+  "companions": ["companion/QuantumHub.VrDashboard.exe"],
   "locales": {
     "en": {
       "description": "A tab in the SteamVR menu: sound, Discord mute, sleep mode and the chatbox right in the headset.",

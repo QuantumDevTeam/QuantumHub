@@ -53,6 +53,7 @@ public static partial class ManifestReader
 
         CheckTray(manifest);
         ManifestAssociations.Check(manifest);
+        ManifestTools.Check(manifest);
         return manifest;
     }
 

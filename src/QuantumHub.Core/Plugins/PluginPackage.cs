@@ -133,11 +133,21 @@ public static class PluginCatalog
     private static PluginPackage Checked(string dir, PluginManifest manifest) =>
         new(dir, manifest, ManifestReader.Incompatibility(manifest, Hub.Version));
 
-    /// <summary>Смотрит id того, что собираются установить, не устанавливая.</summary>
+    /// <summary>Читает папку, которую собираются установить: в ней должно быть всё, что назвал манифест.</summary>
+    private static PluginPackage? ReadComplete(string dir)
+    {
+        var package = ReadFolder(dir);
+        return package is { Error: null }
+            ? package with { Error = PluginFiles.Problem(package.Manifest, file => File.Exists(Path.Combine(dir, file))) }
+            : package;
+    }
+
+    // #<UNRV>
+    /// <summary>Смотрит на то, что собираются установить, не устанавливая: чей это плагин и всё ли в нём на месте.</summary>
     /// <param name="source">Архив, DLL или папка.</param>
     public static PluginPackage? Inspect(string source)
     {
-        if (Directory.Exists(source)) return ReadFolder(source);
+        if (Directory.Exists(source)) return ReadComplete(source);
 
         if (ArchiveExtensions.Contains(Path.GetExtension(source).ToLowerInvariant()))
         {
@@ -145,7 +155,11 @@ public static class PluginCatalog
             var entry = archive.GetEntry(ManifestReader.FileName);
             if (entry is null) return null;
             using var reader = new StreamReader(entry.Open());
-            return new PluginPackage(source, ManifestReader.Parse(reader.ReadToEnd()));
+            var manifest = ManifestReader.Parse(reader.ReadToEnd());
+
+            // Архиватор из Windows PowerShell разделяет папки обратной чертой.
+            var files = archive.Entries.Select(file => file.FullName.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return new PluginPackage(source, manifest, ManifestReader.Incompatibility(manifest, Hub.Version) ?? PluginFiles.Problem(manifest, files.Contains));
         }
 
         return ManifestReader.ReadEmbeddedManifest(source) is { } text
@@ -184,7 +198,7 @@ public static class PluginCatalog
                 if (File.Exists(deps)) File.Copy(deps, Path.Combine(staging, Path.GetFileName(deps)));
             }
 
-            var package = ReadFolder(staging) ?? throw new InvalidDataException(Loc.T($"В '{source}' нет манифеста плагина.", $"No plugin manifest found in '{source}'."));
+            var package = ReadComplete(staging) ?? throw new InvalidDataException(Loc.T($"В '{source}' нет манифеста плагина.", $"No plugin manifest found in '{source}'."));
             if (package.Error is not null) throw new InvalidDataException(package.Error);
 
             var destination = Path.Combine(targetRoot, package.Manifest.Id);
