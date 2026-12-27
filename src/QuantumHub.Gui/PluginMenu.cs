@@ -65,7 +65,7 @@ internal sealed class PluginMenu
         // Выключенный плагин убираем из меню, его страница остаётся доступна из списка плагинов.
         var visible = plugins.Where(plugin => settings.MenuPlugins == "all" || (settings.MenuPlugins == "enabled" && plugin.Enabled)).ToList();
         PluginFolder[] folders = settings.MenuPlugins == "none" ? [] : settings.PluginFolders;
-        _header.ContextFlyout = FolderMenu.ForList(_nav, plugins.Select(plugin => plugin.Manifest.Id).ToList());
+        _header.ContextFlyout = FolderMenu.ForList(_nav, plugins.Select(plugin => plugin.Manifest).ToList());
 
         var top = new List<object>();
         var used = new HashSet<(string?, string)>();

@@ -7,6 +7,7 @@
   "description": "Замечает, что ты заговорил в другой микрофон, и переключает на него сам или в один щелчок.",
   "author": "QuantumDevTeam",
   "icon": "icons:sound/mic",
+  "folder": "Звук",
   "service": { "assembly": "QuantumHub.Plugin.MicSwitcher.dll" },
   "provides": [ { "name": "audio.micswitch", "version": "1.0.0" } ],
   "dependencies": [
@@ -108,6 +109,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Sound",
       "description": "Notices that you started talking into another microphone and switches to it, by itself or in one click.",
       "groups": {
         "Режим": "Mode",

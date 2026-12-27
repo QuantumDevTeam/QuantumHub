@@ -6,6 +6,7 @@
   "description": "Находит музыкальный плеер, показывает уведомление о треке и приглушает музыку, когда говорит другое приложение.",
   "author": "QuantumDevTeam",
   "icon": "icons:music/note",
+  "folder": "Звук",
   "service": { "assembly": "QuantumHub.Plugin.Music.dll" },
   "provides": [ { "name": "media.player", "version": "1.1.0" } ],
   "dependencies": [
@@ -116,6 +117,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Sound",
       "description": "Finds the music player, shows a track notification and lowers music when another app is talking.",
       "groups": {
         "Плеер": "Player",

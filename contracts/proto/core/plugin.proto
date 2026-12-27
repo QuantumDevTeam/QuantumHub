@@ -46,6 +46,8 @@ message PluginManifest {
   repeated LinkScheme schemes = 18;
   // Иконки для других плагинов: имя и ресурс. Доступны всем как "icons:<id плагина>/<имя>".
   map<string, string> icons = 19;
+  // Куда плагин ложится при автоматической раскладке: "Телефон/Плагины телефона". Пусто значит без папки.
+  string folder = 20;
 }
 
 // Ресурс плагина, везде записывается одинаково:
@@ -136,6 +138,8 @@ message ManifestLocale {
   map<string, string> files = 7;
   // Названия схем ссылок по имени.
   map<string, string> schemes = 8;
+  // Папка для автоматической раскладки.
+  string folder = 9;
 }
 
 // Перевод одной настройки.

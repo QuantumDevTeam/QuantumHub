@@ -7,6 +7,7 @@
   "description": "Ядро Discord для других плагинов: подключает их аппы к запущенному Discord и показывает их Rich Presence по очереди. Само ничего не делает.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/people",
+  "folder": "Discord",
   "service": { "assembly": "QuantumHub.Plugin.Discord.dll" },
   "provides": [
     { "name": "discord.ipc", "version": "1.0.0" },

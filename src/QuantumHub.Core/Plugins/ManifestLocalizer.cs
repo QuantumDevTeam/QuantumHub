@@ -16,6 +16,7 @@ public static class ManifestLocalizer
         var result = manifest.Clone();
         if (locale.Name.Length > 0) result.Name = locale.Name;
         if (locale.Description.Length > 0) result.Description = locale.Description;
+        if (locale.Folder.Length > 0) result.Folder = locale.Folder;
 
         foreach (var setting in result.Settings)
         {
