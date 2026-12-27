@@ -9,6 +9,18 @@
   "icon": "icons:symbol/paint",
   "service": { "assembly": "QuantumHub.Plugin.Icons.dll" },
   "provides": [ { "name": "ui.icons", "version": "1.0.0" } ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "icons.list", "description": "All icons for plugins, folders and file types.",
+      "returns": "[ { ref, title, group, mine } ]" },
+    { "method": "icons.add", "description": "Adds a picture of the user to the library.",
+      "parameters": [
+        { "name": "path", "type": "string", "description": "full path: PNG, SVG, ICO, JPG, BMP or GIF", "required": true } ],
+      "returns": "{ icon }" }
+  ],
+  "events": [
+    { "topic": "icons.changed", "description": "The set of icons changed." }
+  ],
   "locales": {
     "en": {
       "description": "An icon library for everything: a common set, icons from other plugins and your own pictures. Use any of them for a plugin, a folder or a file type."

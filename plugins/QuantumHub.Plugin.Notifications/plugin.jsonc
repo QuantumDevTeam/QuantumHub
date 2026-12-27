@@ -65,6 +65,24 @@
       "max": 400
     }
   ],
+  "companions": ["companion/QuantumHub.Notifier.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "notify.show", "description": "Shows a small window over other windows on this computer.",
+      "parameters": [
+        { "name": "title", "type": "string", "required": true },
+        { "name": "subtitle", "type": "string", "description": "the second line" },
+        { "name": "key", "type": "string", "description": "a window with the same key is updated instead of adding one; required with actions" },
+        { "name": "actions", "type": "array", "description": "buttons: [ { \"id\", \"label\" } ]" },
+        { "name": "durationSeconds", "type": "number" },
+        { "name": "imageBase64", "type": "string", "description": "png or jpeg" } ] },
+    { "method": "notify.hide", "description": "Hides a window.",
+      "parameters": [
+        { "name": "key", "type": "string", "required": true } ] }
+  ],
+  "events": [
+    { "topic": "notify.action", "description": "The user pressed a button: { key, action }. Start watching before notify.show." }
+  ],
   "locales": {
     "en": {
       "description": "Small popups over the screen. Any plugin can use them.",

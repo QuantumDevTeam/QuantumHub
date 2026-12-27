@@ -54,6 +54,18 @@
       "max": 95
     }
   ],
+  "companions": ["companion/QuantumHub.MobileMirror.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "screen.open", "description": "Shows the screen of a phone on this computer. The phone asks its owner first.",
+      "parameters": [
+        { "name": "device", "type": "string", "description": "id from mobile.devices of qh.mobile", "required": true } ],
+      "ask": true },
+    { "method": "screen.close", "description": "Stops showing the screen.",
+      "parameters": [
+        { "name": "device", "type": "string", "required": true } ] },
+    { "method": "screen.sessions", "description": "Screens shown now." }
+  ],
   "locales": {
     "en": {
       "folder": "Phone/Phone plugins",

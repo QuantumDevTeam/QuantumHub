@@ -62,6 +62,26 @@
       "default": true
     }
   ],
+  "companions": ["companion/QuantumHub.PresenceHud.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "presence.get", "description": "The status shown on the screen now.",
+      "returns": "{ enabled, primary, badges, changedUnixMs }" },
+    { "method": "manual.get", "description": "Statuses the user turns on by hand.",
+      "returns": "[ { id, label, color, active } ]" },
+    { "method": "manual.set", "description": "Turns a manual status on or off.",
+      "parameters": [
+        { "name": "id", "type": "string", "description": "from manual.get", "required": true },
+        { "name": "active", "type": "boolean", "required": true } ] },
+    { "method": "enabled.set", "description": "Shows or hides all statuses.",
+      "parameters": [
+        { "name": "enabled", "type": "boolean", "required": true } ] },
+    { "method": "history.get", "description": "Recent statuses, newest first.",
+      "returns": "[ { unixMs, statusId, label } ]" }
+  ],
+  "events": [
+    { "topic": "presence.changed", "description": "The status changed, same body as presence.get." }
+  ],
   "locales": {
     "en": {
       "description": "The user's state: DND, Deep Flow and custom statuses. Shows a row above the taskbar.",

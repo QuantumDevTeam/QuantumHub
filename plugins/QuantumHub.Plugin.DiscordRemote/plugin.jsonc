@@ -76,6 +76,38 @@
       "default": true
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "remote.state", "description": "Discord voice: the channel with members, microphone, sound, stream, ping.",
+      "returns": "{ connected, authorized, user, muted, deafened, channel, voiceState, pingMs, streaming, status }" },
+    { "method": "voice.mute", "description": "Mutes or unmutes the microphone in Discord.",
+      "parameters": [
+        { "name": "value", "type": "boolean", "description": "toggles without it" } ],
+      "returns": "{ outcome }" },
+    { "method": "voice.deafen", "description": "Turns the sound in Discord off or on.",
+      "parameters": [
+        { "name": "value", "type": "boolean", "description": "true turns the sound off; toggles without it" } ],
+      "returns": "{ outcome }" },
+    { "method": "channel.join", "description": "Joins a voice channel.",
+      "parameters": [
+        { "name": "channelId", "type": "string", "required": true } ],
+      "returns": "{ outcome }",
+      "ask": true },
+    { "method": "channel.leave", "description": "Leaves the voice channel.",
+      "returns": "{ outcome }",
+      "ask": true },
+    { "method": "stream.stop", "description": "Ends the user's own screen share.",
+      "returns": "{ outcome }",
+      "ask": true },
+    { "method": "stream.leave", "description": "Stops watching a stream. The user leaves the channel for a moment and comes back.",
+      "returns": "{ outcome }",
+      "ask": true },
+    { "method": "reconnect", "description": "Connects to Discord again.",
+      "returns": "{ outcome }" }
+  ],
+  "events": [
+    { "topic": "discord.remote.changed", "description": "Anything in remote.state changed, same body." }
+  ],
   "locales": {
     "en": {
       "description": "A Discord remote: user, microphone, sound, channel with members, ping, your stream and the one you watch. With buttons, links and from other plugins such as the SteamVR panel.",

@@ -115,6 +115,16 @@
       "max": 30
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "player.current", "description": "What plays now in any player.",
+      "returns": "{ title, artist, album, app, state, positionSec, durationSec, hasThumbnail } or null" },
+    { "method": "player.control", "description": "Controls the player.",
+      "text": "toggle, next or previous" }
+  ],
+  "events": [
+    { "topic": "media.player.changed", "description": "Track, pause or player changed, same body as player.current." }
+  ],
   "locales": {
     "en": {
       "folder": "Sound",
