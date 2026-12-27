@@ -3,4 +3,7 @@
     <PackageReference Include="NAudio.Wasapi" />
     <None Update="plugin.jsonc" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="QuantumHub.Tests" />
+  </ItemGroup>
 </Project>

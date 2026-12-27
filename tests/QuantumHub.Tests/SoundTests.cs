@@ -10,6 +10,7 @@ using Xunit;
 namespace QuantumHub.Tests;
 
 /// <summary>Звуковые источники и WAV-сигнал проверяются без звуковой карты.</summary>
+[Collection("Real audio plugin")]
 public sealed class SoundTests
 {
     [Fact]
@@ -29,7 +30,7 @@ public sealed class SoundTests
     [Fact]
     public async Task The_hub_starts_the_plugin_and_resolves_its_capability()
     {
-        await using var hub = await TestHub.StartAsync(0, TestHub.Sound);
+        await using var hub = await TestHub.StartAsync(0, TestHub.Audio, TestHub.Sound);
         await using var client = await hub.ConnectAsync();
 
         var list = await client.CallAsync<PluginList>("hub", "hub.plugins.list", new PluginRef());
@@ -81,10 +82,7 @@ public sealed class SoundTests
         foreach (var text in new[] { plain, url })
         {
             var source = await provider.CreateAsync(new SoundSourceSpec("data", DataBase64: text), CancellationToken.None);
-            await using var stream = await source.OpenAsync(CancellationToken.None);
-            using var memory = new MemoryStream();
-            await stream.CopyToAsync(memory, CancellationToken.None);
-            Assert.Equal(wave, memory.ToArray());
+            Assert.Equal(plain, source.DataBase64);
         }
     }
 

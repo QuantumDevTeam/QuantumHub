@@ -1,5 +1,5 @@
 // #<UNRV>
-namespace QuantumHub.Plugin.Sound;
+namespace QuantumHub.Plugin.AudioDevices;
 
 /// <summary>Открытое звуковое устройство, которое уже играет. Закрывается вместе с объектом.</summary>
 internal interface IOutputDevice : IDisposable

@@ -1,11 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <PackageReference Include="NAudio.Wasapi" />
-  </ItemGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="QuantumHub.Tests" />
-  </ItemGroup>
-  <ItemGroup>
     <None Update="plugin.jsonc" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

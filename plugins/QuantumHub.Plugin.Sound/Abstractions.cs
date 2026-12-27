@@ -31,32 +31,8 @@ public sealed record StopSoundRequest(string? Id = null);
 /// <param name="DurationMs">Длительность в миллисекундах, от 1 до 10000.</param>
 public sealed record BeepRequest(int Frequency = 880, int DurationMs = 200);
 
-/// <summary>Настройки одного воспроизведения.</summary>
-/// <param name="Gain">Громкость этого звука от 0 до 1. Общая громкость применяется отдельно, ко всему миксу.</param>
-/// <param name="Loop">Повторять до остановки.</param>
-public sealed record PlaybackSettings(double Gain, bool Loop);
-
-/// <summary>Настройки системного бипа.</summary>
-/// <param name="Frequency">Частота в герцах.</param>
-/// <param name="DurationMs">Длительность в миллисекундах.</param>
-public sealed record BeepSettings(int Frequency, int DurationMs);
-
 /// <summary>
-/// Готовый к чтению звук. Отдаёт поток, поэтому будущий проигрыватель сможет читать его по частям,
-/// не загружая целиком в память.
-/// </summary>
-public interface ISoundSource
-{
-    /// <summary>Имя для журнала и ответа.</summary>
-    string Name { get; }
-
-    /// <summary>Открывает поток с данными. Поток закрывает вызывающий.</summary>
-    /// <param name="token">Отмена открытия.</param>
-    ValueTask<Stream> OpenAsync(CancellationToken token);
-}
-
-/// <summary>
-/// Умеет делать <see cref="ISoundSource"/> из описания. Новый вид источника — новый поставщик,
+/// Умеет делать <see cref="SoundSource"/> из описания. Новый вид источника — новый поставщик,
 /// существующие от этого не меняются.
 /// </summary>
 public interface ISoundSourceProvider
@@ -67,39 +43,5 @@ public interface ISoundSourceProvider
     /// <summary>Проверяет описание и создаёт источник. Неверное описание — <see cref="QuantumHub.Contracts.Bus.HubCallException"/>.</summary>
     /// <param name="spec">Что просили.</param>
     /// <param name="token">Отмена.</param>
-    ValueTask<ISoundSource> CreateAsync(SoundSourceSpec spec, CancellationToken token);
-}
-
-/// <summary>Проигрыватель со своим миксером: звуки не заменяют друг друга, а звучат вместе.</summary>
-public interface IAudioOutput : IDisposable
-{
-    /// <summary>Общая громкость от 0 до 1. Меняется на лету, в том числе у уже играющих звуков.</summary>
-    double MasterGain { get; set; }
-
-    /// <summary>Начинает воспроизведение и возвращает управление, не дожидаясь конца.</summary>
-    /// <param name="source">Что играть.</param>
-    /// <param name="settings">Громкость этого звука и повтор.</param>
-    /// <param name="token">Отмена подготовки.</param>
-    ValueTask<IPlayback> PlayAsync(ISoundSource source, PlaybackSettings settings, CancellationToken token);
-
-    /// <summary>Пищит системным динамиком. Как у <see cref="Console.Beep(int, int)"/>, прерывать нечем.</summary>
-    /// <param name="settings">Частота и длительность.</param>
-    /// <param name="token">Отмена до начала.</param>
-    ValueTask BeepAsync(BeepSettings settings, CancellationToken token);
-
-    /// <summary>Останавливает всё, что играет.</summary>
-    void StopAll();
-}
-
-/// <summary>Запущенный звук.</summary>
-public interface IPlayback
-{
-    /// <summary>Id для <c>sound.stop</c>.</summary>
-    string Id { get; }
-
-    /// <summary>Играет ли ещё. Становится <see langword="false"/>, когда файл доиграл, его остановили или выгрузили плагин.</summary>
-    bool IsPlaying { get; }
-
-    /// <summary>Останавливает этот звук. Остальные звуки продолжают играть.</summary>
-    void Stop();
+    ValueTask<SoundSource> CreateAsync(SoundSourceSpec spec, CancellationToken token);
 }

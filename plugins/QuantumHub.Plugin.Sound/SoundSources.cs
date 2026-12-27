@@ -25,7 +25,7 @@ public sealed class SoundSourceRegistry
     /// <param name="spec">Что просили.</param>
     /// <param name="token">Отмена.</param>
     /// <exception cref="HubCallException">Вид не указан, неизвестен или описание неверное.</exception>
-    public ValueTask<ISoundSource> CreateAsync(SoundSourceSpec? spec, CancellationToken token)
+    public ValueTask<SoundSource> CreateAsync(SoundSourceSpec? spec, CancellationToken token)
     {
         if (spec is null || string.IsNullOrWhiteSpace(spec.Kind))
             throw new HubCallException(StatusCode.InvalidArgument,
@@ -46,7 +46,7 @@ public sealed class FileSoundSourceProvider(string baseDirectory) : ISoundSource
     public string Kind => "file";
 
     /// <inheritdoc/>
-    public ValueTask<ISoundSource> CreateAsync(SoundSourceSpec spec, CancellationToken token)
+    public ValueTask<SoundSource> CreateAsync(SoundSourceSpec spec, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(spec.Path))
             throw new HubCallException(StatusCode.InvalidArgument,
@@ -59,7 +59,7 @@ public sealed class FileSoundSourceProvider(string baseDirectory) : ISoundSource
             throw new HubCallException(StatusCode.NotFound,
                 Loc.T($"Файл не найден: {path}", $"File not found: {path}"));
 
-        return ValueTask.FromResult<ISoundSource>(new FileSoundSource(path));
+        return ValueTask.FromResult(new SoundSource(path, Path: path));
     }
 }
 
@@ -75,7 +75,7 @@ public sealed class DataSoundSourceProvider : ISoundSourceProvider
     public string Kind => "data";
 
     /// <inheritdoc/>
-    public ValueTask<ISoundSource> CreateAsync(SoundSourceSpec spec, CancellationToken token)
+    public ValueTask<SoundSource> CreateAsync(SoundSourceSpec spec, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(spec.DataBase64))
             throw new HubCallException(StatusCode.InvalidArgument,
@@ -110,25 +110,6 @@ public sealed class DataSoundSourceProvider : ISoundSourceProvider
             throw new HubCallException(StatusCode.InvalidArgument,
                 Loc.T($"Данные звука больше {MaxBytes} байт.", $"The sound data is larger than {MaxBytes} bytes."));
 
-        return ValueTask.FromResult<ISoundSource>(new DataSoundSource(data));
+        return ValueTask.FromResult(new SoundSource(Loc.T($"данные ({data.Length} байт)", $"data ({data.Length} bytes)"), DataBase64: text));
     }
-}
-
-/// <summary>Файл на диске. Проверка существования осталась у поставщика.</summary>
-internal sealed class FileSoundSource(string path) : ISoundSource
-{
-    public string Name => path;
-
-    public ValueTask<Stream> OpenAsync(CancellationToken token) =>
-        ValueTask.FromResult<Stream>(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-            64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan));
-}
-
-/// <summary>Данные в памяти. Каждое открытие отдаёт новый поток над одними и теми же байтами.</summary>
-internal sealed class DataSoundSource(byte[] data) : ISoundSource
-{
-    public string Name => Loc.T($"данные ({data.Length} байт)", $"data ({data.Length} bytes)");
-
-    public ValueTask<Stream> OpenAsync(CancellationToken token) =>
-        ValueTask.FromResult<Stream>(new MemoryStream(data, writable: false));
 }
