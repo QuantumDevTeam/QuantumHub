@@ -153,6 +153,9 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
         var builder = new Notification.Builder(service, channel)
             .SetSmallIcon(Resource.Drawable.ic_notification)!
             .SetColor(Look.Accent)!
+            // #<UNRV>
+            // У каждого своя группа: без неё Android складывает всё в одну пачку, и связь с ПК закрывает собой остальные.
+            .SetGroup(key.Tag)!
             .SetContentTitle(notice.Title)!
             .SetContentText(notice.Text)!
             .SetLargeIcon(image)!

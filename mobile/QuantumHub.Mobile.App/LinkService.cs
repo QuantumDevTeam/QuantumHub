@@ -179,6 +179,8 @@ public sealed class LinkService : Service
             .SetContentTitle("QuantumHub")!
             .SetContentText(Status.Length > 0 ? Status : Text.T("Связь с ПК", "Link to the PC"))!
             .SetSmallIcon(Resource.Drawable.ic_notification)!
+            // #<UNRV>
+            .SetGroup(ChannelId)!
             .SetOngoing(true)!
             .SetContentIntent(PendingIntent.GetActivity(this, 0, new Intent(this, typeof(MainActivity)), PendingIntentFlags.Immutable))!
             .Build()!;
