@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using QuantumHub.Client;
+using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Ui;
 using QuantumHub.ProtoMemProtocol;
 
@@ -52,7 +53,8 @@ internal static class Program
                 ConnectTimeout = ConnectTimeout,
             }).GetAwaiter().GetResult();
 
-            return new OverlayHost(new SteamVrRuntime(), new WpfPanelPainter(), new PanelClient(client), Log).Run();
+            return new OverlayHost(new SteamVrRuntime(), new WpfPanelPainter(), new PanelClient(client), Log,
+                visible => _ = client.PublishAsync("vr.dashboard.visible", HubPayload.Text(visible ? "true" : "false"))).Run();
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or DllNotFoundException)
         {
