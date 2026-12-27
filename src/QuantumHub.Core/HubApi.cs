@@ -170,30 +170,16 @@ public sealed class HubApi(Hub hub) : IEndpoint
         return new ConfigValue { Found = node is not null, Json = node?.ToJsonString() ?? string.Empty };
     }
 
-    /// <summary>Отдаёт файл или встроенный ресурс плагина. Проверяет, что путь не выходит за папку плагина.</summary>
+    // #<UNRV>
+    /// <summary>Отдаёт ресурс плагина. Без имени — его иконку.</summary>
     private AssetResponse GetAsset(AssetRequest request)
     {
         var manifest = hub.Plugins.GetManifest(request.PluginId)
                        ?? throw new HubCallException(StatusCode.NotFound, Loc.T($"Плагин '{request.PluginId}' не установлен.", $"Plugin '{request.PluginId}' is not installed."));
-        var dir = hub.Plugins.GetDirectory(request.PluginId)!;
         var name = request.Name.Length > 0 ? request.Name : manifest.Icon;
         if (name.Length == 0) throw new HubCallException(StatusCode.NotFound, Loc.T("У плагина нет значка.", "The plugin has no icon."));
 
-        const string embedded = "embedded:";
-        if (name.StartsWith(embedded, StringComparison.Ordinal))
-        {
-            var resource = name[embedded.Length..];
-            var bytes = Plugins.ManifestReader.ReadEmbedded(Path.Combine(dir, manifest.Service.Assembly), resource)
-                        ?? throw new HubCallException(StatusCode.NotFound, Loc.T($"Нет встроенного ресурса '{resource}'.", $"No embedded resource '{resource}'."));
-            return new AssetResponse { Data = ByteString.CopyFrom(bytes), FileName = resource };
-        }
-
-        var root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
-        var path = Path.GetFullPath(Path.Combine(root, name));
-        if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
-            throw new HubCallException(StatusCode.NotFound, Loc.T($"Нет файла '{name}'.", $"No asset '{name}'."));
-
-        return new AssetResponse { Data = ByteString.CopyFrom(File.ReadAllBytes(path)), FileName = Path.GetFileName(path) };
+        return Plugins.PluginAssets.Read(hub.Plugins.GetDirectory(request.PluginId)!, manifest, name);
     }
 
     /// <summary>
