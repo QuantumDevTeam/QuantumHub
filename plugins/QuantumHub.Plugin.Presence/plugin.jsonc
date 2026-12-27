@@ -12,7 +12,8 @@
   "provides": [ { "name": "user.presence", "version": "1.0.0" } ],
   "dependencies": [
     { "id": "qh.activity", "version": ">=1.1.0" },
-    { "capability": "audio.devices", "optional": true, "when": "lazy" }
+    { "capability": "audio.devices", "optional": true, "when": "lazy" },
+    { "capability": "obs.studio", "version": ">=1.0.0 <2.0.0", "optional": true, "when": "lazy" }
   ],
   "tray": [
     { "type": "toggle", "id": "enabled", "title": "Показывать статусы", "bind": "config:enabled" },
@@ -60,6 +61,16 @@
       "type": "bool",
       "title": "Скрывать в полноэкранных приложениях",
       "default": true
+    },
+    {
+      "key": "capture",
+      "group": "Строка",
+      "type": "choice",
+      "title": "Прятать от записи",
+      "description": "Строка на экране видна, а в записи, на снимках и в демонстрации экрана её нет. «Пока запущен OBS» работает с плагином OBS.",
+      "options": [ "never", "always", "obs" ],
+      "optionLabels": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "default": "obs"
     }
   ],
   "companions": ["companion/QuantumHub.PresenceHud.exe"],
@@ -92,7 +103,12 @@
         "marginRight": { "title": "Right margin" },
         "marginBottom": { "title": "Margin above the taskbar" },
         "maxBadges": { "title": "Badges to show" },
-        "hideInFullscreen": { "title": "Hide in fullscreen apps" }
+        "hideInFullscreen": { "title": "Hide in fullscreen apps" },
+        "capture": {
+          "title": "Hide from recording",
+          "description": "The row: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin.",
+          "options": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+        }
       }
     }
   }

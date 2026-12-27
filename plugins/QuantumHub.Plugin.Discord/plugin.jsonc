@@ -58,6 +58,16 @@
       "title": "Сообщать, когда связь с Discord потеряна",
       "description": "Одно окошко, когда Discord закрылся. Переподключение по кнопке и выключение аппов окошка не вызывают.",
       "default": true
+    },
+    {
+      "key": "noticeCapture",
+      "group": "Уведомления",
+      "type": "choice",
+      "title": "Прятать уведомления от записи",
+      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "options": [ "default", "never", "always", "obs" ],
+      "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "default": "default"
     }
   ],
   "locales": {
@@ -88,6 +98,11 @@
         "notifyDisconnect": {
           "title": "Notify when the connection to Discord is lost",
           "description": "One window when Discord closes. Reconnecting with the button and turning apps off do not show it."
+        },
+        "noticeCapture": {
+          "title": "Hide notifications from recording",
+          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
+          "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
         }
       }
     }

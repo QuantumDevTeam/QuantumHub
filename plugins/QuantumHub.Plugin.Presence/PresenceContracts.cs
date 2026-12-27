@@ -42,7 +42,7 @@ public sealed record StatusDefinition(
 public sealed record PresenceItem(string Id, string Label, string Color, long SinceUnixMs);
 
 /// <summary>Настройки внешнего вида строки.</summary>
-public sealed record PresenceHudSettings(int MarginRight, int MarginBottom, int MaxBadges, bool HideInFullscreen);
+public sealed record PresenceHudSettings(int MarginRight, int MarginBottom, int MaxBadges, bool HideInFullscreen, bool HideFromCapture = false);
 
 /// <summary>Ответ presence.get и тело события presence.changed.</summary>
 public sealed record PresenceSnapshot(

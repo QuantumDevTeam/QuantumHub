@@ -163,7 +163,7 @@ public sealed class DiscordPlugin : IHubPlugin, IUiProvider
     {
         try
         {
-            await _context.Bus.CallAsync("cap:ui.notifications", "notify.show", HubPayload.Json(new { key = NoticeKey, title, subtitle }));
+            await _context.Bus.CallAsync("cap:ui.notifications", "notify.show", HubPayload.Json(new { key = NoticeKey, title, subtitle, capture = _context.Config.Get("noticeCapture", "default") }));
         }
         catch (Exception ex) when (ex is HubCallException or TimeoutException or OperationCanceledException)
         {
