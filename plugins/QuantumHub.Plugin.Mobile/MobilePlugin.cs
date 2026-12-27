@@ -68,6 +68,9 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
     public const string EventTopic = "mobile.event";
     /// <summary>Конец потока. Тело: <see cref="MobileStreamEnded"/>.</summary>
     public const string StreamEndedTopic = "mobile.stream.ended";
+    // #<UNRV>
+    /// <summary>Откуда телефон качает приложение: всегда последний релиз. Та же ссылка лежит в install-qr.png.</summary>
+    public const string AppUrl = "https://github.com/QuantumDevTeam/QuantumHub/releases/latest/download/QuantumHub-Android.apk";
 
     private const string NotifyKey = "qh.mobile.pair";
     private const double MaxCallSeconds = 300;
@@ -323,6 +326,7 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
         ui.Set("status", _status);
         ui.Set("address", _server is null ? "—" : string.Join(", ", LocalAddresses().Select(a => $"{a}:{_server.Port}")));
         ui.Set("hubName", HubName());
+        ui.Set("appUrl", AppUrl);
         ui.Set("fingerprint", LinkSecurity.Pretty(_identity.Fingerprint));
 
         PairingRequest? pending;
@@ -375,6 +379,12 @@ public sealed class MobilePlugin : IHubPlugin, IUiProvider
             Ui.Row(Ui.Button("pair.accept", Loc.T("Подключить", "Connect"), accent: true), Ui.Button("pair.reject", Loc.T("Отклонить", "Decline"))),
             Ui.Text(Loc.T("Сопряжённые телефоны", "Paired phones"), "subtitle"),
             devices.Length == 0 ? Ui.Text(Loc.T("Пока ни одного.", "None yet.")) : Ui.Stack(devices),
+            // #<UNRV>
+            Ui.Text(Loc.T("Приложение для телефона", "Phone app"), "subtitle"),
+            Ui.Text(Loc.T("Наведи камеру телефона на код: скачается установщик QuantumHub для Android. Телефон спросит, можно ли ставить приложения из браузера, это нужно разрешить один раз.",
+                "Point the phone camera at the code to download QuantumHub for Android. The phone asks whether the browser may install apps, allow it once.")),
+            Ui.Icon("install-qr.png", 200),
+            Ui.Copy("appUrl"),
             Ui.Info(Loc.T("Если телефон не находит ПК", "If the phone cannot find the PC"),
                 Loc.T("Оба устройства должны быть в одной сети, а брандмауэр Windows должен пропускать QuantumHub (частная сеть). Адрес можно ввести на телефоне вручную.",
                     "Both devices must be on the same network, and Windows Firewall must allow QuantumHub (private network). The address can be typed on the phone.")),
