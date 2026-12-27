@@ -62,6 +62,7 @@
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Notifications/QuantumHub.Plugin.Notifications.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.PicoAntiSleep/QuantumHub.Plugin.PicoAntiSleep.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Mobile/QuantumHub.Plugin.Mobile.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.Obs/QuantumHub.Plugin.Obs.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileMusic/QuantumHub.Plugin.MobileMusic.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileAudio/QuantumHub.Plugin.MobileAudio.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileChatbox/QuantumHub.Plugin.MobileChatbox.csproj" />
