@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
 using Google.Protobuf;
 using QuantumHub.Mobile.Protocol.Proto;
@@ -48,7 +49,9 @@ public readonly record struct LinkPayload(string ContentType, ReadOnlyMemory<byt
 public static class LinkJson
 {
     /// <summary>Настройки.</summary>
-    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web);
+    // #<UNRV>
+    // Свой resolver обязателен: одинаковые настройки делят один кеш типов на весь процесс, и он не дал бы хабу выгрузить плагин.
+    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 }
 
 /// <summary>Вызов не удался: другая сторона вернула ошибку, ушла или не ответила вовремя.</summary>
