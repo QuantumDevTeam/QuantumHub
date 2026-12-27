@@ -256,12 +256,33 @@ Ui.Button("start", Loc.T("Включить", "Turn on"));
 | `keyvalue` | `key`, `value` | |
 | `button` | `label`, `style`: `accent` | событие `click` |
 | `toggle`, `textbox`, `number`, `slider`, `choice` | `value`, `placeholder`, `min`, `max`, `options` | событие `changed` |
+| `status` | `text`, `detail`, `level`: `ok`, `busy`, `warning`, `error`, `off` | состояние в одну строку, потомки становятся кнопками справа |
+| `items` | `items`, `empty` | список строк `UiItem`: значок, подпись, шкала уровня, ползунок, галочка. События `click` с id строки и `changed` с `UiItemValue` |
+| `media` | `title`, `subtitle`, `detail`, `state`, `position`, `duration`, `cover`, `source` | карточка трека. `source` — метод плагина с файлом обложки. Событие `click`: `previous`, `toggle`, `next` |
+| `bubble` | `text`, `name`, `empty` | облачко с текстом, как в VRChat |
 | `infobar` | `title`, `message`, `severity` | |
 | `progress` | `value` | без значения крутится бесконечно |
 | `icon` | `value`, `reset` | картинка плагина или имя из хранилища. С `id` её можно сменить: событие `changed` с новым именем, пустая строка значит «как было» |
 | `separator` | | |
 
-Любое свойство можно привязать к ключу состояния: `Ui.BoundText("value")` меняется от
+У `choice` со свойством `style`: `segments` все варианты видны сразу, кнопками в ряд. Любой узел прячет привязка `visible` со
+значением `false`.
+
+Состояние показывай строкой `status`, а не карточкой с текстом: карточка займёт две строки. Списки обновляются на месте, поэтому
+уровни можно присылать несколько раз в секунду, пока открыта страница:
+
+```csharp
+Ui.Status("link", Ui.Button("reconnect", Loc.T("Переподключить", "Reconnect"))),
+Ui.Items("devices", "devices", Loc.T("Устройств нет", "No devices"))
+
+context.Ui.SetStatus("link", UiLevel.Ok, Loc.T("Подключено", "Connected"), "42 ms");
+context.Ui.SetItems("devices", [new UiItem(id, name) { Icon = "E720", Level = 0.4, Mark = 0.1, Selected = true, Clickable = true }]);
+```
+
+Вкладку «Настройки» хаб строит из манифеста сам и всегда ставит последней.
+
+Свойства `status`, `items`, `media`, `bubble`, `text`, `keyvalue`, `value` у полей ввода и `label` у кнопки можно привязать к ключу
+состояния: `Ui.BoundText("value")` меняется от
 `context.Ui.Set("value", ...)`. Привязка к `config:<ключ>` читает и пишет настройку напрямую, и код
 плагина для этого не нужен вообще.
 

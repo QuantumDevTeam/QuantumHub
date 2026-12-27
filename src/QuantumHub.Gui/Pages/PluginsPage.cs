@@ -107,14 +107,14 @@ public sealed class PluginsPage : HubPage
     {
         var folders = GuiSettings.Current.PluginFolders;
         var same = ReferenceEquals(GuiSettings.Current.PluginIcons, _shownIcons) && folders.Length == _shown.Length &&
-            folders.Zip(_shown).All(pair => pair.First.Name == pair.Second.Name && pair.First.Icon == pair.Second.Icon && pair.First.Plugins.SequenceEqual(pair.Second.Plugins));
+            folders.Zip(_shown).All(pair => pair.First.Name == pair.Second.Name && pair.First.Icon == pair.Second.Icon && pair.First.Parent == pair.Second.Parent && pair.First.Plugins.SequenceEqual(pair.Second.Plugins));
         if (!same)
         {
             ShowPlugins();
             return;
         }
 
-        foreach (var (card, folder) in _folders.Zip(folders)) card.SetOpen(folder.Open);
+        foreach (var card in _folders) card.SetOpen(folders.First(folder => folder.Name == card.Name).Open);
     }
 
     // #<UNRV>
@@ -126,12 +126,7 @@ public sealed class PluginsPage : HubPage
         _foldersButton.Flyout = FolderMenu.ForList(this, _plugins.Plugins.Select(plugin => plugin.Manifest.Id).ToList());
         _folders.Clear();
         _list.Children.Clear();
-        foreach (var folder in _shown)
-        {
-            var card = new PluginFolderCard(Hub, folder, PluginFolders.Inside(folder, _plugins.Plugins).Select(Row).ToList());
-            _folders.Add(card);
-            _list.Children.Add(card.View);
-        }
+        foreach (var folder in PluginFolders.Children(_shown, string.Empty)) _list.Children.Add(FolderCard(folder).View);
 
         // Прозрачный фон нужен, чтобы плагин можно было бросить и между карточками.
         var loose = new StackPanel { Spacing = 8, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent) };
@@ -146,6 +141,21 @@ public sealed class PluginsPage : HubPage
         _list.Children.Add(loose);
         if (_plugins.Plugins.Count == 0)
             loose.Children.Add(Fluent.Text(Loc.T("Пока пусто. Установи первый плагин или положи его в папку plugins.", "Nothing here yet. Install a plugin or put it into the plugins folder."), secondary: true));
+    }
+
+    // #<UNRV>
+    /// <summary>Папка со вложенными папками и плагинами.</summary>
+    private PluginFolderCard FolderCard(PluginFolder folder)
+    {
+        var cards = new List<UIElement>();
+        foreach (var child in PluginFolders.Children(_shown, folder.Name)) cards.Add(FolderCard(child).View);
+        cards.AddRange(PluginFolders.Inside(folder, _plugins.Plugins).Select(Row));
+
+        var total = _shown.Where(other => PluginFolders.IsInside(_shown, other.Name, folder.Name))
+            .Sum(other => PluginFolders.Inside(other, _plugins.Plugins).Count);
+        var card = new PluginFolderCard(Hub, folder, cards, total);
+        _folders.Add(card);
+        return card;
     }
 
     /// <summary>Карточка плагина.</summary>

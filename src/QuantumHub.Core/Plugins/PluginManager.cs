@@ -542,8 +542,13 @@ public sealed class PluginManager(Hub hub)
             }
             catch (Exception ex) when (replaced is not null && ex is InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                // Установленная версия цела: установка меняет файлы только в самом конце.
-                if (replaced.Enabled && replaced.Manifest.Activation != OnDemandActivation) await TryStartAsync(replaced.Manifest.Id);
+                // #<UNRV>
+                // Установленная версия цела: установка меняет файлы только в самом конце. Вместе с ней остановились и те,
+                // кто от неё зависит, поэтому возвращаем всех.
+                var kept = replaced.Manifest;
+                hub.Log.Warning(Loc.T($"{kept.Id} не обновлён, остаётся версия {kept.Version}: {ex.Message}", $"{kept.Id} was not updated, version {kept.Version} stays: {ex.Message}"));
+                if (replaced.Enabled && kept.Activation != OnDemandActivation) await TryStartAsync(kept.Id);
+                await RetryBlockedAsync();
                 throw;
             }
 

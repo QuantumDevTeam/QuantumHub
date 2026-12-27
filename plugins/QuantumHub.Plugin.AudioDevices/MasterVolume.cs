@@ -26,6 +26,18 @@ public sealed class MasterVolume : IDisposable
         }
     }
 
+    // #<UNRV>
+    /// <summary>Меняет громкость устройства по умолчанию.</summary>
+    /// <param name="level">От 0 до 1.</param>
+    public void Set(double level)
+    {
+        // _gate здесь брать нельзя: Windows сообщает о новой громкости с другого потока, и он ждал бы нас.
+        lock (_bindGate)
+        {
+            if (_device is { } device) device.AudioEndpointVolume.MasterVolumeLevelScalar = (float)Math.Clamp(level, 0, 1);
+        }
+    }
+
     /// <summary>Перечитывает устройство по умолчанию и подписывается на его громкость.</summary>
     public void Rebind()
     {
