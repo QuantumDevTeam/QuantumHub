@@ -11,6 +11,9 @@
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" }
   ],
+  "tray": [
+    { "type": "list", "id": "phones", "title": "Камеры телефонов" }
+  ],
   "settings": [
     {
       "key": "camera",
@@ -67,6 +70,7 @@
     "en": {
       "description": "The phone camera in a window on the PC. Other plugins can use the frames too. The phone connects through the Mobile plugin.",
       "groups": { "Камера": "Camera", "Картинка": "Picture", "Окно": "Window" },
+      "tray": { "phones": "Phone cameras" },
       "settings": {
         "camera": { "title": "Default camera", "options": { "back": "Back", "front": "Front" } },
         "resolution": { "title": "Frame size" },

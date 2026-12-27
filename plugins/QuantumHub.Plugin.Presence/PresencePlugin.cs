@@ -1,6 +1,7 @@
 using System.Text.Json;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Plugin;
+using QuantumHub.Contracts.Proto;
 using QuantumHub.Contracts.Ui;
 
 namespace QuantumHub.Plugin.Presence;
@@ -58,6 +59,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         context.Bus.Handle("presence.get", (_, _) =>
             ValueTask.FromResult(HubPayload.Json(_lastSnapshot ?? Snapshot())));
         HandleStatuses(context.Bus);
+        HandleTray(context.Bus);
         context.Bus.Handle("enabled.set", (request, _) =>
         {
             _enabled = request.Payload.AsJson<EnabledRequest>()?.Enabled ?? true;
@@ -142,6 +144,21 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         {
             var manual = request.Payload.AsJson<ManualRequest>();
             _store.SetManual(manual?.Id, manual?.Active ?? false);
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
+    }
+
+    // #<UNRV>
+    /// <summary>Ручные статусы в меню трея.</summary>
+    private void HandleTray(IHubBus bus)
+    {
+        bus.Handle(TrayMethods.Items, (_, _) => ValueTask.FromResult(HubPayload.Json(_store.Statuses
+            .Where(status => status is { Manual: true, Enabled: true })
+            .Select(status => new { id = status.Id, title = status.Label, @checked = _store.ManualActive.Contains(status.Id) }))));
+        bus.Handle(TrayMethods.Run, (request, _) =>
+        {
+            var run = request.Payload.AsProto<TrayRunRequest>();
+            _store.SetManual(run.EntryId, run.Checked);
             return ValueTask.FromResult(HubPayload.Empty);
         });
     }

@@ -430,6 +430,9 @@ public sealed partial class MainWindow : Window
         if (args.SelectedItem is NavigationViewItem { Tag: string tag } && tag != CurrentTag) Show(tag);
     }
 
+    /// <summary>Тег страницы настроек, открытой сразу на меню трея.</summary>
+    public const string TraySettingsTag = "settings:tray";
+
     /// <summary>Открывает страницу по тегу и выделяет её пункт.</summary>
     /// <param name="tag">Тег страницы.</param>
     public void Navigate(string tag)
@@ -448,13 +451,14 @@ public sealed partial class MainWindow : Window
     private void Show(string tag)
     {
         CurrentTag = tag;
-        if (tag != "settings" && GuiSettings.Current.LastPage != tag) GuiSettings.Note(settings => settings with { LastPage = tag });
+        if (tag is not ("settings" or TraySettingsTag) && GuiSettings.Current.LastPage != tag) GuiSettings.Note(settings => settings with { LastPage = tag });
         PageHost.Content = tag switch
         {
             "plugins" => new PluginsPage(_hub, this),
             "sessions" => new SessionsPage(_hub),
             "logs" => new LogsPage(_hub),
             "settings" => new SettingsPage(_hub, this),
+            TraySettingsTag => new SettingsPage(_hub, this, showTray: true),
             _ when tag.StartsWith(PluginTagPrefix, StringComparison.Ordinal) => new PluginPage(_hub, tag[PluginTagPrefix.Length..]),
             _ => new OverviewPage(_hub),
         };

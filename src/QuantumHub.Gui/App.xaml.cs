@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using QuantumHub.Contracts.Links;
+using QuantumHub.Contracts.Proto;
 using QuantumHub.Gui.Services;
 using QuantumHub.ProtoMemProtocol;
 
@@ -87,7 +88,7 @@ public partial class App : Application
         _hub = new HubConnection(new HubEndpoint(instance), dispatcher, Option(argv, "--service-args"));
         _window = new MainWindow(_hub, Option(argv, "--page"), instance);
         _tray = new TrayIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"), "QuantumHub",
-            ShowWindow, Quit, QuitAndStopHub);
+            ShowWindow, Quit, QuitAndStopHub, CustomizeTray, () => _hub.TryCallAsync<TrayMenu>("hub.tray.get", new PluginRef()), RunTray);
         _window.ExitRequested += () => dispatcher.TryEnqueue(Quit);
 
         ThreadPool.RegisterWaitForSingleObject(_showSignal,
@@ -170,6 +171,21 @@ public partial class App : Application
 
     /// <summary>Показывает окно.</summary>
     private void ShowWindow() => _window?.ShowAndFocus();
+
+    // #<UNRV>
+    /// <summary>Открывает настройки меню трея.</summary>
+    private void CustomizeTray()
+    {
+        _window?.Navigate(MainWindow.TraySettingsTag);
+        ShowWindow();
+    }
+
+    // #<UNRV>
+    /// <summary>Выполняет пункт плагина из меню трея. Окна может не быть на экране, поэтому ошибка идёт в журнал.</summary>
+    private async void RunTray(TrayRunRequest request)
+    {
+        if (await _hub!.TryRunAsync("hub.tray.run", request) is { } error) Log($"{request.PluginId}/{request.ItemId}: {error}");
+    }
 
     /// <summary>Закрывает интерфейс. Хаб продолжает работать.</summary>
     private void Quit()

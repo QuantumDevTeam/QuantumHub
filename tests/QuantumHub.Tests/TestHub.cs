@@ -47,6 +47,8 @@ public sealed class TestHub : IAsyncDisposable
 
     /// <summary>Id плагина Sound.</summary>
     public const string Sound = "qh.sound";
+    /// <summary>Плагин Presence. Без папки companion строка над панелью задач не появляется.</summary>
+    public const string Presence = "qh.presence";
 
     /// <summary>Id плагина VRChat OSC.</summary>
     public const string Osc = "qh.vrchat.osc";
@@ -70,6 +72,7 @@ public sealed class TestHub : IAsyncDisposable
         [Notify] = "QuantumHub.Plugin.Notifications",
         [Music] = "QuantumHub.Plugin.Music",
         [Sound] = "QuantumHub.Plugin.Sound",
+        [Presence] = "QuantumHub.Plugin.Presence",
         [Discord] = "QuantumHub.Plugin.Discord",
         [DiscordStatus] = "QuantumHub.Plugin.DiscordStatus",
         [DiscordRemote] = "QuantumHub.Plugin.DiscordRemote",

@@ -66,6 +66,10 @@ public sealed record GuiSettings
     public bool RememberWindow { get; init; } = true;
     /// <summary>Открывать окно двойным щелчком по значку, а не одним.</summary>
     public bool TrayDoubleClick { get; init; }
+    /// <summary>Скрытые пункты меню трея: "плагин/пункт".</summary>
+    public string[] TrayHidden { get; init; } = [];
+    /// <summary>Порядок пунктов меню трея: "плагин/пункт".</summary>
+    public string[] TrayOrder { get; init; } = [];
 
     /// <summary>Спрашивать перед удалением плагина.</summary>
     public bool ConfirmRemove { get; init; } = true;
@@ -181,6 +185,8 @@ public sealed record GuiSettings
             LogFont = Math.Clamp(LogFont, MinLogFont, MaxLogFont),
             LastPage = string.IsNullOrEmpty(LastPage) ? defaults.LastPage : LastPage,
             TrustedLinks = TrustedLinks ?? [],
+            TrayHidden = TrayHidden ?? [],
+            TrayOrder = TrayOrder ?? [],
         };
     }
 
