@@ -156,6 +156,17 @@ public sealed class LinkService : Service
         return await link.CallAsync(method, body is null ? LinkPayload.Empty : LinkPayload.Json(body), TimeSpan.FromSeconds(20), token);
     }
 
+    // #<UNRV>
+    /// <summary>Ждёт связь с ПК: приложение могли запустить только что.</summary>
+    /// <param name="timeout">Сколько ждать.</param>
+    /// <returns>Служба со связью или <see langword="null"/>.</returns>
+    public static async Task<LinkService?> WaitConnectedAsync(TimeSpan timeout)
+    {
+        var until = DateTime.UtcNow + timeout;
+        while (!Connected && DateTime.UtcNow < until) await Task.Delay(200);
+        return Connected ? Current : null;
+    }
+
     /// <summary>
     /// Просит ПК что-то сделать с телефоном: «покажи экран», «включи камеру». Решает и делает плагин на ПК, телефон
     /// только сообщает о желании. Плагины ловят это как mobile.event с топиком app.request.
