@@ -51,8 +51,8 @@ public sealed class MobileDiscordPlugin : PhonePanelPlugin
 
         var muted = Bool(state, "muted");
         var deafened = Bool(state, "deafened");
-        tiles.Add(new PanelTile("mute", Loc.T("Микрофон", "Microphone"), muted ? Loc.T("Выключен", "Muted") : Loc.T("Включён", "On"), Tone: muted ? "danger" : "accent"));
-        tiles.Add(new PanelTile("deafen", Loc.T("Звук", "Sound"), deafened ? Loc.T("Выключен", "Deafened") : Loc.T("Включён", "On"), Tone: deafened ? "danger" : "accent"));
+        tiles.Add(new PanelTile("mute", Loc.T("Микрофон", "Microphone"), muted ? Loc.T("Выключен", "Muted") : Loc.T("Включён", "On"), Tone: muted ? "danger" : "accent") { Widget = true });
+        tiles.Add(new PanelTile("deafen", Loc.T("Звук", "Sound"), deafened ? Loc.T("Выключен", "Deafened") : Loc.T("Включён", "On"), Tone: deafened ? "danger" : "accent") { Widget = true });
 
         var inChannel = state.TryGetProperty("channel", out var channel) && channel.ValueKind == JsonValueKind.Object;
         if (inChannel)

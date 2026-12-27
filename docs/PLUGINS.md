@@ -71,10 +71,10 @@ public sealed class AudioSwitcher : IHubPlugin, IUiProvider
   "id": "acme.audio",              // латиница, цифры, точки, дефисы
   "name": "Audio Switcher",
   "version": "1.0.0",
-  "description": "Переключает звук на VR",
+  "description": "Switches the sound to VR",
   "author": "Acme",
   "icon": "embedded:icon.png",     // или файл рядом, ресурс другой DLL, имя из хранилища: см. «Иконки и ресурсы»
-  "folder": "Телефон/Плагины телефона", // необязательно: куда лечь при автоматической раскладке. Перевод — folder в locales
+  "folder": "Phone/Phone plugins", // необязательно: куда лечь при автоматической раскладке. Перевод — folder в locales
 
   "hub": ">=1.0.0 <2.0.0",         // какие версии хаба подходят, по умолчанию любые
 
@@ -94,10 +94,10 @@ public sealed class AudioSwitcher : IHubPlugin, IUiProvider
 
   // Этого достаточно, чтобы в GUI появилась страница настроек.
   "settings": [
-    { "key": "autoSwitch", "type": "bool", "title": "Автопереключение", "default": true },
-    { "key": "volume", "type": "number", "title": "Громкость", "default": 50, "min": 0, "max": 100 },
-    { "key": "mode", "type": "choice", "title": "Режим", "options": ["a", "b"], "default": "a" },
-    { "key": "apps", "type": "list", "group": "Приложения", "title": "Список", "default": ["chrome", "discord"] }
+    { "key": "autoSwitch", "type": "bool", "title": "Switch automatically", "default": true },
+    { "key": "volume", "type": "number", "title": "Volume", "default": 50, "min": 0, "max": 100 },
+    { "key": "mode", "type": "choice", "title": "Mode", "options": ["a", "b"], "default": "a" },
+    { "key": "apps", "type": "list", "group": "Programs", "title": "List", "default": ["chrome", "discord"] }
   ]
 }
 ```
@@ -128,7 +128,7 @@ public Task OnDependencyRestartedAsync(string providerId, CancellationToken toke
 Плагин может объявить действия, которые запускаются ссылкой `quantumhub://run/<id>/<действие>?параметр=значение`:
 
 ```jsonc
-"links": [ { "action": "mute", "title": "Микрофон", "description": "Переключает мьют." } ]
+"links": [ { "action": "mute", "title": "Microphone", "description": "Toggles the mute." } ]
 ```
 
 Тексты переводятся в блоке `locales`, в разделе `links`. Действие приходит в метод `link.run`:
@@ -193,9 +193,9 @@ context.Bus.Handle(HubLink.RunMethod, async (request, _) =>
 
 ```jsonc
 "tray": [
-  { "type": "toggle", "id": "sending", "title": "Отправлять в VRChat", "bind": "config:sending" },
-  { "type": "button", "id": "panel", "title": "Открыть мини-окно" },
-  { "type": "list", "id": "manual", "title": "Ручные статусы" }
+  { "type": "toggle", "id": "sending", "title": "Send to VRChat", "bind": "config:sending" },
+  { "type": "button", "id": "panel", "title": "Open the mini window" },
+  { "type": "list", "id": "manual", "title": "Manual statuses" }
 ]
 ```
 
@@ -219,7 +219,7 @@ context.Bus.Handle(TrayMethods.Run, (request, _) =>
 });
 ```
 
-Названия переводятся в блоке `locales`: `"tray": { "sending": "Send to VRChat" }`. Старый хаб пункты трея просто не покажет.
+Названия переводятся в блоке `locales`: `"tray": { "sending": "Отправлять в VRChat" }`. Старый хаб пункты трея просто не покажет.
 
 ## Пульт на телефоне
 
@@ -259,15 +259,16 @@ Ui.Button("start", Loc.T("Включить", "Turn on"));
 `GetPages` вызывается при каждом открытии страницы, поэтому страницы переводятся сами. Если плагин уже показал текст через
 `Ui.Set`, он может отправить его заново в `OnLanguageChanged`. Иначе текст сменится при следующем обновлении.
 
-Текст манифеста переводится в блоке `locales`. Что в нём не указано, показывается как в манифесте:
+Основа манифеста — на английском: её видят все, для кого нет перевода. Остальные языки идут в блоке `locales`, и ключи в нём (названия
+разделов) тоже английские. Что в переводе не указано, показывается как в основе:
 
 ```jsonc
 "locales": {
-  "en": {
-    "description": "Keeps a headset awake.",
-    "groups": { "Шлем": "Headset" },
+  "ru": {
+    "description": "Не даёт шлему заснуть.",
+    "groups": { "Headset": "Шлем" },
     "settings": {
-      "mode": { "title": "Mode", "description": "How it works.", "options": { "fast": "Fast" } }
+      "mode": { "title": "Режим", "description": "Как работает.", "options": { "fast": "Быстрый" } }
     }
   }
 }
@@ -277,7 +278,7 @@ Ui.Button("start", Loc.T("Включить", "Turn on"));
 
 ## Папка плагина
 
-Поле `folder` подсказывает, где плагину место: `"VR"` или с вложением до трёх папок, `"Телефон/Плагины телефона"`. Читает его только
+Поле `folder` подсказывает, где плагину место: `"VR"` или с вложением до трёх папок, `"Phone/Phone plugins"`. Читает его только
 команда «Разложить автоматически», и только для плагинов без папки: сам плагин никуда не перемещается, а выбор пользователя важнее.
 Без этого поля плагин остаётся в общем списке. Папки различаются по названию, поэтому слишком общее, вроде «Плагины», лучше не брать.
 

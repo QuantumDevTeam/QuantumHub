@@ -4,7 +4,7 @@
   "name": "VRChat Chatbox",
   "version": "1.2.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Показывает в чатбоксе VRChat статус, активное окно, загрузку компьютера, время и музыку. Пока запущена игра, открыто окошко для статуса и сообщений.",
+  "description": "Shows your status, active window, computer load, time and music in the VRChat chatbox. While the game runs, a small window is open for status and messages.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/message",
   "folder": "VR",
@@ -18,24 +18,24 @@
     { "capability": "obs.studio", "version": ">=1.0.0 <2.0.0", "optional": true, "when": "lazy" }
   ],
   "tray": [
-    { "type": "toggle", "id": "sending", "title": "Отправлять в VRChat", "bind": "config:sending" },
-    { "type": "button", "id": "panel", "title": "Открыть мини-окно" }
+    { "type": "toggle", "id": "sending", "title": "Send to VRChat", "bind": "config:sending" },
+    { "type": "button", "id": "panel", "title": "Open the mini window" }
   ],
   "settings": [
     {
       "key": "sending",
       "type": "bool",
-      "group": "Отправка",
-      "title": "Отправлять в VRChat",
-      "description": "Только пока игра запущена.",
+      "group": "Sending",
+      "title": "Send to VRChat",
+      "description": "Only while the game is running.",
       "default": true
     },
     {
       "key": "intervalSeconds",
       "type": "number",
-      "group": "Отправка",
-      "title": "Обновлять раз в, секунд",
-      "description": "Чаще VRChat всё равно не покажет.",
+      "group": "Sending",
+      "title": "Update every, seconds",
+      "description": "VRChat will not show it more often anyway.",
       "default": 3,
       "min": 2,
       "max": 30
@@ -43,9 +43,9 @@
     {
       "key": "chatHoldSeconds",
       "type": "number",
-      "group": "Отправка",
-      "title": "Держать сообщение, секунд",
-      "description": "Сколько отправленное сообщение остаётся вместо обычных строк.",
+      "group": "Sending",
+      "title": "Hold a message for, seconds",
+      "description": "How long a sent message stays instead of the usual lines.",
       "default": 8,
       "min": 2,
       "max": 60
@@ -53,98 +53,98 @@
     {
       "key": "openPanel",
       "type": "bool",
-      "group": "Отправка",
-      "title": "Открывать мини-окно вместе с игрой",
+      "group": "Sending",
+      "title": "Open the mini window with the game",
       "default": true
     },
     {
       "key": "panelOnTop",
       "type": "bool",
-      "group": "Отправка",
-      "title": "Мини-окно поверх остальных окон",
+      "group": "Sending",
+      "title": "Keep the mini window on top",
       "default": true
     },
     {
       "key": "panelCapture",
-      "group": "Отправка",
+      "group": "Sending",
       "type": "choice",
-      "title": "Прятать мини-окно от записи",
-      "description": "Окно на экране видно, а в записи, на снимках и в демонстрации экрана его нет. «Пока запущен OBS» работает с плагином OBS.",
+      "title": "Hide the mini window from recording",
+      "description": "The window: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin.",
       "options": [ "never", "always", "obs" ],
-      "optionLabels": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "optionLabels": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
       "default": "obs"
     },
-    { "key": "modStatus", "type": "bool", "group": "Что показывать", "title": "Личный статус", "default": true },
+    { "key": "modStatus", "type": "bool", "group": "What to show", "title": "Personal status", "default": true },
     {
       "key": "modWindow",
       "type": "bool",
-      "group": "Что показывать",
-      "title": "Активность окна",
-      "description": "В VR показывает, что ты в VR, иначе приложение в фокусе.",
+      "group": "What to show",
+      "title": "Window activity",
+      "description": "Shows that you are in VR, otherwise the focused app.",
       "default": true
     },
-    { "key": "modComponent", "type": "bool", "group": "Что показывать", "title": "Загрузка компьютера", "default": false },
-    { "key": "modTime", "type": "bool", "group": "Что показывать", "title": "Текущее время", "default": true },
-    { "key": "modMedia", "type": "bool", "group": "Что показывать", "title": "Музыка", "default": true },
+    { "key": "modComponent", "type": "bool", "group": "What to show", "title": "Computer load", "default": false },
+    { "key": "modTime", "type": "bool", "group": "What to show", "title": "Current time", "default": true },
+    { "key": "modMedia", "type": "bool", "group": "What to show", "title": "Music", "default": true },
     {
       "key": "showAway",
       "type": "bool",
-      "group": "Оформление",
-      "title": "Показывать Away, когда отошёл",
-      "description": "Заменяет личный статус. Через сколько ты считаешься отошедшим, настраивается в User Activity.",
+      "group": "Style",
+      "title": "Show Away when you step away",
+      "description": "Replaces the personal status. How long counts as away is set in User Activity.",
       "default": true
     },
     {
       "key": "awayText",
       "type": "string",
-      "group": "Оформление",
-      "title": "Текст вместо статуса",
+      "group": "Style",
+      "title": "Text instead of the status",
       "default": "Away"
     },
     {
       "key": "windowSource",
       "type": "choice",
-      "group": "Оформление",
-      "title": "Что писать про окно",
-      "description": "Заголовок окна увидят все в игре, а в нём бывают названия файлов и переписок.",
+      "group": "Style",
+      "title": "What to show about the window",
+      "description": "Everyone in the game sees the window title, and titles can contain file names and chats.",
       "options": [ "process", "title", "both" ],
-      "optionLabels": { "process": "Имя процесса", "title": "Заголовок окна", "both": "Процесс и заголовок" },
+      "optionLabels": { "process": "Process name", "title": "Window title", "both": "Process and title" },
       "default": "process"
     },
     {
       "key": "template",
       "type": "list",
-      "group": "Шаблон",
-      "title": "Свой шаблон",
-      "description": "Если заполнен, заменяет выбор строк выше. Подстановки: {status} {away} {window} {process} {title} {vr} {time} {stats} {cpu} {gpu} {ram} {vram} {song} {track} {artist} {progress} {position} {duration}. Строка, где все подстановки пусты, не показывается.",
+      "group": "Template",
+      "title": "Custom template",
+      "description": "When filled, replaces the line selection above. Placeholders: {status} {away} {window} {process} {title} {vr} {time} {stats} {cpu} {gpu} {ram} {vram} {song} {track} {artist} {progress} {position} {duration}. A line whose placeholders are all empty is not shown.",
       "default": []
     },
     {
       "key": "vrText",
       "type": "string",
-      "group": "Оформление",
-      "title": "Текст в VR",
+      "group": "Style",
+      "title": "Text in VR",
       "default": "In VR"
     },
     {
       "key": "timeFormat",
       "type": "string",
-      "group": "Оформление",
-      "title": "Формат времени",
-      "description": "Например HH:mm или hh:mm tt.",
+      "group": "Style",
+      "title": "Time format",
+      "description": "For example HH:mm or hh:mm tt.",
       "default": "HH:mm"
     },
     {
       "key": "showProgress",
       "type": "bool",
-      "group": "Оформление",
-      "title": "Полоса прогресса трека",
+      "group": "Style",
+      "title": "Track progress bar",
       "default": true
     },
-    { "key": "showCpu", "type": "bool", "group": "Загрузка компьютера", "title": "Процессор", "default": true },
-    { "key": "showGpu", "type": "bool", "group": "Загрузка компьютера", "title": "Видеокарта", "default": true },
-    { "key": "showRam", "type": "bool", "group": "Загрузка компьютера", "title": "Оперативная память", "default": true },
-    { "key": "showVram", "type": "bool", "group": "Загрузка компьютера", "title": "Видеопамять", "default": true }
+    { "key": "showCpu", "type": "bool", "group": "Computer load", "title": "Processor", "default": true },
+    { "key": "showGpu", "type": "bool", "group": "Computer load", "title": "Graphics card", "default": true },
+    { "key": "showRam", "type": "bool", "group": "Computer load", "title": "Memory", "default": true },
+    { "key": "showVram", "type": "bool", "group": "Computer load", "title": "Video memory", "default": true }
   ],
   "companions": ["companion/QuantumHub.VrChatPanel.exe"],
   // Для нейронок и скриптов: quantumhub tools.
@@ -165,92 +165,92 @@
     { "topic": "chatbox.changed", "description": "The text, status or game state changed, same body as chatbox.state." }
   ],
   "locales": {
-    "en": {
-      "description": "Shows your status, active window, computer load, time and music in the VRChat chatbox. While the game runs, a small window is open for status and messages.",
+    "ru": {
+      "description": "Показывает в чатбоксе VRChat статус, активное окно, загрузку компьютера, время и музыку. Пока запущена игра, открыто окошко для статуса и сообщений.",
       "groups": {
-        "Отправка": "Sending",
-        "Что показывать": "What to show",
-        "Оформление": "Style",
-        "Шаблон": "Template",
-        "Загрузка компьютера": "Computer load"
+        "Sending": "Отправка",
+        "What to show": "Что показывать",
+        "Style": "Оформление",
+        "Template": "Шаблон",
+        "Computer load": "Загрузка компьютера"
       },
-      "tray": { "sending": "Send to VRChat", "panel": "Open the mini window" },
+      "tray": { "sending": "Отправлять в VRChat", "panel": "Открыть мини-окно" },
       "settings": {
         "sending": {
-          "title": "Send to VRChat",
-          "description": "Only while the game is running."
+          "title": "Отправлять в VRChat",
+          "description": "Только пока игра запущена."
         },
         "intervalSeconds": {
-          "title": "Update every, seconds",
-          "description": "VRChat will not show it more often anyway."
+          "title": "Обновлять раз в, секунд",
+          "description": "Чаще VRChat всё равно не покажет."
         },
         "chatHoldSeconds": {
-          "title": "Hold a message for, seconds",
-          "description": "How long a sent message stays instead of the usual lines."
+          "title": "Держать сообщение, секунд",
+          "description": "Сколько отправленное сообщение остаётся вместо обычных строк."
         },
         "openPanel": {
-          "title": "Open the mini window with the game"
+          "title": "Открывать мини-окно вместе с игрой"
         },
         "panelOnTop": {
-          "title": "Keep the mini window on top"
+          "title": "Мини-окно поверх остальных окон"
         },
         "panelCapture": {
-          "title": "Hide the mini window from recording",
-          "description": "The window: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin.",
-          "options": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+          "title": "Прятать мини-окно от записи",
+          "description": "Окно на экране видно, а в записи, на снимках и в демонстрации экрана его нет. «Пока запущен OBS» работает с плагином OBS.",
+          "options": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
         },
         "modStatus": {
-          "title": "Personal status"
+          "title": "Личный статус"
         },
         "modWindow": {
-          "title": "Window activity",
-          "description": "Shows that you are in VR, otherwise the focused app."
+          "title": "Активность окна",
+          "description": "В VR показывает, что ты в VR, иначе приложение в фокусе."
         },
         "modComponent": {
-          "title": "Computer load"
+          "title": "Загрузка компьютера"
         },
         "modTime": {
-          "title": "Current time"
+          "title": "Текущее время"
         },
         "modMedia": {
-          "title": "Music"
+          "title": "Музыка"
         },
-        "showAway": { "title": "Show Away when you step away", "description": "Replaces the personal status while there is no keyboard or mouse input. Does not trigger in VR." },
-        "awayText": { "title": "Text instead of the status" },
+        "showAway": { "title": "Показывать Away, когда отошёл", "description": "Заменяет личный статус. Через сколько ты считаешься отошедшим, настраивается в User Activity." },
+        "awayText": { "title": "Текст вместо статуса" },
         "windowSource": {
-          "title": "What to show about the window",
-          "description": "Everyone in the game sees the window title, and titles can contain file names and chats.",
+          "title": "Что писать про окно",
+          "description": "Заголовок окна увидят все в игре, а в нём бывают названия файлов и переписок.",
           "options": {
-            "process": "Process name",
-            "title": "Window title",
-            "both": "Process and title"
+            "process": "Имя процесса",
+            "title": "Заголовок окна",
+            "both": "Процесс и заголовок"
           }
         },
         "template": {
-          "title": "Custom template",
-          "description": "When filled, replaces the line selection above. Placeholders: {status} {away} {window} {process} {title} {vr} {time} {stats} {cpu} {gpu} {ram} {vram} {song} {track} {artist} {progress} {position} {duration}. A line whose placeholders are all empty is not shown."
+          "title": "Свой шаблон",
+          "description": "Если заполнен, заменяет выбор строк выше. Подстановки: {status} {away} {window} {process} {title} {vr} {time} {stats} {cpu} {gpu} {ram} {vram} {song} {track} {artist} {progress} {position} {duration}. Строка, где все подстановки пусты, не показывается."
         },
         "vrText": {
-          "title": "Text in VR"
+          "title": "Текст в VR"
         },
         "timeFormat": {
-          "title": "Time format",
-          "description": "For example HH:mm or hh:mm tt."
+          "title": "Формат времени",
+          "description": "Например HH:mm или hh:mm tt."
         },
         "showProgress": {
-          "title": "Track progress bar"
+          "title": "Полоса прогресса трека"
         },
         "showCpu": {
-          "title": "Processor"
+          "title": "Процессор"
         },
         "showGpu": {
-          "title": "Graphics card"
+          "title": "Видеокарта"
         },
         "showRam": {
-          "title": "Memory"
+          "title": "Оперативная память"
         },
         "showVram": {
-          "title": "Video memory"
+          "title": "Видеопамять"
         }
       }
     }

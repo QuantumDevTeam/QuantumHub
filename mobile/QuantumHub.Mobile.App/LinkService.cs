@@ -84,6 +84,10 @@ public sealed class LinkService : Service
         Run(context, new Intent(context, typeof(LinkService)).SetAction(ReconnectAction));
 
     // #<UNRV>
+    /// <summary>Пульты на рабочем столе.</summary>
+    internal PanelWidgets? Widgets { get; private set; }
+
+    // #<UNRV>
     private NoticeFeature Notices => _features.OfType<NoticeFeature>().First();
 
     // #<UNRV>
@@ -98,6 +102,7 @@ public sealed class LinkService : Service
         CreateChannels(this);
         Current = this;
         _features = Features.Create(this);
+        Widgets = new PanelWidgets(this);
         _network = new NetworkWatcher(this);
         _network.Joined += OnNetworkJoined;
         _network.LostAll += OnNetworkLost;
@@ -126,11 +131,12 @@ public sealed class LinkService : Service
                 var token = _cts.Token;
                 _ = Task.Run(() => RunAsync(token));
                 // #<UNRV>
-                _ = Task.Run(() => FreezeWatch.RunAsync(token));
+                _ = Task.Run(() => FreezeWatch.RunAsync(this, token));
             }
         }
 
         if (intent?.Action is NoticeFeature.PressAction or NoticeFeature.ClosedAction) Notices.OnIntent(intent);
+        if (intent?.Action == PanelWidgets.PressAction) Widgets?.OnPress(intent);
         if (intent?.Action == ReconnectAction) _ = Task.Run(() => Drop(_current));
         return StartCommandResult.Sticky;
     }
@@ -149,6 +155,8 @@ public sealed class LinkService : Service
         if (Current == this) Current = null;
         Connected = false;
         SetStatus(Text.T("Служба остановлена", "Service stopped"));
+        Widgets?.Dispose();
+        Widgets = null;
         base.OnDestroy();
     }
 

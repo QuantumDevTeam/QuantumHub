@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">QuantumHub</string>
     <string name="widget_player">PC player</string>
+    <string name="widget_panel">PC remote</string>
+    <string name="widget_panel_hint">Remote of any plugin</string>
     <string name="widget_idle">Nothing from the PC yet</string>
     <string name="previous">Previous</string>
     <string name="play">Play</string>

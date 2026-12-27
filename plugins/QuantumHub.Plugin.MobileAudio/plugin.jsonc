@@ -3,19 +3,19 @@
   "name": "Mobile Audio",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Звук ПК с телефона: громкость системы и приложений, устройство вывода и микрофон.",
+  "description": "Sound of the PC from the phone: volume of the system and of programs, output device and microphone.",
   "author": "QuantumDevTeam",
   "icon": "icons:sound/speakers",
-  "folder": "Телефон/Плагины телефона",
+  "folder": "Phone/Phone plugins",
   "service": { "assembly": "QuantumHub.Plugin.MobileAudio.dll" },
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
     { "capability": "audio.devices", "version": ">=1.4.0 <2.0.0" }
   ],
   "locales": {
-    "en": {
-      "folder": "Phone/Phone plugins",
-      "description": "Sound of the PC from the phone: volume of the system and of programs, output device and microphone."
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Звук ПК с телефона: громкость системы и приложений, устройство вывода и микрофон."
     }
   }
 }

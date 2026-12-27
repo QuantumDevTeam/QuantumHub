@@ -5,8 +5,8 @@ using Android.Content.PM;
 namespace QuantumHub.Mobile.App;
 
 /// <summary>
-/// Экраны автозапуска в прошивках. Обычного исключения для батареи им мало: они замораживают приложение и со службой на переднем
-/// плане. Узнать, включён ли автозапуск, нельзя, можно только открыть нужный экран.
+/// Свои экраны прошивок. Обычного исключения для батареи им мало: они замораживают приложение и со службой на переднем плане.
+/// Узнать, что там выбрано, нельзя, можно только открыть нужный экран.
 /// </summary>
 internal static class FirmwareScreens
 {
@@ -29,5 +29,17 @@ internal static class FirmwareScreens
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Экономия заряда по приложениям, которая есть у части прошивок. «Без ограничений» не даёт замораживать приложение. Обычными путями этот
+    /// экран найти трудно.
+    /// </summary>
+    /// <param name="context">Контекст приложения.</param>
+    /// <returns>Экран или <see langword="null"/>, если прошивка другая.</returns>
+    public static Intent? PowerSaving(Context context)
+    {
+        var intent = new Intent("com.transsion.batterylab.app_saving").SetPackage("com.transsion.batterylab");
+        return context.PackageManager!.ResolveActivity(intent, PackageInfoFlags.MatchDefaultOnly) is null ? null : intent;
     }
 }

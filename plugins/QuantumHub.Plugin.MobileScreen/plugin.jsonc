@@ -4,51 +4,51 @@
   "name": "Mobile Screen",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Показывает экран телефона в окне на компьютере. Телефон подключается через плагин Mobile.",
+  "description": "Shows the phone screen in a window on the PC. The phone connects through the Mobile plugin.",
   "author": "QuantumDevTeam",
   "icon": "icons:media/screen",
-  "folder": "Телефон/Плагины телефона",
+  "folder": "Phone/Phone plugins",
   "service": { "assembly": "QuantumHub.Plugin.MobileScreen.dll" },
   "provides": [ { "name": "mobile.screen", "version": "1.0.0" } ],
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" }
   ],
   "tray": [
-    { "type": "list", "id": "phones", "title": "Экраны телефонов" }
+    { "type": "list", "id": "phones", "title": "Phone screens" }
   ],
   "settings": [
     {
       "key": "maxSize",
-      "group": "Картинка",
+      "group": "Picture",
       "type": "number",
-      "title": "Длинная сторона, пикселей",
-      "description": "Больше — чётче, но тяжелее для Wi-Fi и телефона.",
+      "title": "Long side, pixels",
+      "description": "Bigger is sharper but heavier for Wi-Fi and the phone.",
       "default": 1280,
       "min": 480,
       "max": 2400
     },
     {
       "key": "fps",
-      "group": "Картинка",
+      "group": "Picture",
       "type": "number",
-      "title": "Кадров в секунду, не больше",
+      "title": "Frames per second, at most",
       "default": 30,
       "min": 5,
       "max": 60
     },
     {
       "key": "audio",
-      "group": "Звук",
+      "group": "Sound",
       "type": "bool",
-      "title": "Передавать звук телефона",
-      "description": "Android 10+. Звук играет в окне на ПК, кнопка мьюта там же. Банки и часть игр звук не отдают.",
+      "title": "Send the phone sound",
+      "description": "Android 10+. The sound plays in the window on the PC, with a mute button there. Banking apps and some games do not give their sound.",
       "default": true
     },
     {
       "key": "quality",
-      "group": "Картинка",
+      "group": "Picture",
       "type": "number",
-      "title": "Качество JPEG",
+      "title": "JPEG quality",
       "default": 70,
       "min": 20,
       "max": 95
@@ -67,16 +67,16 @@
     { "method": "screen.sessions", "description": "Screens shown now." }
   ],
   "locales": {
-    "en": {
-      "folder": "Phone/Phone plugins",
-      "description": "Shows the phone screen in a window on the PC. The phone connects through the Mobile plugin.",
-      "groups": { "Картинка": "Picture", "Звук": "Sound" },
-      "tray": { "phones": "Phone screens" },
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Показывает экран телефона в окне на компьютере. Телефон подключается через плагин Mobile.",
+      "groups": { "Picture": "Картинка", "Sound": "Звук" },
+      "tray": { "phones": "Экраны телефонов" },
       "settings": {
-        "maxSize": { "title": "Long side, pixels", "description": "Bigger is sharper but heavier for Wi-Fi and the phone." },
-        "fps": { "title": "Frames per second, at most" },
-        "quality": { "title": "JPEG quality" },
-        "audio": { "title": "Send the phone sound", "description": "Android 10+. The sound plays in the window on the PC, with a mute button there. Banking apps and some games do not give their sound." }
+        "maxSize": { "title": "Длинная сторона, пикселей", "description": "Больше — чётче, но тяжелее для Wi-Fi и телефона." },
+        "fps": { "title": "Кадров в секунду, не больше" },
+        "quality": { "title": "Качество JPEG" },
+        "audio": { "title": "Передавать звук телефона", "description": "Android 10+. Звук играет в окне на ПК, кнопка мьюта там же. Банки и часть игр звук не отдают." }
       }
     }
   }

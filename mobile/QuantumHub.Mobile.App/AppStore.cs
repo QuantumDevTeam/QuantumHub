@@ -78,6 +78,33 @@ internal static class AppStore
     public static void SetAutoStartOpened(Context context, bool opened) =>
         Prefs(context).Edit()!.PutBoolean("autoStartOpened", opened)!.Commit();
 
+    // #<UNRV>
+    /// <summary>Когда пользователь открывал экономию заряда прошивки, в миллисекундах Unix. Ноль — не открывал или она не помогла.</summary>
+    public static long PowerSavingOpenedAt(Context context) => Prefs(context).GetLong("powerSavingOpenedAt", 0);
+
+    // #<UNRV>
+    /// <summary>Запоминает, когда открыта экономия заряда.</summary>
+    public static void SetPowerSavingOpenedAt(Context context, long at) =>
+        Prefs(context).Edit()!.PutLong("powerSavingOpenedAt", at)!.Commit();
+
+    // #<UNRV>
+    /// <summary>Пульт, который выбран для виджета, или <see langword="null"/>.</summary>
+    public static WidgetPanel? Widget(Context context, int id)
+    {
+        var json = Prefs(context).GetString($"widget.{id}", null);
+        return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<WidgetPanel>(json, LinkJson.Options);
+    }
+
+    // #<UNRV>
+    /// <summary>Запоминает пульт виджета или забывает его, если виджет убрали.</summary>
+    public static void SaveWidget(Context context, int id, WidgetPanel? panel)
+    {
+        var edit = Prefs(context).Edit()!;
+        if (panel is null) edit.Remove($"widget.{id}");
+        else edit.PutString($"widget.{id}", JsonSerializer.Serialize(panel, LinkJson.Options));
+        edit.Commit();
+    }
+
     /// <summary>Что телефон сообщает о себе хабу.</summary>
     public static DeviceInfo Device(Context context)
     {

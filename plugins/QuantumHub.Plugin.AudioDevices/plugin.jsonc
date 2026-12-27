@@ -4,17 +4,17 @@
   "name": "Audio Devices",
   "version": "1.3.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Показывает, какие наушники и микрофон сейчас используются, даёт плагинам и внешним программам их менять и проигрывать звуки.",
+  "description": "Shows which headphones and microphone are in use, lets plugins and external programs change them and play sounds.",
   "author": "QuantumDevTeam",
   "icon": "icons:sound/speakers",
-  "folder": "Звук",
+  "folder": "Sound",
   "service": { "assembly": "QuantumHub.Plugin.AudioDevices.dll" },
   "provides": [ { "name": "audio.devices", "version": "1.4.0" } ],
   "settings": [
     {
       "key": "checkSeconds",
       "type": "number",
-      "title": "Проверять смену устройства раз в, секунд",
+      "title": "Check for device changes every, seconds",
       "default": 2,
       "min": 1,
       "max": 30
@@ -53,12 +53,12 @@
     { "topic": "audio.volume.changed", "description": "The PC volume or mute changed, same body as volume.get." }
   ],
   "locales": {
-    "en": {
-      "folder": "Sound",
-      "description": "Shows which headphones and microphone are in use, lets plugins and external programs change them and play sounds.",
+    "ru": {
+      "folder": "Звук",
+      "description": "Показывает, какие наушники и микрофон сейчас используются, даёт плагинам и внешним программам их менять и проигрывать звуки.",
       "settings": {
         "checkSeconds": {
-          "title": "Check for device changes every, seconds"
+          "title": "Проверять смену устройства раз в, секунд"
         }
       }
     }

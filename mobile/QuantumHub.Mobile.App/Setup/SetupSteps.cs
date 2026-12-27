@@ -26,7 +26,6 @@ internal static class SetupSteps
             Text.T("Иначе система усыпит приложение вскоре после выключения экрана.", "Otherwise the system puts the app to sleep soon after the screen goes off."),
             true, () => IgnoresBattery(context), AskBattery));
 
-        var autoStartKnown = FirmwareScreens.AutoStart(context) is not null;
         if (FirmwareScreens.AutoStart(context) is { } autoStart)
             steps.Add(new SetupStep(Text.T("Автозапуск", "Auto-start"),
                 Text.T("Чтобы связь возвращалась после перезагрузки телефона. Включи QuantumHub в списке.",
@@ -37,12 +36,20 @@ internal static class SetupSteps
                     Open(activity, autoStart);
                 }));
 
-        // Прошивки с автозапуском замораживают и службу на переднем плане, но не приложение с виджетом на рабочем столе.
-        steps.Add(new SetupStep(Text.T("Виджет плеера ПК", "PC player widget"),
-            autoStartKnown
-                ? Text.T("Держит связь: приложения с виджетом на рабочем столе эта прошивка не замораживает.", "Keeps the link alive: this phone does not freeze apps that have a widget on the home screen.")
-                : Text.T("Трек с ПК и кнопки прямо на рабочем столе.", "The PC track and buttons right on the home screen."),
-            autoStartKnown, () => PlayerWidget.IsPlaced(context), PlayerWidget.Pin));
+        if (FirmwareScreens.PowerSaving(context) is { } powerSaving)
+            steps.Add(new SetupStep(Text.T("Без ограничений", "No restrictions"),
+                Text.T("Эта прошивка замораживает приложения через несколько секунд в фоне. Найди в списке QuantumHub и выбери «Без ограничений».",
+                    "This phone freezes apps after a few seconds in the background. Find QuantumHub in the list and pick No Restrictions."),
+                true, () => AppStore.PowerSavingOpenedAt(context) > 0, activity =>
+                {
+                    AppStore.SetPowerSavingOpenedAt(activity, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                    Open(activity, powerSaving);
+                }));
+
+        steps.Add(new SetupStep(Text.T("Виджет", "Widget"),
+            Text.T("Пульт любого плагина прямо на рабочем столе: музыка, Discord, звук.", "The remote of any plugin right on the home screen: music, Discord, sound."),
+            false, () => WidgetHost.Ids(context, typeof(PanelWidget)).Length > 0 || WidgetHost.Ids(context, typeof(PlayerWidget)).Length > 0,
+            activity => WidgetHost.Pin(activity, typeof(PanelWidget))));
 
         steps.Add(Permission(context, Android.Manifest.Permission.Camera, false, Text.T("Камера", "Camera"),
             Text.T("Чтобы показывать камеру телефона на ПК.", "To show the phone camera on the PC.")));
