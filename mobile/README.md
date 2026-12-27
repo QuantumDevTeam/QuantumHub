@@ -76,6 +76,7 @@ APK ложится в `artifacts\mobile`. `-Device` — телефон в `adb d
 | `mobile.call` | `{ device, method, body, timeoutSeconds }` → ответ телефона как есть |
 | `mobile.forget` | `{ device }` — забыть телефон |
 | `mobile.status` | Порт, имя, отпечаток, адреса ПК |
+| `notices.show`, `notices.hide` | [Уведомление](#уведомления) в шторке |
 
 | Топик | Тело |
 |---|---|
@@ -118,27 +119,92 @@ APK ложится в `artifacts\mobile`. `-Device` — телефон в `adb d
 
 Телефон — ещё и «хаб в кармане»: компаньоны плагинов ПК живут в приложении как пульты. Пульт — список плиток, как на
 панели SteamVR. Что на них и что делает нажатие, решает плагин на ПК; телефон только рисует и пересылает нажатия.
-Поставил на ПК плагин с пультом — он появился в приложении. Первый такой — [Mobile Discord](../plugins/QuantumHub.Plugin.MobileDiscord/README.md).
+Поставил на ПК плагин с пультом — он появился в приложении, обновлять приложение не нужно. Готовые: Discord, музыка, звук, VRChat, статусы и
+VR — плагины `qh.mobile.*` в [`plugins`](../plugins).
 
-Свой пульт:
+Свой пульт — наследник `PhonePanelPlugin` из `QuantumHub.Contracts.Mobile`. Он сам регистрируется, перерисовывает пульт по событиям и
+превращает ошибки в понятный текст:
 
-1. Зарегистрируй его: `cap:mobile.link` → `panels.register` `{ id, title, icon, order }`. После перезапуска `qh.mobile`
-   (`IDependencyAware`) — снова.
-2. Отвечай на `panel.get` `{ id, device }` → `{ title, tiles }` и `panel.press` `{ id, tile, device }` → `{ message }`.
-   `message` телефон покажет всплывающей строкой.
-3. Поменялось состояние — опубликуй `mobile.panel.changed` `{ id }`, открытый пульт перерисуется.
+```csharp
+[HubPlugin]
+public sealed class LampPlugin : PhonePanelPlugin
+{
+    private double _light = 40;
 
-Плитка: `{ id, caption, value, detail, tone, enabled, size }`. `tone` — `normal`, `accent` (включено, синяя) или
-`danger` (выключено то, что обычно включено, красная). `size` — `half` (пары в строку) или `full`. Плитка без `id` только
-показывает.
+    protected override string PanelId => "lamp";
+    protected override string Title => "Лампа";
 
-Телефон может звать у плагина лишь `panel.get` и `panel.press` и лишь для зарегистрированного пульта: больше ничего на ПК
-ему не доступно. Удалили плагин — его пульты уходят сами.
+    protected override Task<IReadOnlyList<PanelTile>> BuildAsync(CancellationToken token) =>
+        Task.FromResult<IReadOnlyList<PanelTile>>([
+            new PanelTile("light", "Яркость", $"{_light:0}%", Size: "full") { Kind = PanelKind.Slider, Number = _light, Unit = "%" },
+        ]);
+
+    protected override Task<string?> PressAsync(PanelPress press, CancellationToken token)
+    {
+        if (press is { Tile: "light", Number: { } level }) _light = level; // здесь команда самой лампе
+        return Task.FromResult<string?>(null);
+    }
+}
+```
+
+В манифесте нужна зависимость `mobile.link` от 1.1.0. Плагину не на C# то же доступно вызовами:
+
+1. `cap:mobile.link` → `panels.register` `{ id, title, icon, order }`. После перезапуска `qh.mobile` — снова.
+2. Отвечать на `panel.get` `{ id, device }` → `{ title, tiles, refreshSeconds }`, `panel.press` `{ id, tile, value, device }` → `{ message }` и, если
+   есть картинки, `panel.image` `{ id, name, device }` → байты PNG или JPG. `message` телефон покажет всплывающей строкой.
+3. Поменялось состояние — опубликовать `mobile.panel.changed` `{ id }`, открытый пульт перерисуется.
+
+### Плитки
+
+Общее у всех: `{ id, caption, value, detail, tone, enabled, size, kind }`. `tone` — `normal`, `accent` (включено, синяя) или `danger` (выключено то, что
+обычно включено, красная). `size` — `half` (пары в строку) или `full`. Плитка без `id` только показывает.
+
+| `kind` | Что это | Свои поля | Что придёт в `value` |
+|---|---|---|---|
+| `button` | Кнопка или просто строки | `image` — иконка слева сверху | ничего |
+| `toggle` | Переключатель | `checked` | `true` или `false` |
+| `slider` | Ползунок | `number`, `min`, `max`, `unit` | число, несколько раз в секунду, пока двигают |
+| `progress` | Полоса | `number`, `min`, `max` | |
+| `choice` | Выбор из списка | `options` | `id` варианта |
+| `actions` | Ряд кнопок | `options`, у них бывает `icon` | `id` кнопки |
+| `input` | Поле ввода | `hint` | текст |
+| `image` | Большая картинка | `image` | ничего |
+| `media` | Трек с обложкой и временем | `image`, `positionSec`, `durationSec`, `playing`, `options` | `id` кнопки |
+| `header` | Заголовок раздела | | |
+
+`options` — список `{ id, title, active, icon }`, `icon` — `play`, `pause`, `next`, `previous`, `stop` или `mic`. `image` — имя, которое придёт в
+`panel.image`, либо `icons:набор/имя` из хранилища иконок. Телефон помнит картинку по имени, поэтому у новой обложки имя должно быть новым.
+Незнакомый вид старое приложение показывает кнопкой.
+
+Телефон может звать у плагина лишь `panel.get`, `panel.press` и `panel.image` и лишь для зарегистрированного пульта: больше ничего на ПК
+ему не доступно. Удалили или выключили плагин — его пульты уходят сами.
+
+## Уведомления
+
+Любой плагин может показать уведомление в шторке телефона: `cap:mobile.link` → `notices.show`, убрать — `notices.hide` `{ id }`. То же описывает запись
+`PhoneNotice` в `QuantumHub.Contracts.Mobile`.
+
+| Поле | Что это |
+|---|---|
+| `id` | Своё у плагина. С тем же id уведомление заменяется |
+| `title`, `text`, `imageBase64` | Содержимое |
+| `actions` | До трёх кнопок `{ id, title }` |
+| `progress` | Полоса, от 0 до 1 |
+| `ongoing` | Висит, пока плагин не уберёт. ПК помнит его и показывает снова, когда телефон вернулся в сеть |
+| `silent` | Без звука |
+| `media` | Плеер вместо обычного вида: `{ positionSec, durationSec, playing }`, кнопки всегда `previous`, `play` или `pause`, `next` |
+| `device` | Id телефона. Без него — на все |
+
+Нажатие приходит событием `mobile.notice.pressed` `{ owner, id, action, device }`; события общие, поэтому сверяй `owner` со своим id. Плагин выключили —
+его уведомления исчезают.
+
+На телефоне плеер и остальные уведомления выключаются по отдельности на главном экране приложения, а звук и вид — в настройках Android.
 
 ## Функции телефона
 
 | Функция | Методы | Что нужно на телефоне |
 |---|---|---|
+| `notices` | события `notice.show`, `notice.hide` → [уведомления](#уведомления) | разрешение на уведомления (Android 13+) |
 | `device.info` | `device.info` → имя, модель, Android, батарея | ничего |
 | `screen` | `screen.start {maxSize, fps, quality, audio}` → `{stream, width, height, audioStream, audioFormat}`, `screen.stop`; события `screen.stopped`, `screen.resized` | согласие на запись экрана каждый раз; для звука ещё разрешение на запись звука (Android 10+) |
 | `camera` | `camera.list`, `camera.start {camera, width, height, fps, quality}` → `{stream, width, height, rotation, mirror}`, `camera.stop` | разрешение на камеру |
