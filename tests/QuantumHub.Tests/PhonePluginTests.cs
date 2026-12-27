@@ -44,12 +44,14 @@ public sealed class PhonePluginTests
             return ValueTask.FromResult(HubPayload.Empty);
         });
         await InstallAsync(client, TestHub.MobileMusic);
+        await Task.Delay(1500);
 
-        // Телефон подключился позже музыки и всё равно видит плеер.
+        // Телефон подключился позже музыки и всё равно видит плеер, причём с временем на сейчас, а не на начало трека.
         await using var phone = await PhoneAsync(client);
         var (owner, notice) = await phone.NextAsync();
         Assert.Equal((TestHub.MobileMusic, "Song", "Band", true), (owner, notice!.Title, notice.Text, notice.Ongoing));
-        Assert.Equal((12, 200, true), (notice.Media!.PositionSec, notice.Media.DurationSec, notice.Media.Playing));
+        Assert.InRange(notice.Media!.PositionSec, 13.4, 60);
+        Assert.Equal((200, true), (notice.Media.DurationSec, notice.Media.Playing));
         Assert.Equal([1, 2, 3], Convert.FromBase64String(notice.ImageBase64!));
 
         await phone.PressAsync(owner, notice.Id, "pause");
@@ -91,6 +93,23 @@ public sealed class PhonePluginTests
 
         Assert.Null((await phone.NextAsync(shown => shown is null)).Notice);
         Assert.Empty((await phone.Link.CallAsync("panels.list")).AsJson<List<JsonElement>>()!);
+    }
+
+    [Fact]
+    public async Task The_phone_core_can_be_updated_after_talking_to_a_phone()
+    {
+        await using var test = await TestHub.StartAsync(null, TestHub.Mobile);
+        await using var client = await test.ConnectAsync();
+        await using var player = await test.ConnectAsync("test.player", provides: [new Capability { Name = "media.player", Version = "1.1.0" }]);
+        player.Handle("player.current", (_, _) => ValueTask.FromResult(HubPayload.Json(new Track("Song", "Band", string.Empty, "playing", 0, 200, false))));
+        await InstallAsync(client, TestHub.MobileMusic);
+        await using var phone = await PhoneAsync(client);
+        var (owner, _) = await phone.NextAsync();
+        await phone.PanelAsync(owner, "music");
+        await client.CallAsync("cap:mobile.link", "mobile.devices");
+
+        // Папку с занятыми файлами Windows не отдаст: обновление пройдёт, только если старый код выгрузился.
+        await InstallAsync(client, TestHub.Mobile);
     }
 
     [Fact]
