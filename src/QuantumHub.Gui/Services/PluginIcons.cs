@@ -2,7 +2,6 @@
 using Microsoft.UI.Xaml.Media.Imaging;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Proto;
-using Windows.Storage.Streams;
 
 namespace QuantumHub.Gui.Services;
 
@@ -79,29 +78,8 @@ public static class PluginIcons
     /// <returns>Изображение или <see langword="null"/>.</returns>
     public static async Task<BitmapImage?> LoadAsync(HubConnection hub, string icon, string plugin, int size)
     {
-        if (await BytesAsync(hub, icon, plugin, size) is not { } data) return null;
-
-        using var stream = new InMemoryRandomAccessStream();
-        using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
-        {
-            writer.WriteBytes(data);
-            await writer.StoreAsync();
-            await writer.FlushAsync();
-            writer.DetachStream();
-        }
-
-        try
-        {
-            var image = new BitmapImage();
-            await image.SetSourceAsync(stream);
-            return image;
-        }
-        catch (Exception ex)
-        {
-            // Без хранилища файл приходит как есть, и картинкой он может не оказаться.
-            App.Log($"{plugin}, {icon}: {ex.Message}");
-            return null;
-        }
+        // Без хранилища файл приходит как есть, и картинкой он может не оказаться.
+        return await BytesAsync(hub, icon, plugin, size) is { } data ? await Images.DecodeAsync(data) : null;
     }
 
     /// <summary>Файл иконки: PNG нужного размера, а без хранилища то, что лежит в плагине.</summary>

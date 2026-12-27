@@ -46,13 +46,20 @@ public static class PluginFolders
     /// <param name="name">Нынешнее название.</param>
     /// <param name="newName">Новое название.</param>
     public static PluginFolder[] Rename(IReadOnlyList<PluginFolder> folders, string name, string newName) =>
-        CanName(folders, newName, name) ? Change(folders, name, folder => folder with { Name = newName.Trim() }) : [.. folders];
+        CanName(folders, newName, name)
+            ? [.. folders.Select(folder => folder with
+            {
+                Name = folder.Name == name ? newName.Trim() : folder.Name,
+                Parent = folder.Parent == name ? newName.Trim() : folder.Parent,
+            })]
+            : [.. folders];
 
-    /// <summary>Убирает папку. Её плагины не удаляются, а возвращаются в общий список.</summary>
+    /// <summary>Убирает папку. Её плагины не удаляются, а возвращаются в общий список, вложенные папки поднимаются на её уровень.</summary>
     /// <param name="folders">Папки.</param>
     /// <param name="name">Название.</param>
     public static PluginFolder[] Delete(IReadOnlyList<PluginFolder> folders, string name) =>
-        [.. folders.Where(folder => folder.Name != name)];
+        [.. folders.Where(folder => folder.Name != name).Select(folder => folder.Parent != name ? folder
+            : folder with { Parent = folders.First(removed => removed.Name == name).Parent })];
 
     /// <summary>Иконка папки или пустая строка.</summary>
     /// <param name="folders">Папки.</param>
@@ -74,6 +81,87 @@ public static class PluginFolders
     public static PluginFolder[] SetOpen(IReadOnlyList<PluginFolder> folders, string name, bool open) =>
         Change(folders, name, folder => folder with { Open = open });
 
+    // #<UNRV>
+    /// <summary>Папки, которые лежат прямо в указанной.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="parent">Название или пустая строка для верхнего уровня.</param>
+    public static IReadOnlyList<PluginFolder> Children(IReadOnlyList<PluginFolder> folders, string parent) =>
+        folders.Where(folder => folder.Parent == parent).ToList();
+
+    // #<UNRV>
+    /// <summary>Лежит ли папка внутри другой на любой глубине. Сама в себе папка тоже лежит.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="name">Какая.</param>
+    /// <param name="outer">В какой.</param>
+    public static bool IsInside(IReadOnlyList<PluginFolder> folders, string name, string outer)
+    {
+        // Шагов не больше, чем папок: в испорченном файле папки могут лежать друг в друге по кругу.
+        for (var step = 0; step <= folders.Count && name.Length > 0; step++)
+        {
+            if (name == outer) return true;
+            name = folders.FirstOrDefault(folder => folder.Name == name)?.Parent ?? string.Empty;
+        }
+
+        return false;
+    }
+
+    // #<UNRV>
+    /// <summary>Название вместе с внешними папками: «Телефон / Плагины».</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="folder">Папка.</param>
+    public static string PathOf(IReadOnlyList<PluginFolder> folders, PluginFolder folder) =>
+        folders.FirstOrDefault(outer => outer.Name == folder.Parent) is { } parent ? $"{PathOf(folders, parent)} / {folder.Name}" : folder.Name;
+
+    // #<UNRV>
+    /// <summary>Кладёт папку в другую, последней. В саму себя и в свои же вложенные нельзя.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="name">Какую.</param>
+    /// <param name="parent">Куда. Пустая строка значит на верхний уровень.</param>
+    public static PluginFolder[] Nest(IReadOnlyList<PluginFolder> folders, string name, string parent)
+    {
+        if (folders.FirstOrDefault(folder => folder.Name == name) is not { } moved || moved.Parent == parent) return [.. folders];
+        if (parent.Length > 0 && (!folders.Any(folder => folder.Name == parent) || IsInside(folders, parent, name))) return [.. folders];
+
+        return [.. folders.Where(folder => folder.Name != name), moved with { Parent = parent }];
+    }
+
+    // #<UNRV>
+    /// <summary>Ставит папку перед другой, на тот же уровень.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="name">Какую.</param>
+    /// <param name="before">Перед какой.</param>
+    public static PluginFolder[] Place(IReadOnlyList<PluginFolder> folders, string name, string before)
+    {
+        if (folders.FirstOrDefault(folder => folder.Name == name) is not { } moved ||
+            folders.FirstOrDefault(folder => folder.Name == before) is not { } next || IsInside(folders, before, name)) return [.. folders];
+
+        var rest = folders.Where(folder => folder.Name != name).ToList();
+        rest.Insert(rest.IndexOf(next), moved with { Parent = next.Parent });
+        return [.. rest];
+    }
+
+    // #<UNRV>
+    /// <summary>Сосед папки на том же уровне или null, если она крайняя.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="name">Название.</param>
+    /// <param name="by">-1 сосед сверху, 1 снизу.</param>
+    public static PluginFolder? Neighbour(IReadOnlyList<PluginFolder> folders, string name, int by)
+    {
+        if (folders.FirstOrDefault(folder => folder.Name == name) is not { } own) return null;
+        var level = Children(folders, own.Parent).ToList();
+        return level.ElementAtOrDefault(level.IndexOf(own) + by);
+    }
+
+    // #<UNRV>
+    /// <summary>Меняет папку местами с соседом. Крайняя остаётся на месте.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="name">Название.</param>
+    /// <param name="by">-1 вверх, 1 вниз.</param>
+    public static PluginFolder[] Shift(IReadOnlyList<PluginFolder> folders, string name, int by) =>
+        Neighbour(folders, name, by) is not { } other ? [.. folders]
+        : by < 0 ? Place(folders, name, other.Name)
+        : Place(folders, other.Name, name);
+
     /// <summary>Кладёт плагин в папку, забирая его из прежней.</summary>
     /// <param name="folders">Папки.</param>
     /// <param name="plugin">Id плагина.</param>
@@ -88,7 +176,7 @@ public static class PluginFolders
     }
 
     /// <summary>
-    /// Раскладывает по папкам VR, Discord, «Телефон» и «Звук» плагины из общего списка. То, что пользователь уже разложил, не трогает.
+    /// Раскладывает по папкам VR, Discord, «Телефон» и «Звук» плагины из общего списка, дополнения телефона в «Плагины» внутри «Телефона». То, что пользователь уже разложил, не трогает.
     /// </summary>
     /// <param name="folders">Папки.</param>
     /// <param name="plugins">Id установленных плагинов.</param>
@@ -100,7 +188,16 @@ public static class PluginFolders
             if (FolderOf(result, plugin) is not null || Theme(plugin) is not { } theme) continue;
 
             result = Create(result, theme);
-            result = Move(result, plugin, result.First(folder => Same(folder.Name, theme)).Name);
+            var target = result.First(folder => Same(folder.Name, theme)).Name;
+            // Плагинов для телефона много, а главный из них один: остальные лежат на уровень глубже.
+            if (IsPhoneAddon(plugin))
+            {
+                var inner = Loc.T("Плагины", "Plugins");
+                if (CanName(result, inner)) result = Nest(Create(result, inner), inner, target);
+                target = result.First(folder => Same(folder.Name, inner)).Name;
+            }
+
+            result = Move(result, plugin, target);
         }
 
         return result;
@@ -117,7 +214,16 @@ public static class PluginFolders
         foreach (var folder in folders)
         {
             if (folder?.Name is null || !CanName(result, folder.Name)) continue;
-            result.Add(folder with { Name = folder.Name.Trim(), Icon = folder.Icon ?? string.Empty, Plugins = [.. (folder.Plugins ?? []).Where(id => id is not null && taken.Add(id))] });
+            result.Add(folder with { Name = folder.Name.Trim(), Parent = folder.Parent?.Trim() ?? string.Empty, Icon = folder.Icon ?? string.Empty, Plugins = [.. (folder.Plugins ?? []).Where(id => id is not null && taken.Add(id))] });
+        }
+
+        // Внешняя папка должна существовать и не лежать внутри своей же вложенной.
+        for (var i = 0; i < result.Count; i++)
+        {
+            var folder = result[i];
+            var parent = folder.Parent;
+            result[i] = folder with { Parent = string.Empty };
+            if (result.Any(outer => outer.Name == parent) && !IsInside(result, parent, folder.Name)) result[i] = folder with { Parent = parent };
         }
 
         return [.. result];
@@ -132,6 +238,14 @@ public static class PluginFolders
         "audio" or "sound" or "music" => Loc.T("Звук", "Sound"),
         _ => null,
     }).FirstOrDefault(theme => theme is not null);
+
+    // #<UNRV>
+    /// <summary>Дополнение к плагину телефона: после "mobile" в id есть что-то ещё.</summary>
+    private static bool IsPhoneAddon(string plugin)
+    {
+        var parts = plugin.Split('.');
+        return Theme(plugin) == Loc.T("Телефон", "Phone") && !parts[^1].Equals("mobile", StringComparison.OrdinalIgnoreCase) && !parts[^1].Equals("phone", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static PluginFolder[] Change(IReadOnlyList<PluginFolder> folders, string name, Func<PluginFolder, PluginFolder> change) =>
         [.. folders.Select(folder => folder.Name == name ? change(folder) : folder)];

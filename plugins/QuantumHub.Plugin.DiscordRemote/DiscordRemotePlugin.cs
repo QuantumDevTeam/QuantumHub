@@ -326,50 +326,58 @@ public sealed class DiscordRemotePlugin : IHubPlugin, IDependencyAware, IUiProvi
     private void PushState(RemoteState state)
     {
         var ui = _context.Ui;
-        ui.Set("status", state.Status.Length > 0 ? state.Status : "—");
-        ui.Set("user", state.User ?? "—");
-        ui.Set("voice", !state.Authorized ? "—" :
-            $"{(state.Muted ? Loc.T("микрофон выключен", "mic off") : Loc.T("микрофон включён", "mic on"))}, {(state.Deafened ? Loc.T("звук выключен", "sound off") : Loc.T("звук включён", "sound on"))}");
-        ui.Set("channel", state.Channel is { } channel ? (channel.GuildName is null ? channel.Name : $"{channel.GuildName} / {channel.Name}") : Loc.T("не в канале", "not in a channel"));
-        ui.Set("ping", state.PingMs is { } ping
-            ? Loc.T($"{ping:0} мс, в среднем {state.AveragePingMs ?? ping:0} мс", $"{ping:0} ms, {state.AveragePingMs ?? ping:0} ms on average")
-            : "—");
-        ui.Set("stream", state.Streaming switch
+        ui.SetStatus("status",
+            state.Authorized ? UiLevel.Ok : state.NeedsAuthorization ? UiLevel.Warning : state.Connected ? UiLevel.Busy : UiLevel.Off,
+            state.Status.Length > 0 ? state.Status : Loc.T("Нет связи с Discord", "No connection to Discord"), state.User ?? string.Empty);
+        ui.Set("canAuthorize", state.Authorized ? "false" : "true");
+
+        var ping = state.PingMs is { } last
+            ? Loc.T($"пинг {last:0} мс, в среднем {state.AveragePingMs ?? last:0} мс", $"ping {last:0} ms, {state.AveragePingMs ?? last:0} ms on average")
+            : string.Empty;
+        if (state.Channel is { } channel) ui.SetStatus("channel", UiLevel.Ok, channel.GuildName is null ? channel.Name : $"{channel.GuildName} / {channel.Name}", ping);
+        else ui.SetStatus("channel", UiLevel.Off, Loc.T("Не в канале", "Not in a channel"));
+        ui.Set("inChannel", state.Channel is null ? "false" : "true");
+
+        ui.SetStatus("stream", state.Streaming == true ? UiLevel.Ok : UiLevel.Off, state.Streaming switch
         {
-            true => Loc.T("идёт", "live"),
-            false => Loc.T("нет", "off"),
-            null => Loc.T("неизвестно: Discord ещё не сообщал", "unknown: Discord has not said yet"),
+            true => Loc.T("Твоя демка идёт", "Your stream is live"),
+            false => Loc.T("Демки нет", "You are not streaming"),
+            null => Loc.T("Демка: Discord ещё не сообщал", "Stream: Discord has not said yet"),
         });
-        ui.Set("members", state.Channel is not { } current ? string.Empty : string.Join('\n', current.Members.Select(member =>
-            $"{(member.Speaking ? "● " : "  ")}{member.Name}{(member.Id == state.UserId ? Loc.T(" (ты)", " (you)") : string.Empty)}" +
-            $"{(member.Deafened ? Loc.T(" · без звука", " · deafened") : member.Muted ? Loc.T(" · без микрофона", " · muted") : string.Empty)}")));
+        ui.SetStatus("voice", !state.Authorized ? UiLevel.Off : state.Muted || state.Deafened ? UiLevel.Warning : UiLevel.Ok,
+            state.Muted ? Loc.T("Микрофон выключен", "Mic off") : Loc.T("Микрофон включён", "Mic on"),
+            state.Deafened ? Loc.T("звук выключен", "sound off") : Loc.T("звук включён", "sound on"));
+        ui.Set("muteLabel", state.Muted ? Loc.T("Включить микрофон", "Unmute") : Loc.T("Выключить микрофон", "Mute"));
+        ui.Set("deafenLabel", state.Deafened ? Loc.T("Включить звук", "Undeafen") : Loc.T("Выключить звук", "Deafen"));
+
+        ui.SetItems("members", (state.Channel?.Members ?? []).Select(member => new UiItem(member.Id, member.Name)
+        {
+            Icon = member.Deafened ? "E74F" : member.Muted ? "F781" : "E720",
+            Detail = member.Deafened ? Loc.T("без звука", "deafened") : member.Muted ? Loc.T("без микрофона", "muted") : null,
+            Badge = member.Speaking ? Loc.T("говорит", "speaking") : member.Id == state.UserId ? Loc.T("ты", "you") : null,
+        }));
     }
 
     /// <inheritdoc/>
     public IEnumerable<UiPage> GetPages()
     {
         yield return Ui.Page("main", "Discord Remote", "E7F4",
-            Ui.Card(Loc.T("Состояние", "Status"), null, Ui.BoundText("status")),
-            Ui.Row(
-                Ui.Button("authorize", Loc.T("Авторизовать", "Authorize"), accent: true),
+            Ui.Status("status",
+                Ui.Button("authorize", Loc.T("Авторизовать", "Authorize"), accent: true).Bind("visible", "canAuthorize"),
                 Ui.Button("reconnect", Loc.T("Переподключить", "Reconnect"))),
-            Ui.KeyValue(Loc.T("Пользователь", "User"), "user"),
-            Ui.KeyValue(Loc.T("Голос", "Voice"), "voice"),
-            Ui.KeyValue(Loc.T("Канал", "Channel"), "channel"),
-            Ui.KeyValue(Loc.T("Пинг", "Ping"), "ping"),
-            Ui.KeyValue(Loc.T("Твоя демка", "Your stream"), "stream"),
-            Ui.Row(
-                Ui.Button("mute", Loc.T("Микрофон", "Microphone")),
-                Ui.Button("deafen", Loc.T("Звук", "Sound")),
-                Ui.Button("leave", Loc.T("Выйти из канала", "Leave the channel"))),
-            Ui.Row(
-                Ui.Button("stream-stop", Loc.T("Выключить свою демку", "Stop your stream")),
-                Ui.Button("stream-leave", Loc.T("Перестать смотреть демку", "Stop watching a stream"))),
+            Ui.Status("voice",
+                Ui.Button("mute", string.Empty).Bind("label", "muteLabel"),
+                Ui.Button("deafen", string.Empty).Bind("label", "deafenLabel")),
+            Ui.Status("channel",
+                Ui.Button("leave", Loc.T("Выйти", "Leave")).Bind("visible", "inChannel")),
+            Ui.Status("stream",
+                Ui.Button("stream-stop", Loc.T("Выключить свою", "Stop yours")),
+                Ui.Button("stream-leave", Loc.T("Перестать смотреть", "Stop watching"))),
             Ui.Text(Loc.T("Участники канала", "Channel members"), "subtitle"),
-            Ui.BoundText("members", "mono"),
+            Ui.Items("members", "members", Loc.T("Ты не в канале", "You are not in a channel")),
             Ui.Text(Loc.T(
-                "● — говорит. Кто из участников ведёт демку, Discord сторонним программам не сообщает. Чужую демку можно закрыть только перезаходом в канал: он закрывает и твою.",
-                "● means speaking. Discord does not tell other programs who is streaming. Someone else's stream can only be closed by rejoining the channel, which closes yours too."),
+                "Кто из участников ведёт демку, Discord сторонним программам не сообщает. Чужую демку можно закрыть только перезаходом в канал: он закрывает и твою.",
+                "Discord does not tell other programs who is streaming. Someone else's stream can only be closed by rejoining the channel, which closes yours too."),
                 "caption"));
     }
 
@@ -402,7 +410,7 @@ public sealed class DiscordRemotePlugin : IHubPlugin, IDependencyAware, IUiProvi
         }
         catch (Exception ex) when (ex is RemoteException or HubCallException)
         {
-            _context.Ui.Set("status", ex.Message);
+            _context.Ui.SetStatus("status", UiLevel.Error, ex.Message);
         }
     }
 }

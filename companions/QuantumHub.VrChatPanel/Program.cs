@@ -33,7 +33,9 @@ internal static class Program
         using var single = new Mutex(true, $@"Local\QuantumHub.VrChatPanel.{instance}", out var isFirst);
         if (!isFirst) return 1;
 
-        var application = new Application();
+#pragma warning disable WPF0001 // Оформление Windows 11 в WPF ещё помечено как пробное.
+        var application = new Application { ThemeMode = ThemeMode.System };
+#pragma warning restore WPF0001
         var window = new PanelWindow();
         application.Startup += async (_, _) =>
         {
