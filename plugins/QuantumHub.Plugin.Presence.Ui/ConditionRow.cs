@@ -91,13 +91,6 @@ internal sealed class ConditionRow
                     Changed();
                 }));
                 break;
-            case "idle":
-                phrase.Children.Add(PresenceUi.Number(_condition.Seconds, 86_400, Loc.T("Простой в секундах", "Idle time in seconds"), Loc.T("с", "sec"), value =>
-                {
-                    _condition.Seconds = (int)value;
-                    Changed();
-                }));
-                break;
             case "process":
                 AddProcesses();
                 break;

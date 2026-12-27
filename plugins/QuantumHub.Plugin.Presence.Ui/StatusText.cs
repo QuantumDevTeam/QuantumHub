@@ -16,7 +16,7 @@ internal static class StatusText
         "volume" => Loc.T("Громкость", "Volume"),
         "sound" => Loc.T("Звук", "Sound"),
         "process" => Loc.T("Окно", "Window"),
-        "idle" => Loc.T("Простой", "Idle time"),
+        "idle" => Loc.T("Пользователь", "User"),
         "vr" => "VR",
         _ => kind,
     };
@@ -32,8 +32,8 @@ internal static class StatusText
         ("sound", true) => Loc.T("не играет", "is not playing"),
         ("process", false) => Loc.T("в фокусе", "is in focus"),
         ("process", true) => Loc.T("не в фокусе", "is not in focus"),
-        ("idle", false) => Loc.T("не меньше", "at least"),
-        ("idle", true) => Loc.T("меньше", "less than"),
+        ("idle", false) => Loc.T("отошёл", "is away"),
+        ("idle", true) => Loc.T("за компьютером", "is at the computer"),
         ("vr", false) => Loc.T("запущен", "is running"),
         ("vr", true) => Loc.T("не запущен", "is not running"),
         _ => string.Empty,
@@ -47,7 +47,7 @@ internal static class StatusText
         var text = condition.Kind switch
         {
             "volume" => $"{Loc.T("громкость", "volume")} {relation} {condition.Number:0}%",
-            "idle" => $"{Loc.T("простой", "idle time")} {relation} {Duration(condition.Seconds)}",
+            "idle" => $"{Loc.T("пользователь", "user")} {relation}",
             "process" => $"{(condition.Processes.Count > 0 ? string.Join(", ", condition.Processes) : "?")} {relation}",
             "sound" => $"{Loc.T("звук", "sound")} {relation}",
             _ => $"{Kind(condition.Kind)} {relation}",

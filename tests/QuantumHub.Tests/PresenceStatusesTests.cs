@@ -127,10 +127,9 @@ public sealed class PresenceStatusesTests
     [Fact]
     public void Missing_thresholds_become_the_defaults()
     {
-        _store.Save([Status("a", new StatusCondition("volume")), Status("b", new StatusCondition("idle"))]);
+        _store.Save([Status("a", new StatusCondition("volume"))]);
 
         Assert.Equal(30, _store.Statuses[0].Conditions![0].Number);
-        Assert.Equal(120, _store.Statuses[1].Conditions![0].Seconds);
     }
 
     [Fact]

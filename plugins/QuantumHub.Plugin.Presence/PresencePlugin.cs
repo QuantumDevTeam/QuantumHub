@@ -36,7 +36,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
     private double _volume;
     private bool _soundPlaying;
     private string? _process;
-    private double _idleSeconds;
+    private bool _away;
     private bool _vrActive;
     private PresenceSnapshot? _lastSnapshot;
     private string? _lastKey;
@@ -175,7 +175,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
     private void OnIdle(HubEvent e)
     {
         if (e.Payload.AsJson<IdleState>() is not { } idle) return;
-        lock (_inputGate) _idleSeconds = idle.IdleSeconds;
+        lock (_inputGate) _away = idle.IsIdle;
         Evaluate();
     }
 
@@ -217,7 +217,6 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
             while (!token.IsCancellationRequested)
             {
                 await RefreshVolumeAsync(token);
-                if (tick % 2 == 0) await RefreshIdleAsync(token);
                 if (_needsSound) await RefreshSoundAsync(token);
                 if (tick % 5 == 0) await RefreshActivityAsync(token);
 
@@ -262,13 +261,6 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         lock (_inputGate) _soundPlaying = playing;
     }
 
-    private async Task RefreshIdleAsync(CancellationToken token)
-    {
-        var idle = (await TryCallAsync(Activity, "idle.get", token))?.AsJson<IdleState>();
-        if (idle is null) return;
-        lock (_inputGate) _idleSeconds = idle.IdleSeconds;
-    }
-
     private async Task RefreshActivityAsync(CancellationToken token)
     {
         var window = (await TryCallAsync(Activity, "window.current", token))?.AsJson<ForegroundWindow>();
@@ -278,7 +270,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         lock (_inputGate)
         {
             if (window is not null) _process = window.Process;
-            if (idle is not null) _idleSeconds = idle.IdleSeconds;
+            if (idle is not null) _away = idle.IsIdle;
             if (vr is not null) _vrActive = vr.Active;
         }
     }
@@ -306,7 +298,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         lock (_inputGate)
         {
             return new PresenceInputs(_volume, _volumeAvailable, _muted, _soundPlaying,
-                _process, _idleSeconds, _vrActive, Now(), _store.ManualActive);
+                _process, _away, _vrActive, Now(), _store.ManualActive);
         }
     }
 

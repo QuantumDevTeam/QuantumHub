@@ -13,7 +13,8 @@ namespace QuantumHub.VrChatPanel;
 /// <param name="Status">Личный статус.</param>
 /// <param name="Statuses">Сохранённые статусы.</param>
 /// <param name="Preview">Что сейчас показывается в чатбоксе.</param>
-public sealed record ChatboxState(bool GameRunning, bool Sending, string Status, IReadOnlyList<string> Statuses, string Preview);
+/// <param name="OnTop">Держать ли окно поверх остальных.</param>
+public sealed record ChatboxState(bool GameRunning, bool Sending, string Status, IReadOnlyList<string> Statuses, string Preview, bool OnTop = true);
 
 /// <summary>
 /// Внешняя часть плагина VRChat Chatbox: мини-окно для статуса и сообщений. Плагин открывает его вместе с игрой.

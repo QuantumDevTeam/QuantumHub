@@ -10,13 +10,16 @@ namespace QuantumHub.VrChatPanel;
 /// <summary>Облачко с текстом над именем, как его видят другие в VRChat. На странице плагина в хабе такое же.</summary>
 internal sealed class ChatBubble
 {
+    /// <summary>Высота вместе с фоном. Постоянная, чтобы кнопки под облачком не ездили, когда меняется число строк.</summary>
+    private const double Height = 236;
+
     private readonly TextBlock _text = new() { Foreground = Brushes.White, FontSize = 14, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
 
     /// <summary>Создаёт пустое облачко.</summary>
     public ChatBubble()
     {
         var dark = new SolidColorBrush(Color.FromArgb(230, 24, 27, 31));
-        var bubble = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        var bubble = new StackPanel();
         bubble.Children.Add(new Border { Background = dark, CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 10, 16, 10), MinWidth = 110, MaxWidth = 270, Child = _text });
         bubble.Children.Add(new Polygon { Points = [new Point(0, 0), new Point(20, 0), new Point(10, 10)], Fill = dark, HorizontalAlignment = HorizontalAlignment.Center });
         bubble.Children.Add(new Border
@@ -31,9 +34,11 @@ internal sealed class ChatBubble
         View = new Border
         {
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12, 24, 12, 16),
+            Height = Height,
+            Padding = new Thickness(12, 16, 12, 14),
             Background = new LinearGradientBrush(Color.FromRgb(74, 108, 150), Color.FromRgb(129, 146, 163), 90),
-            Child = bubble,
+            // Как в игре, облачко растёт вверх от имени. Совсем длинный текст уменьшается целиком.
+            Child = new Viewbox { StretchDirection = StretchDirection.DownOnly, VerticalAlignment = VerticalAlignment.Bottom, Child = bubble },
         };
         Set(string.Empty);
     }

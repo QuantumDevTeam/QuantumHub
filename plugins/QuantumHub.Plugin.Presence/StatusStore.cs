@@ -26,7 +26,6 @@ public sealed class StatusStore(IPluginConfig config, Action<string> warn)
     public const string ManualKey = "manualActive";
 
     private const double DefaultVolume = 30;
-    private const int DefaultIdleSeconds = 120;
 
     private volatile IReadOnlyList<StatusDefinition> _statuses = [];
     private volatile IReadOnlySet<string> _manualActive = new HashSet<string>();
@@ -95,7 +94,7 @@ public sealed class StatusStore(IPluginConfig config, Action<string> warn)
         new("deep-flow", "Deep Flow", "#3E9BFF", HoldSeconds: 30, Conditions:
         [
             new("process", Processes: ["rider64", "rider", "code", "devenv", "idea64"], ForSeconds: 300),
-            new("idle", Seconds: DefaultIdleSeconds, Negate: true),
+            new("idle", Negate: true),
         ]),
         new("dnd", Loc.T("Не беспокоить", "Do not disturb"), "#E5484D", HoldSeconds: 15, Conditions:
         [
@@ -136,7 +135,6 @@ public sealed class StatusStore(IPluginConfig config, Action<string> warn)
     private static StatusCondition Normalize(StatusCondition condition) => condition.Kind switch
     {
         "volume" => condition with { Number = condition.Number ?? DefaultVolume },
-        "idle" => condition with { Seconds = condition.Seconds ?? DefaultIdleSeconds },
         "process" => condition with { Processes = (condition.Processes ?? []).Select(ProcessName).Where(name => name.Length > 0).ToArray() },
         _ => condition,
     };
@@ -178,8 +176,6 @@ public sealed class StatusStore(IPluginConfig config, Action<string> warn)
             throw Invalid($"Неизвестное условие: {condition.Kind}.", $"Unknown condition: {condition.Kind}.");
         if (condition.Kind == "volume" && condition.Number is < 0 or > 100)
             throw Invalid("Громкость должна быть от 0 до 100.", "Volume must be from 0 to 100.");
-        if (condition.Kind == "idle" && condition.Seconds is < 0)
-            throw Invalid("Простой не может быть отрицательным.", "Idle seconds cannot be negative.");
         if (condition.ForSeconds is < 0)
             throw Invalid("forSeconds не может быть отрицательным.", "forSeconds cannot be negative.");
         if (condition.Kind == "process" && !(condition.Processes ?? []).Any(name => ProcessName(name).Length > 0))

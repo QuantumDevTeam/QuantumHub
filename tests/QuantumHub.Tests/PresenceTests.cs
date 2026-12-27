@@ -16,8 +16,8 @@ public sealed class PresenceTests
         new(id, id, "#FFFFFF", Badge: badge, HoldSeconds: hold, Conditions: [condition]);
 
     private static PresenceInputs Input(double volume = 0, bool muted = false, bool sound = false, string? process = null,
-        double idle = 0, bool vr = false, double after = 0) =>
-        new(volume, true, muted, sound, process, idle, vr, Start + (long)(after * 1000));
+        bool away = false, bool vr = false, double after = 0) =>
+        new(volume, true, muted, sound, process, away, vr, Start + (long)(after * 1000));
 
     private PresenceSnapshot Evaluate(StatusDefinition[] statuses, PresenceInputs input, bool enabled = true) =>
         _engine.Evaluate(statuses, input, enabled, Hud);
@@ -75,7 +75,9 @@ public sealed class PresenceTests
     public void Muted_sound_is_silence_and_negation_inverts_a_condition()
     {
         Assert.Null(Evaluate([Status("loud", new("volume", Number: 30))], Input(volume: 1, muted: true)).Primary);
-        Assert.NotNull(Evaluate([Status("active", new("idle", Seconds: 60, Negate: true))], Input(idle: 5)).Primary);
+        Assert.NotNull(Evaluate([Status("active", new("idle", Negate: true))], Input()).Primary);
+        Assert.NotNull(Evaluate([Status("away", new("idle"))], Input(away: true)).Primary);
+        Assert.Null(Evaluate([Status("away", new("idle"))], Input()).Primary);
     }
 
     // #<UNRV>
@@ -88,7 +90,7 @@ public sealed class PresenceTests
         StatusDefinition[] edited =
         [
             Status("new", new("vr")),
-            new("focus", "Renamed", "#000000", Conditions: [new("idle", Seconds: 60, Negate: true), focus with { Processes = ["rider64"] }]),
+            new("focus", "Renamed", "#000000", Conditions: [new("idle", Negate: true), focus with { Processes = ["rider64"] }]),
         ];
 
         Assert.Equal("Renamed", Evaluate(edited, Input(process: "rider64", after: 10)).Primary?.Label);
