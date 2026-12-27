@@ -1,7 +1,7 @@
 // #<UNRV>
 using NAudio.Wave;
 
-namespace QuantumHub.Plugin.Sound;
+namespace QuantumHub.Plugin.AudioDevices;
 
 /// <summary>
 /// Повторяет звук без щелчка: последние миллисекунды плавно переходят в первые. Стоит до ресемплера, чтобы тот

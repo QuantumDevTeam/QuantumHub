@@ -60,7 +60,7 @@ these components you also accept those terms.
 
 ### NAudio
 
-Used by the Audio Devices plugin to work with audio devices.
+Used by the Audio Devices plugin to work with audio devices and play sounds.
 
 - Website: https://github.com/naudio/NAudio
 - License: MIT
