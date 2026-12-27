@@ -39,13 +39,17 @@ public sealed record NotificationHide(string Key);
 /// <param name="MarginRight">Отступ справа.</param>
 /// <param name="MarginTop">Отступ сверху.</param>
 /// <param name="SentUnixMs">Когда отправлено.</param>
+/// <param name="ColorMode">"dark", "picture" или "custom".</param>
+/// <param name="Color">Свой цвет фона вида "#1E90FF".</param>
 public sealed record NotificationDisplay(
     NotificationRequest Request,
     int DurationMs,
     double Opacity,
     double MarginRight,
     double MarginTop,
-    long SentUnixMs);
+    long SentUnixMs,
+    string? ColorMode = null,
+    string? Color = null);
 
 /// <summary>
 /// Внешняя часть плагина Notifications. Подключается к хабу и показывает окошки. Если хаб пропал, закрывается:

@@ -2,7 +2,7 @@
 {
   "id": "qh.ui.notify",
   "name": "Notifications",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "hub": ">=1.0.0 <2.0.0",
   "description": "Небольшие всплывающие окошки поверх экрана. Ими может пользоваться любой плагин.",
   "author": "QuantumDevTeam",
@@ -29,6 +29,24 @@
       "max": 100
     },
     {
+      "key": "colorMode",
+      "group": "Цвет",
+      "type": "choice",
+      "title": "Цвет окошка",
+      "description": "По картинке: фон и рамка подстраиваются, например, под обложку трека. Без картинки окошко тёмное.",
+      "options": ["dark", "picture", "custom"],
+      "optionLabels": { "dark": "Тёмный", "picture": "По картинке", "custom": "Свой" },
+      "default": "picture"
+    },
+    {
+      "key": "color",
+      "group": "Цвет",
+      "type": "string",
+      "title": "Свой цвет",
+      "description": "Например #1E90FF. Текст сам станет светлым или тёмным.",
+      "default": "#181B1F"
+    },
+    {
       "key": "marginRight",
       "group": "Положение",
       "type": "number",
@@ -52,6 +70,7 @@
       "description": "Small popups over the screen. Any plugin can use them.",
       "groups": {
         "Показ": "Display",
+        "Цвет": "Color",
         "Положение": "Position"
       },
       "settings": {
@@ -60,6 +79,15 @@
         },
         "opacity": {
           "title": "Opacity, %"
+        },
+        "colorMode": {
+          "title": "Popup color",
+          "description": "From the picture: the background and the border follow it, for example the track cover. Without a picture the popup is dark.",
+          "options": { "dark": "Dark", "picture": "From the picture", "custom": "Custom" }
+        },
+        "color": {
+          "title": "Custom color",
+          "description": "For example #1E90FF. The text turns light or dark by itself."
         },
         "marginRight": {
           "title": "Right margin"

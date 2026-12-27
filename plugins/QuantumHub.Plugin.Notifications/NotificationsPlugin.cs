@@ -43,13 +43,17 @@ public sealed record NotificationHide(string Key);
 /// <param name="MarginRight">Отступ справа.</param>
 /// <param name="MarginTop">Отступ сверху.</param>
 /// <param name="SentUnixMs">Когда отправлено. Старое при запуске внешней части показывать незачем.</param>
+/// <param name="ColorMode">Откуда цвет: "dark", "picture" (по картинке) или "custom".</param>
+/// <param name="Color">Свой цвет фона вида "#1E90FF".</param>
 public sealed record NotificationDisplay(
     NotificationRequest Request,
     int DurationMs,
     double Opacity,
     double MarginRight,
     double MarginTop,
-    long SentUnixMs);
+    long SentUnixMs,
+    string ColorMode,
+    string Color);
 
 /// <summary>
 /// Уведомления для всех плагинов. Хаб — фоновый процесс без окон, поэтому сам показ лежит на внешней части:
@@ -145,7 +149,9 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
             config.Get("opacity", 85d) / 100,
             config.Get("marginRight", 20d),
             config.Get("marginTop", 20d),
-            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            config.Get("colorMode", "picture")!,
+            config.Get("color", string.Empty)!);
 
         _last = display;
         _overlay.Ensure();

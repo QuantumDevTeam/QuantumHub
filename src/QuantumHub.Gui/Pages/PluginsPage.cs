@@ -123,7 +123,7 @@ public sealed class PluginsPage : HubPage
     {
         _shown = GuiSettings.Current.PluginFolders;
         _shownIcons = GuiSettings.Current.PluginIcons;
-        _foldersButton.Flyout = FolderMenu.ForList(this, _plugins.Plugins.Select(plugin => plugin.Manifest.Id).ToList());
+        _foldersButton.Flyout = FolderMenu.ForList(this, _plugins.Plugins.Select(plugin => plugin.Manifest).ToList());
         _folders.Clear();
         _list.Children.Clear();
         foreach (var folder in PluginFolders.Children(_shown, string.Empty)) _list.Children.Add(FolderCard(folder).View);

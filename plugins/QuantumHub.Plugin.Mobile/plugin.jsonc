@@ -8,6 +8,7 @@
   "description": "Связь с телефоном на Android по локальной сети. Другие плагины через неё зовут функции телефона: экран, камеру и прочее.",
   "author": "QuantumDevTeam",
   "icon": "icons:system/phone",
+  "folder": "Телефон",
   "service": { "assembly": "QuantumHub.Plugin.Mobile.dll" },
   "provides": [ { "name": "mobile.link", "version": "1.0.0" } ],
   "dependencies": [
@@ -50,6 +51,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Phone",
       "description": "Links an Android phone over the local network. Other plugins use it to call phone features: the screen, the camera and more.",
       "groups": { "Сеть": "Network", "Сопряжение": "Pairing" },
       "settings": {

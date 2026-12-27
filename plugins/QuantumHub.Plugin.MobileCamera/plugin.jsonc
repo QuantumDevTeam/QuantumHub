@@ -7,6 +7,7 @@
   "description": "Камера телефона в окне на компьютере. Кадры доступны и другим плагинам. Телефон подключается через плагин Mobile.",
   "author": "QuantumDevTeam",
   "icon": "icons:media/camera",
+  "folder": "Телефон/Плагины телефона",
   "service": { "assembly": "QuantumHub.Plugin.MobileCamera.dll" },
   "provides": [ { "name": "mobile.camera", "version": "1.0.0" } ],
   "dependencies": [
@@ -69,6 +70,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Phone/Phone plugins",
       "description": "The phone camera in a window on the PC. Other plugins can use the frames too. The phone connects through the Mobile plugin.",
       "groups": { "Камера": "Camera", "Картинка": "Picture", "Окно": "Window" },
       "tray": { "phones": "Phone cameras" },

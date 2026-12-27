@@ -80,18 +80,20 @@ public sealed class NotificationWindow : Window
     private const int Transparent = 0x20;
     private const int ToolWindow = 0x80;
     private const int NoActivate = 0x8000000;
-    private const int Corner = 12;
+    private const int Corner = 14;
+    /// <summary>До скольких точек по стороне сжимается картинка, чтобы узнать её цвета.</summary>
+    private const int SampleSize = 10;
 
     private static readonly Duration FadeIn = TimeSpan.FromMilliseconds(250);
     private static readonly Duration FadeOut = TimeSpan.FromMilliseconds(300);
 
-    private readonly Image _image = new() { Width = 56, Height = 56, Stretch = Stretch.UniformToFill };
+    /// <summary>Картинка лежит в фоне: содержимое Border в WPF по скруглению не обрезается.</summary>
+    private readonly Border _image = new() { CornerRadius = new CornerRadius(8) };
     private readonly Border _picture;
     private readonly Border _badge;
 
     private readonly TextBlock _title = new()
     {
-        Foreground = Brushes.White,
         FontSize = 15,
         FontWeight = FontWeights.SemiBold,
         TextTrimming = TextTrimming.CharacterEllipsis,
@@ -100,7 +102,6 @@ public sealed class NotificationWindow : Window
 
     private readonly TextBlock _subtitle = new()
     {
-        Foreground = new SolidColorBrush(Color.FromRgb(0xB4, 0xB4, 0xCC)),
         FontSize = 12.5,
         Margin = new Thickness(0, 3, 0, 0),
         TextTrimming = TextTrimming.CharacterEllipsis,
@@ -115,6 +116,8 @@ public sealed class NotificationWindow : Window
     };
 
     private readonly DispatcherTimer _hide = new();
+    private readonly Border _card;
+    private NotificationPalette _palette = NotificationPalette.Dark;
 
     /// <summary>Нажата кнопка. Передаётся её id.</summary>
     public event Action<string>? ActionClicked;
@@ -150,7 +153,7 @@ public sealed class NotificationWindow : Window
         };
 
         var imageHost = new Grid();
-        imageHost.Children.Add(new Border { CornerRadius = new CornerRadius(8), Child = _image, ClipToBounds = true });
+        imageHost.Children.Add(_image);
         imageHost.Children.Add(_badge);
         _picture = new Border { Width = 56, Height = 56, Margin = new Thickness(0, 0, 12, 0), Child = imageHost };
 
@@ -163,14 +166,12 @@ public sealed class NotificationWindow : Window
         row.Children.Add(_picture);
         row.Children.Add(text);
 
-        Content = new Border
+        Content = _card = new Border
         {
             Margin = new Thickness(16),
             Padding = new Thickness(12),
             MinWidth = 240,
             CornerRadius = new CornerRadius(Corner),
-            Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x2E)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x77)),
             BorderThickness = new Thickness(1),
             Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 0, Opacity = 0.5 },
             Child = row,
@@ -201,8 +202,10 @@ public sealed class NotificationWindow : Window
     /// <summary>Обычный Button забрал бы фокус и выглядел бы чужим, а здесь нужен только щелчок.</summary>
     private Border ActionButton(NotificationAction action)
     {
-        var normal = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x55));
-        var hover = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x77));
+        // Полупрозрачный цвет текста подходит к любому фону.
+        var text = _palette.Text;
+        var normal = new SolidColorBrush(Color.FromArgb(36, text.R, text.G, text.B));
+        var hover = new SolidColorBrush(Color.FromArgb(72, text.R, text.G, text.B));
         var button = new Border
         {
             Background = normal,
@@ -210,7 +213,7 @@ public sealed class NotificationWindow : Window
             Padding = new Thickness(10, 4, 10, 4),
             Margin = new Thickness(0, 0, 6, 0),
             Cursor = Cursors.Hand,
-            Child = new TextBlock { Text = action.Label, Foreground = Brushes.White, FontSize = 12.5 },
+            Child = new TextBlock { Text = action.Label, Foreground = new SolidColorBrush(text), FontSize = 12.5 },
         };
         button.MouseEnter += (_, _) => button.Background = hover;
         button.MouseLeave += (_, _) => button.Background = normal;
@@ -232,9 +235,15 @@ public sealed class NotificationWindow : Window
         _subtitle.Visibility = string.IsNullOrEmpty(request.Subtitle) ? Visibility.Collapsed : Visibility.Visible;
 
         var image = Decode(request.ImageBase64);
-        _image.Source = image;
+        _image.Background = image is null ? null : new ImageBrush(image) { Stretch = Stretch.UniformToFill };
         _picture.Visibility = image is null ? Visibility.Collapsed : Visibility.Visible;
         _badge.Visibility = request.Badge == "pause" ? Visibility.Visible : Visibility.Collapsed;
+        Paint(display.ColorMode switch
+        {
+            "custom" => NotificationPalette.FromHex(display.Color),
+            "picture" when image is not null => NotificationPalette.FromPixels(Sample(image)),
+            _ => NotificationPalette.Dark,
+        });
         ShowActions(request.Actions);
 
         if (!IsVisible) Show();
@@ -244,6 +253,29 @@ public sealed class NotificationWindow : Window
         _hide.Stop();
         _hide.Interval = TimeSpan.FromMilliseconds(display.DurationMs);
         _hide.Start();
+    }
+
+    // #<UNRV>
+    /// <summary>Красит окошко.</summary>
+    private void Paint(NotificationPalette palette)
+    {
+        _palette = palette;
+        _card.Background = new SolidColorBrush(palette.Back);
+        _card.BorderBrush = new SolidColorBrush(palette.Border);
+        _title.Foreground = new SolidColorBrush(palette.Text);
+        _subtitle.Foreground = new SolidColorBrush(palette.Secondary);
+    }
+
+    // #<UNRV>
+    /// <summary>Сжимает картинку до нескольких точек: отдельные детали не должны решать, какого она цвета.</summary>
+    private static byte[] Sample(BitmapSource image)
+    {
+        var small = new TransformedBitmap(image, new ScaleTransform((double)SampleSize / image.PixelWidth, (double)SampleSize / image.PixelHeight));
+        var plain = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
+        var stride = plain.PixelWidth * 4;
+        var pixels = new byte[stride * plain.PixelHeight];
+        plain.CopyPixels(pixels, stride, 0);
+        return pixels;
     }
 
     /// <summary>Плавно закрывает окошко раньше срока.</summary>
