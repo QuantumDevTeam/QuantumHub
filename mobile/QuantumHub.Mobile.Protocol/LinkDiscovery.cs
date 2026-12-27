@@ -62,7 +62,9 @@ public static class LinkDiscovery
     /// <param name="duration">Сколько ждать ответов.</param>
     /// <param name="token">Отмена.</param>
     /// <param name="port">Порт UDP хаба.</param>
-    public static async Task<IReadOnlyList<DiscoveredHub>> FindAsync(TimeSpan duration, CancellationToken token, int port = DiscoveryPort)
+    /// <param name="enough">Нашёлся тот, кого искали: остальных можно не ждать.</param>
+    public static async Task<IReadOnlyList<DiscoveredHub>> FindAsync(TimeSpan duration, CancellationToken token, int port = DiscoveryPort,
+        Func<DiscoveredHub, bool>? enough = null)
     {
         using var socket = new UdpClient(AddressFamily.InterNetwork);
         socket.EnableBroadcast = true;
@@ -108,8 +110,10 @@ public static class LinkDiscovery
                     continue;
                 }
                 if (reply.Magic != Magic || reply.Port is 0 or > 65535) continue;
-                found[reply.HubId] = new DiscoveredHub(reply.HubId, reply.HubName, result.RemoteEndPoint.Address.ToString(),
+                var hub = new DiscoveredHub(reply.HubId, reply.HubName, result.RemoteEndPoint.Address.ToString(),
                     (int)reply.Port, reply.Fingerprint.ToByteArray());
+                found[reply.HubId] = hub;
+                if (enough?.Invoke(hub) == true) break;
             }
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
