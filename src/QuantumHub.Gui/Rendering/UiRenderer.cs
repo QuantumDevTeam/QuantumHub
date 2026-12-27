@@ -473,7 +473,8 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
     private FrameworkElement RenderIcon(UiNode node)
     {
         var picture = new ContentControl();
-        Bind(node, "value", value => picture.Content = new HubIcon(hub, value, pluginId, "\uEB9F", 32));
+        var size = int.TryParse(Prop(node, "size"), out var side) ? Math.Clamp(side, 16, 512) : 32;
+        Bind(node, "value", value => picture.Content = new HubIcon(hub, value, pluginId, "\uEB9F", size));
         if (node.Id.Length == 0) return picture;
 
         var button = new Button { Content = picture, Padding = new Thickness(6) };

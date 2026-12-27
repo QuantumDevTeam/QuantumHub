@@ -3,7 +3,7 @@
   "id": "qh.ui.notify",
   "name": "Notifications",
   "version": "1.3.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Небольшие всплывающие окошки поверх экрана. Ими может пользоваться любой плагин.",
   "author": "QuantumDevTeam",
   "icon": "icons:symbol/bell",

@@ -27,8 +27,9 @@ powershell -ExecutionPolicy Bypass -File scripts/docs.ps1 -Serve
 
 Прогоняет тесты, вызывает `publish.ps1` и собирает релиз в `artifacts/release`: установщик, `.qhp`, пакеты SDK и
 контрольные суммы. Папка вывода при этом стирается. `-SkipTests` пропускает тесты, `-Output` меняет папку.
+`-Android` добавляет подписанный APK, `-Docs <папка>` — архив с документацией для Obsidian.
 
-## android-setup.ps1 и android-build.ps1
+## android-setup.ps1, android-key.ps1 и android-build.ps1
 
 Первый ставит всё для сборки приложения Android в одну папку, второй собирает APK в `artifacts/mobile` и с `-Install`
-ставит его на телефон. Подробнее в [mobile/README.md](../mobile/README.md).
+ставит его на телефон. `android-key.ps1` один раз создаёт ключ для релизного APK: копию храни отдельно, в репозиторий не клади. Подробнее в [mobile/README.md](../mobile/README.md).

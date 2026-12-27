@@ -3,7 +3,7 @@
   "id": "qh.sample.uuid",
   "name": "UUID Backend",
   "version": "1.1.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Серверная часть теста IPC: принимает UUID и текст от внешней программы, хранит их и показывает здесь.",
   "author": "QuantumDevTeam",
   "icon": "icons:code/brackets",

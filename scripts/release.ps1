@@ -1,10 +1,14 @@
-# Собирает релиз. Результат в artifacts\release:
+﻿# Собирает релиз. Результат в artifacts\release:
 #   QuantumHub-Setup-<версия>.exe   установщик: всё внутри, .NET и права администратора не нужны
 #   plugins\*.qhp                   те же плагины отдельными файлами
 #   sdk\*.nupkg                     SDK для авторов плагинов
+#   QuantumHub-Android.apk          приложение для телефона, с -Android. Имя без версии: на него ведёт QR-код в плагине Mobile
+#   QuantumHub-Docs-<версия>.zip    документация для Obsidian, с -Docs <папка ваульта>
 #   SHA256SUMS.txt                  контрольные суммы
 param(
     [string]$Output = (Join-Path $PSScriptRoot '..\artifacts\release'),
+    [switch]$Android,
+    [string]$Docs = '',
     [switch]$SkipTests
 )
 
@@ -70,6 +74,26 @@ $sdk = Join-Path $Output 'sdk'
 foreach ($project in 'QuantumHub.Contracts', 'QuantumHub.ProtoMemProtocol', 'QuantumHub.Client') {
     dotnet pack (Join-Path $repo "src\$project\$project.csproj") -c Release -o $sdk --nologo -v q
     if ($LASTEXITCODE -ne 0) { throw "Packing $project failed." }
+}
+
+if ($Android) {
+    & (Join-Path $PSScriptRoot 'android-build.ps1') -Configuration Release
+    Copy-Item (Join-Path $repo 'artifacts\mobile\QuantumHub-Release.apk') (Join-Path $Output 'QuantumHub-Android.apk')
+}
+
+if ($Docs) {
+    $vault = (Resolve-Path $Docs).Path.TrimEnd('\')
+    $zip = [IO.Compression.ZipFile]::Open((Join-Path $Output "QuantumHub-Docs-$version.zip"), 'Create')
+    try {
+        # Личное состояние окон Obsidian и служебные папки в архив не идут.
+        Get-ChildItem $vault -Recurse -File -Force | ForEach-Object {
+            $name = $_.FullName.Substring($vault.Length + 1).Replace('\', '/')
+            if ($name -notmatch '^(\.git/|\.gitignore$|\.trash/|\.obsidian/(workspace|cache))') {
+                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, "QuantumHub-Docs/$name") | Out-Null
+            }
+        }
+    }
+    finally { $zip.Dispose() }
 }
 
 Get-ChildItem $Output -Recurse -File | ForEach-Object {
