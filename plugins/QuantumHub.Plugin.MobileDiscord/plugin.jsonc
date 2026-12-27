@@ -7,6 +7,7 @@
   "description": "Пульт Discord в приложении на телефоне: микрофон, звук, канал с участниками, демка, выйти из канала.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/call",
+  "folder": "Телефон/Плагины телефона",
   "service": { "assembly": "QuantumHub.Plugin.MobileDiscord.dll" },
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" },
@@ -14,6 +15,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Phone/Phone plugins",
       "description": "A Discord remote in the phone app: microphone, sound, the channel with members, streams, leaving the channel."
     }
   }

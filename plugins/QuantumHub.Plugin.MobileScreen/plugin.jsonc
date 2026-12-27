@@ -7,6 +7,7 @@
   "description": "Показывает экран телефона в окне на компьютере. Телефон подключается через плагин Mobile.",
   "author": "QuantumDevTeam",
   "icon": "icons:media/screen",
+  "folder": "Телефон/Плагины телефона",
   "service": { "assembly": "QuantumHub.Plugin.MobileScreen.dll" },
   "provides": [ { "name": "mobile.screen", "version": "1.0.0" } ],
   "dependencies": [
@@ -55,6 +56,7 @@
   ],
   "locales": {
     "en": {
+      "folder": "Phone/Phone plugins",
       "description": "Shows the phone screen in a window on the PC. The phone connects through the Mobile plugin.",
       "groups": { "Картинка": "Picture", "Звук": "Sound" },
       "tray": { "phones": "Phone screens" },

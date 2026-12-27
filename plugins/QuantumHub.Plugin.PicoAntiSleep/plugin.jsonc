@@ -7,6 +7,7 @@
   "description": "Не даёт шлему Pico заснуть: раз в минуту посылает ему сигнал по ADB через Wi-Fi.",
   "author": "QuantumDevTeam",
   "icon": "icons:symbol/moon",
+  "folder": "VR",
   "service": { "assembly": "QuantumHub.Plugin.PicoAntiSleep.dll" },
   "provides": [ { "name": "vr.pico.sleep", "version": "1.0.0" } ],
   "dependencies": [ { "capability": "vr.session", "version": ">=1.0.0" } ],

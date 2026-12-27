@@ -1,6 +1,5 @@
 // #<UNRV>
 using QuantumHub.Contracts.Proto;
-using QuantumHub.Contracts.Ui;
 
 namespace QuantumHub.Gui.Services;
 
@@ -10,6 +9,9 @@ namespace QuantumHub.Gui.Services;
 /// </summary>
 public static class PluginFolders
 {
+    /// <summary>Сколько папок друг в друге плагин может попросить.</summary>
+    private const int MaxDepth = 3;
+
     /// <summary>Плагины папки в том порядке, в котором их отдал хаб.</summary>
     /// <param name="folder">Папка.</param>
     /// <param name="plugins">Плагины от хаба.</param>
@@ -175,29 +177,29 @@ public static class PluginFolders
         return name is null ? [.. without] : Change(without, name, folder => folder with { Plugins = [.. folder.Plugins, plugin] });
     }
 
+    // #<UNRV>
     /// <summary>
-    /// Раскладывает по папкам VR, Discord, «Телефон» и «Звук» плагины из общего списка, дополнения телефона в «Плагины» внутри «Телефона». То, что пользователь уже разложил, не трогает.
+    /// Раскладывает плагины из общего списка по папкам, которые назвали их авторы в поле folder манифеста. То, что пользователь
+    /// уже разложил, не трогает, а плагины без этого поля остаются в общем списке.
     /// </summary>
     /// <param name="folders">Папки.</param>
-    /// <param name="plugins">Id установленных плагинов.</param>
-    public static PluginFolder[] Arrange(IReadOnlyList<PluginFolder> folders, IEnumerable<string> plugins)
+    /// <param name="plugins">Манифесты установленных плагинов.</param>
+    public static PluginFolder[] Arrange(IReadOnlyList<PluginFolder> folders, IEnumerable<PluginManifest> plugins)
     {
         PluginFolder[] result = [.. folders];
         foreach (var plugin in plugins)
         {
-            if (FolderOf(result, plugin) is not null || Theme(plugin) is not { } theme) continue;
+            if (FolderOf(result, plugin.Id) is not null) continue;
 
-            result = Create(result, theme);
-            var target = result.First(folder => Same(folder.Name, theme)).Name;
-            // Плагинов для телефона много, а главный из них один: остальные лежат на уровень глубже.
-            if (IsPhoneAddon(plugin))
+            var parent = string.Empty;
+            foreach (var name in plugin.Folder.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(MaxDepth))
             {
-                var inner = Loc.T("Плагины", "Plugins");
-                if (CanName(result, inner)) result = Nest(Create(result, inner), inner, target);
-                target = result.First(folder => Same(folder.Name, inner)).Name;
+                // Папка с таким названием уже может быть, в том числе в другом месте: пользователь её переложил, и это его право.
+                if (CanName(result, name)) result = Nest(Create(result, name), name, parent);
+                parent = result.First(folder => Same(folder.Name, name)).Name;
             }
 
-            result = Move(result, plugin, target);
+            if (parent.Length > 0) result = Move(result, plugin.Id, parent);
         }
 
         return result;
@@ -227,24 +229,6 @@ public static class PluginFolders
         }
 
         return [.. result];
-    }
-
-    /// <summary>Подходящая папка по первой знакомой части id: у qh.mobile.discord это телефон, а не Discord.</summary>
-    private static string? Theme(string plugin) => plugin.Split('.').Select(part => part.ToLowerInvariant() switch
-    {
-        "vr" or "vrchat" or "steamvr" => "VR",
-        "discord" => "Discord",
-        "mobile" or "phone" => Loc.T("Телефон", "Phone"),
-        "audio" or "sound" or "music" => Loc.T("Звук", "Sound"),
-        _ => null,
-    }).FirstOrDefault(theme => theme is not null);
-
-    // #<UNRV>
-    /// <summary>Дополнение к плагину телефона: после "mobile" в id есть что-то ещё.</summary>
-    private static bool IsPhoneAddon(string plugin)
-    {
-        var parts = plugin.Split('.');
-        return Theme(plugin) == Loc.T("Телефон", "Phone") && !parts[^1].Equals("mobile", StringComparison.OrdinalIgnoreCase) && !parts[^1].Equals("phone", StringComparison.OrdinalIgnoreCase);
     }
 
     private static PluginFolder[] Change(IReadOnlyList<PluginFolder> folders, string name, Func<PluginFolder, PluginFolder> change) =>

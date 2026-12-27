@@ -1,6 +1,7 @@
 // #<UNRV>
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using QuantumHub.Contracts.Proto;
 using QuantumHub.Contracts.Ui;
 using QuantumHub.Gui.Services;
 
@@ -19,8 +20,8 @@ internal static class FolderMenu
 
     /// <summary>Меню общего списка: новая папка и раскладка.</summary>
     /// <param name="owner">Элемент окна, над которым показывать диалог.</param>
-    /// <param name="plugins">Id установленных плагинов.</param>
-    public static MenuFlyout ForList(FrameworkElement owner, IReadOnlyList<string> plugins)
+    /// <param name="plugins">Манифесты установленных плагинов.</param>
+    public static MenuFlyout ForList(FrameworkElement owner, IReadOnlyList<PluginManifest> plugins)
     {
         var menu = new MenuFlyout();
         menu.Items.Add(NewFolder(owner));

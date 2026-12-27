@@ -7,6 +7,7 @@
   "description": "Пульт Discord: пользователь, микрофон, звук, канал с участниками, пинг, своя и чужая демка. Кнопками, ссылками и из других плагинов, например панели SteamVR.",
   "author": "QuantumDevTeam",
   "icon": "icons:game/headset",
+  "folder": "Discord",
   "service": { "assembly": "QuantumHub.Plugin.DiscordRemote.dll" },
   "provides": [ { "name": "discord.remote", "version": "1.0.0" } ],
   "dependencies": [
