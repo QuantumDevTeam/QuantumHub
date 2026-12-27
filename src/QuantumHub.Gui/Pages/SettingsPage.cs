@@ -24,8 +24,8 @@ public sealed class SettingsPage : HubPage
     private readonly StackPanel _body;
     /// <summary>Колонка страницы: её ширина меняется сразу, без перестройки.</summary>
     private readonly FrameworkElement _column;
-    /// <summary>Заголовки разделов и их карточки: по ним работает поиск.</summary>
-    private readonly List<(TextBlock Heading, List<(Border Card, string Text)> Cards)> _sections = [];
+    /// <summary>Разделы: по ним работает поиск.</summary>
+    private readonly List<SettingsSection> _sections = [];
 
     private readonly ComboBox _hubLogLevel = new() { MinWidth = 160, IsEnabled = false };
     private readonly Slider _hubLogDays = new() { Minimum = 0, Maximum = 90, MinWidth = 200, IsEnabled = false };
@@ -86,7 +86,7 @@ public sealed class SettingsPage : HubPage
 
     private void AddGeneral()
     {
-        Section(Loc.T("Основные", "General"));
+        Section(Loc.T("Основные", "General"), open: true);
 
         var language = new ComboBox { MinWidth = 160 };
         language.Items.Add(Loc.T("Как в системе", "System default"));
@@ -111,7 +111,7 @@ public sealed class SettingsPage : HubPage
 
     private void AddAppearance()
     {
-        Section(Loc.T("Внешний вид", "Appearance"));
+        Section(Loc.T("Внешний вид", "Appearance"), open: true);
         var s = GuiSettings.Current;
 
         Choice(Loc.T("Тема", "Theme"), Loc.T("Применяется после перезапуска окна. Хаб и плагины продолжат работать.", "Applies after restarting the window. The hub and plugins keep running."), s.Theme, [
@@ -184,12 +184,12 @@ public sealed class SettingsPage : HubPage
     // #<UNRV>
     private void AddTray(bool show)
     {
-        Section(Loc.T("Меню значка в трее", "Tray icon menu"));
+        Section(Loc.T("Меню значка в трее", "Tray icon menu"), open: show);
         AddCard(Fluent.Card(_tray.View), Loc.T("пункты плагинов порядок скрыть", "plugin items order hide"));
         if (!show) return;
 
         // Прокрутка работает, только когда страница уже разложена.
-        var heading = _sections[^1].Heading;
+        var heading = _sections[^1].View;
         Loaded += (_, _) => DispatcherQueue.TryEnqueue(() => heading.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false }));
     }
 
@@ -474,36 +474,22 @@ public sealed class SettingsPage : HubPage
     /// <summary>Показывает только подходящие настройки.</summary>
     private void Filter(string query)
     {
-        var words = query.Trim();
-        foreach (var (heading, cards) in _sections)
-        {
-            var any = false;
-            foreach (var (card, text) in cards)
-            {
-                var match = words.Length == 0 || text.Contains(words, StringComparison.CurrentCultureIgnoreCase);
-                card.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
-                any |= match;
-            }
-
-            heading.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-        }
+        foreach (var section in _sections) section.Filter(query.Trim());
     }
 
+    // #<UNRV>
     /// <summary>Начинает раздел.</summary>
-    private void Section(string title)
+    /// <param name="title">Название.</param>
+    /// <param name="open">Раскрыт ли сразу. Так только у того, что меняют часто.</param>
+    private void Section(string title, bool open = false)
     {
-        var heading = Fluent.Text(title, "BodyStrongTextBlockStyle");
-        heading.Margin = new Thickness(0, 16, 0, 0);
-        _body.Children.Add(heading);
-        _sections.Add((heading, []));
+        var section = new SettingsSection(title, open);
+        _body.Children.Add(section.View);
+        _sections.Add(section);
     }
 
     /// <summary>Добавляет карточку в текущий раздел.</summary>
-    private void AddCard(Border card, string text)
-    {
-        _body.Children.Add(card);
-        _sections[^1].Cards.Add((card, $"{_sections[^1].Heading.Text} {text}"));
-    }
+    private void AddCard(Border card, string text) => _sections[^1].Add(card, text);
 
     /// <summary>Карточка настройки.</summary>
     private void Add(string title, string? description, FrameworkElement control)
