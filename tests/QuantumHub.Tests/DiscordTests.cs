@@ -221,6 +221,8 @@ public class DiscordTests
     {
         public string? ExchangedCode { get; private set; }
         public bool RefreshFails { get; set; }
+        /// <summary>Чем кончается обновление вместо ответа: сеть пропала или не дождались.</summary>
+        public Exception? Network { get; set; }
 
         public Task<DiscordTokens> ExchangeAsync(string code, SessionOptions options, CancellationToken token)
         {
@@ -229,7 +231,7 @@ public class DiscordTests
         }
 
         public Task<DiscordTokens> RefreshAsync(string refreshToken, SessionOptions options, CancellationToken token) =>
-            RefreshFails ? throw new DiscordRpcException(400, "no") : Task.FromResult(new DiscordTokens("good", "refresh2"));
+            Network is not null ? throw Network : RefreshFails ? throw new DiscordRpcException(400, "no") : Task.FromResult(new DiscordTokens("good", "refresh2"));
     }
 
     private sealed class MemoryStore : ITokenStore
@@ -420,6 +422,23 @@ public class DiscordTests
         await Until(() => run.Session.State.Authorized);
 
         Assert.False(_discord.Saw("AUTHORIZE"));
+    }
+
+    // #<UNRV>
+    [Theory]
+    [InlineData(typeof(HttpRequestException))]
+    [InlineData(typeof(TaskCanceledException))]
+    public async Task Without_network_the_sign_in_is_kept_and_tried_again(Type failure)
+    {
+        _store.Tokens = new DiscordTokens("expired", "refresh");
+        _tokens.Network = (Exception)Activator.CreateInstance(failure)!;
+        await using var run = Start();
+        await Until(() => _discord.Connections > 2);
+        Assert.Equal("refresh", _store.Tokens?.Refresh);
+
+        _tokens.Network = null;
+        await Until(() => run.Session.State.Authorized);
+        Assert.Equal("refresh2", _store.Tokens?.Refresh);
     }
 
     [Fact]
