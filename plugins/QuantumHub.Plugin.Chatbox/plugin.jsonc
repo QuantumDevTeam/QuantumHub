@@ -12,7 +12,7 @@
   "provides": [ { "name": "vrchat.chatbox", "version": "1.0.0" } ],
   "dependencies": [
     { "capability": "vrchat.osc", "version": ">=1.0.0" },
-    { "capability": "user.activity", "version": ">=1.0.0" },
+    { "capability": "user.activity", "version": ">=1.2.0" },
     { "capability": "media.player", "version": ">=1.0.0", "optional": true, "when": "lazy" },
     { "capability": "system.stats", "version": ">=1.0.0", "optional": true, "when": "lazy" }
   ],
@@ -56,6 +56,13 @@
       "title": "Открывать мини-окно вместе с игрой",
       "default": true
     },
+    {
+      "key": "panelOnTop",
+      "type": "bool",
+      "group": "Отправка",
+      "title": "Мини-окно поверх остальных окон",
+      "default": true
+    },
     { "key": "modStatus", "type": "bool", "group": "Что показывать", "title": "Личный статус", "default": true },
     {
       "key": "modWindow",
@@ -73,17 +80,8 @@
       "type": "bool",
       "group": "Оформление",
       "title": "Показывать Away, когда отошёл",
-      "description": "Заменяет личный статус, пока нет ввода с клавиатуры и мыши. В VR не срабатывает.",
+      "description": "Заменяет личный статус. Через сколько ты считаешься отошедшим, настраивается в User Activity.",
       "default": true
-    },
-    {
-      "key": "awaySeconds",
-      "type": "number",
-      "group": "Оформление",
-      "title": "Считать отошедшим через, секунд",
-      "default": 300,
-      "min": 30,
-      "max": 1800
     },
     {
       "key": "awayText",
@@ -164,6 +162,9 @@
         "openPanel": {
           "title": "Open the mini window with the game"
         },
+        "panelOnTop": {
+          "title": "Keep the mini window on top"
+        },
         "modStatus": {
           "title": "Personal status"
         },
@@ -181,7 +182,6 @@
           "title": "Music"
         },
         "showAway": { "title": "Show Away when you step away", "description": "Replaces the personal status while there is no keyboard or mouse input. Does not trigger in VR." },
-        "awaySeconds": { "title": "Count as away after, seconds" },
         "awayText": { "title": "Text instead of the status" },
         "windowSource": {
           "title": "What to show about the window",

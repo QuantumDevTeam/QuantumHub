@@ -30,11 +30,12 @@ Id: `qh.vrchat.chatbox`. Вид: папка с манифестом и внеш�
 
 | Метод | Запрос | Что делает |
 |---|---|---|
-| `chatbox.state` | нет | JSON `{ gameRunning, sending, status, statuses, preview }` |
+| `chatbox.state` | нет | JSON `{ gameRunning, sending, status, statuses, preview, onTop }` |
 | `chatbox.status.set` | текст | Ставит статус и сохраняет его в список |
 | `chatbox.status.remove` | текст | Убирает из списка |
 | `chatbox.chat.send` | текст | Отправляет сообщение |
 | `chatbox.sending.set` | `true` или `false` | Включает отправку |
+| `chatbox.ontop.set` | `true` или `false` | Держит мини-окно поверх остальных |
 
 Событие `chatbox.changed` приходит с телом как у `chatbox.state`.
 
