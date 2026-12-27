@@ -3,7 +3,7 @@
   "id": "qh.discord",
   "name": "Discord",
   "version": "2.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Ядро Discord для других плагинов: подключает их аппы к запущенному Discord и показывает их Rich Presence по очереди. Само ничего не делает.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/people",

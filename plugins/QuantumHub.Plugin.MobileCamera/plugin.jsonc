@@ -3,7 +3,7 @@
   "id": "qh.mobile.camera",
   "name": "Mobile Camera",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Камера телефона в окне на компьютере. Кадры доступны и другим плагинам. Телефон подключается через плагин Mobile.",
   "author": "QuantumDevTeam",
   "icon": "icons:media/camera",

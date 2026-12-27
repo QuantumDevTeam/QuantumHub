@@ -82,6 +82,12 @@ public static class Ui
     public static UiNode Icon(string icon) => Node("icon").Prop("value", icon);
 
     // #<UNRV>
+    /// <summary>Картинка плагина своего размера: например, QR-код.</summary>
+    /// <param name="icon">Картинка, как в манифесте.</param>
+    /// <param name="size">Сторона в точках, обычная иконка — 32.</param>
+    public static UiNode Icon(string icon, int size) => Icon(icon).Prop("size", size.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    // #<UNRV>
     /// <summary>Иконка-кнопка: открывает хранилище. Выбор приходит событием "changed", значение по умолчанию — пустой строкой.</summary>
     /// <param name="id">Id узла.</param>
     public static UiNode IconPicker(string id) => Node("icon", id);

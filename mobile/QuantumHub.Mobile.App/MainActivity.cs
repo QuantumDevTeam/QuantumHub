@@ -32,7 +32,7 @@ public sealed class MainActivity : Activity
     private EditText _address = null!;
     private Button _search = null!;
     private View _connected = null!;
-    private View _battery = null!;
+    private View _setup = null!;
     private Button _showScreen = null!;
     private Button _showCamera = null!;
     private LinearLayout _panels = null!;
@@ -60,9 +60,8 @@ public sealed class MainActivity : Activity
         LinkService.CreateChannels(this);
         SetContentView(BuildLayout());
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu &&
-            CheckSelfPermission(Android.Manifest.Permission.PostNotifications) != Permission.Granted)
-            RequestPermissions([Android.Manifest.Permission.PostNotifications], 1);
+        // #<UNRV>
+        if (!AppStore.SetupShown(this)) OpenSetup();
 
         if (AppStore.Hub(this) is not null) LinkService.Start(this);
     }
@@ -164,6 +163,12 @@ public sealed class MainActivity : Activity
         events.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
         events.Click += (_, _) => StartActivity(new Intent(this, typeof(FeedActivity)));
         card.AddView(events);
+
+        // #<UNRV>
+        var setup = Flat(Text.T("Разрешения   ›", "Permissions   ›"), Muted);
+        setup.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
+        setup.Click += (_, _) => OpenSetup();
+        card.AddView(setup);
         return card;
     }
 
@@ -173,7 +178,7 @@ public sealed class MainActivity : Activity
         var pairing = _codePanel.Visibility == ViewStates.Visible;
         _noticesCard.Visibility = _connected.Visibility = hub is null ? ViewStates.Gone : ViewStates.Visible;
         _pairPanel.Visibility = hub is null && !pairing ? ViewStates.Visible : ViewStates.Gone;
-        _battery.Visibility = hub is not null && !IgnoresBatteryOptimizations ? ViewStates.Visible : ViewStates.Gone;
+        _setup.Visibility = SetupSteps.Missing(this) ? ViewStates.Visible : ViewStates.Gone;
         if (hub is null) return;
 
         _hubName.Text = hub.HubName;
@@ -241,24 +246,19 @@ public sealed class MainActivity : Activity
         _connected = connected;
         root.AddView(connected, Spaced());
 
+        // #<UNRV>
         // Прошивки вроде HiOS и MIUI замораживают приложение даже со службой на переднем плане.
-        var battery = Card();
-        battery.AddView(Label(Text.T("Не усыплять связь", "Keep the link awake"), 16, null));
-        var batteryHint = Label(Text.T("Иначе система заморозит приложение через несколько секунд после выключения экрана, и ПК потеряет телефон.",
-            "Otherwise the system freezes the app a few seconds after the screen goes off, and the PC loses the phone."), 14, Muted);
-        batteryHint.SetPadding(0, Dp(6), 0, Dp(12));
-        battery.AddView(batteryHint);
-        var allow = Primary(Text.T("Разрешить работу в фоне", "Allow background work"));
-        allow.Click += (_, _) =>
-        {
-            var intent = new Intent(Android.Provider.Settings.ActionRequestIgnoreBatteryOptimizations)
-                .SetData(Android.Net.Uri.Parse("package:" + PackageName));
-            try { StartActivity(intent); }
-            catch (ActivityNotFoundException) { StartActivity(new Intent(Android.Provider.Settings.ActionIgnoreBatteryOptimizationSettings)); }
-        };
-        battery.AddView(allow);
-        _battery = battery;
-        root.AddView(battery, Spaced());
+        var setup = Card();
+        setup.AddView(Label(Text.T("Не всё разрешено", "Some permissions are missing"), 16, null));
+        var setupHint = Label(Text.T("Без них система усыпит приложение, и ПК потеряет телефон, или уведомления не покажутся.",
+            "Without them the system puts the app to sleep and the PC loses the phone, or notifications stay hidden."), 14, Muted);
+        setupHint.SetPadding(0, Dp(6), 0, Dp(12));
+        setup.AddView(setupHint);
+        var allow = Primary(Text.T("Открыть разрешения", "Open permissions"));
+        allow.Click += (_, _) => OpenSetup();
+        setup.AddView(allow);
+        _setup = setup;
+        root.AddView(setup, Spaced());
 
         // Пульты: компаньоны плагинов ПК, которые живут на телефоне.
         var panelsCard = Card();
@@ -441,8 +441,8 @@ public sealed class MainActivity : Activity
             Toast.MakeText(this, Text.T("Нет связи с ПК", "No link to the PC"), ToastLength.Short)!.Show();
     }
 
-    private bool IgnoresBatteryOptimizations =>
-        SystemServices.Get<PowerManager>(this, PowerService).IsIgnoringBatteryOptimizations(PackageName);
+    // #<UNRV>
+    private void OpenSetup() => StartActivity(new Intent(this, typeof(SetupActivity)));
 
     private static (string Host, int Port) ParseAddress(string text)
     {

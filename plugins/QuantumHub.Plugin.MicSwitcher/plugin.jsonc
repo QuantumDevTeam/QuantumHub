@@ -3,7 +3,7 @@
   "id": "qh.audio.micswitch",
   "name": "Mic Switcher",
   "version": "1.0.1",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Замечает, что ты заговорил в другой микрофон, и переключает на него сам или в один щелчок.",
   "author": "QuantumDevTeam",
   "icon": "icons:sound/mic",
