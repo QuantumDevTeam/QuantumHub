@@ -1,0 +1,22 @@
+{
+  "id": "qh.mobile.vr",
+  "name": "Mobile VR",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "VR с телефона: куда идёт звук, не даёт ли хаб заснуть Pico.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:game/vr",
+  "folder": "Телефон/Плагины телефона",
+  "service": { "assembly": "QuantumHub.Plugin.MobileVr.dll" },
+  "dependencies": [
+    { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
+    { "capability": "vr.session", "version": ">=1.1.0 <2.0.0" },
+    { "capability": "vr.pico.sleep", "version": ">=1.0.0 <2.0.0", "optional": true }
+  ],
+  "locales": {
+    "en": {
+      "folder": "Phone/Phone plugins",
+      "description": "VR from the phone: where the sound goes, whether Pico is kept awake."
+    }
+  }
+}
