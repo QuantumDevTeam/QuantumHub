@@ -3,7 +3,7 @@
   "id": "qh.mobile.screen",
   "name": "Mobile Screen",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Показывает экран телефона в окне на компьютере. Телефон подключается через плагин Mobile.",
   "author": "QuantumDevTeam",
   "icon": "icons:media/screen",

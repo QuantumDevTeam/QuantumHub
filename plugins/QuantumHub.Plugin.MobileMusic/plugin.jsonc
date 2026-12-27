@@ -2,7 +2,7 @@
   "id": "qh.mobile.music",
   "name": "Mobile Music",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Музыка с ПК на телефоне: пульт с обложкой и плеер в шторке, как у приложений телефона.",
   "author": "QuantumDevTeam",
   "icon": "icons:music/note",

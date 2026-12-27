@@ -3,7 +3,7 @@
   "id": "qh.files",
   "name": "File Types",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Файлы и ссылки плагинов в Windows: что открывать, чем и с какой иконкой. Ничего не включает без тебя.",
   "author": "QuantumDevTeam",
   "icon": "icons:files/file",

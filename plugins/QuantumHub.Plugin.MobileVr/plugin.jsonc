@@ -2,7 +2,7 @@
   "id": "qh.mobile.vr",
   "name": "Mobile VR",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "VR с телефона: куда идёт звук, не даёт ли хаб заснуть Pico.",
   "author": "QuantumDevTeam",
   "icon": "icons:game/vr",
