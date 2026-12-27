@@ -9,6 +9,8 @@ internal static class GdiPlus
 {
     /// <summary>32 бита на точку с прозрачностью.</summary>
     public const int Argb = 0x26200A;
+    /// <summary>То же, но цвета уже умножены на прозрачность: так отдаёт Direct2D.</summary>
+    public const int PremultipliedArgb = 0xE200B;
     /// <summary>Сглаживать края.</summary>
     public const int AntiAlias = 4;
     /// <summary>Лучшее качество уменьшения.</summary>
