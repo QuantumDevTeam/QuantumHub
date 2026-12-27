@@ -38,6 +38,17 @@ public sealed class MasterVolume : IDisposable
         }
     }
 
+    // #<UNRV>
+    /// <summary>Выключает или включает звук устройства по умолчанию.</summary>
+    /// <param name="muted">Выключить ли.</param>
+    public void Mute(bool muted)
+    {
+        lock (_bindGate)
+        {
+            if (_device is { } device) device.AudioEndpointVolume.Mute = muted;
+        }
+    }
+
     /// <summary>Перечитывает устройство по умолчанию и подписывается на его громкость.</summary>
     public void Rebind()
     {

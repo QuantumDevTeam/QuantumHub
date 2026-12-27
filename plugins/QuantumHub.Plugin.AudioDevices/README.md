@@ -18,6 +18,7 @@ Windows напрямую: остальным своя NAudio не нужна. П
 | `sessions.volume` | `{ "process", "volume", "fadeMs" }` | нет |
 | `mics.levels` | `{ "ids": [ ... ] }` | `[ { "id", "name", "bluetooth", "isDefault", "peak", "listening" } ]` |
 | `volume.get` | нет | `{ "level": 0..1, "muted": bool, "available": bool }` |
+| `volume.set` | `{ "level": 0..1, "muted": bool }`, хотя бы одно | как у `volume.get` |
 | `playback.play` | `{ "path" или "dataBase64", "gain", "loop" }` | `{ "id": "snd-1" }` |
 | `playback.stop` | `{ "id" }` или нет | нет |
 | `playback.gain` | `{ "gain": 0..1 }` | нет |

@@ -10,7 +10,7 @@
   "icon": "icons:system/phone",
   "folder": "Телефон",
   "service": { "assembly": "QuantumHub.Plugin.Mobile.dll" },
-  "provides": [ { "name": "mobile.link", "version": "1.0.0" } ],
+  "provides": [ { "name": "mobile.link", "version": "1.1.0" } ],
   "dependencies": [
     { "capability": "ui.notifications", "optional": true, "when": "lazy" }
   ],
@@ -52,11 +52,25 @@
   // Для нейронок и скриптов: quantumhub tools.
   "tools": [
     { "method": "mobile.devices", "description": "Paired phones.",
-      "returns": "[ { id, name, model, online, features } ]" }
+      "returns": "[ { id, name, model, online, features } ]" },
+    { "method": "notices.show", "description": "Shows a notification on the user's phones. Good for telling the user that a long task is done.",
+      "parameters": [
+        { "name": "id", "type": "string", "description": "a notification with the same id is updated", "required": true },
+        { "name": "title", "type": "string", "required": true },
+        { "name": "text", "type": "string" },
+        { "name": "actions", "type": "array", "description": "up to 3 buttons: [ { \"id\", \"title\" } ]" },
+        { "name": "progress", "type": "number", "description": "0..1, draws a bar" },
+        { "name": "ongoing", "type": "boolean", "description": "stays until notices.hide" },
+        { "name": "silent", "type": "boolean" } ],
+      "returns": "{ phones }, how many phones got it" },
+    { "method": "notices.hide", "description": "Removes a notification from the phones.",
+      "parameters": [
+        { "name": "id", "type": "string", "required": true } ] }
   ],
   "events": [
     { "topic": "mobile.device.online", "description": "A phone connected." },
-    { "topic": "mobile.device.offline", "description": "A phone disconnected." }
+    { "topic": "mobile.device.offline", "description": "A phone disconnected." },
+    { "topic": "mobile.notice.pressed", "description": "A button of a notification was pressed on a phone: { owner, id, action, device }. Tapping the notification itself gives the action open." }
   ],
   "locales": {
     "en": {

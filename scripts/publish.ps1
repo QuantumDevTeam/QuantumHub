@@ -78,6 +78,12 @@ $plugins = @{
     'qh.mobile.screen'       = 'plugins\QuantumHub.Plugin.MobileScreen\QuantumHub.Plugin.MobileScreen.csproj'
     'qh.mobile.camera'       = 'plugins\QuantumHub.Plugin.MobileCamera\QuantumHub.Plugin.MobileCamera.csproj'
     'qh.mobile.discord'      = 'plugins\QuantumHub.Plugin.MobileDiscord\QuantumHub.Plugin.MobileDiscord.csproj'
+    'qh.mobile.music'        = 'plugins\QuantumHub.Plugin.MobileMusic\QuantumHub.Plugin.MobileMusic.csproj'
+    'qh.mobile.audio'        = 'plugins\QuantumHub.Plugin.MobileAudio\QuantumHub.Plugin.MobileAudio.csproj'
+    'qh.mobile.chatbox'      = 'plugins\QuantumHub.Plugin.MobileChatbox\QuantumHub.Plugin.MobileChatbox.csproj'
+    'qh.mobile.presence'     = 'plugins\QuantumHub.Plugin.MobilePresence\QuantumHub.Plugin.MobilePresence.csproj'
+    'qh.mobile.vr'           = 'plugins\QuantumHub.Plugin.MobileVr\QuantumHub.Plugin.MobileVr.csproj'
+    'qh.mobile.notify'       = 'plugins\QuantumHub.Plugin.MobileNotify\QuantumHub.Plugin.MobileNotify.csproj'
 }
 $companions = @{
     'qh.files'          = 'companions\QuantumHub.Opener\QuantumHub.Opener.csproj'

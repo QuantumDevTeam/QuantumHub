@@ -9,7 +9,7 @@
   "icon": "icons:sound/speakers",
   "folder": "Звук",
   "service": { "assembly": "QuantumHub.Plugin.AudioDevices.dll" },
-  "provides": [ { "name": "audio.devices", "version": "1.3.0" } ],
+  "provides": [ { "name": "audio.devices", "version": "1.4.0" } ],
   "settings": [
     {
       "key": "checkSeconds",
@@ -31,6 +31,11 @@
         { "name": "id", "type": "string", "description": "from devices.list", "required": true } ] },
     { "method": "volume.get", "description": "The system volume.",
       "returns": "{ level: 0..1, muted, available }" },
+    { "method": "volume.set", "description": "Sets the system volume or mutes it.",
+      "parameters": [
+        { "name": "level", "type": "number", "description": "0..1" },
+        { "name": "muted", "type": "boolean" } ],
+      "returns": "{ level, muted, available }" },
     { "method": "sessions.list", "description": "Programs that have sound, with their volume.",
       "returns": "[ { process, volume: 0..1, peak, muted } ]" },
     { "method": "sessions.volume", "description": "Sets the volume of one program.",

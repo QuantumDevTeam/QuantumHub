@@ -63,6 +63,13 @@ public sealed class LinkService : Service
     public static void Reconnect(Context context) =>
         context.StartForegroundService(new Intent(context, typeof(LinkService)).SetAction(ReconnectAction));
 
+    // #<UNRV>
+    private NoticeFeature Notices => _features.OfType<NoticeFeature>().First();
+
+    // #<UNRV>
+    /// <summary>Пользователь поменял, что показывать в шторке.</summary>
+    public void ApplyNoticeSettings() => Notices.ApplySettings();
+
     public override IBinder? OnBind(Intent? intent) => null;
 
     public override void OnCreate()
@@ -95,6 +102,7 @@ public sealed class LinkService : Service
             }
         }
 
+        if (intent?.Action is NoticeFeature.PressAction or NoticeFeature.ClosedAction) Notices.OnIntent(intent);
         if (intent?.Action == ReconnectAction) _ = Task.Run(() => Drop(_current));
         return StartCommandResult.Sticky;
     }
@@ -170,7 +178,7 @@ public sealed class LinkService : Service
         var notification = new Notification.Builder(this, ChannelId)
             .SetContentTitle("QuantumHub")!
             .SetContentText(Status.Length > 0 ? Status : Text.T("Связь с ПК", "Link to the PC"))!
-            .SetSmallIcon(Resource.Mipmap.appicon)!
+            .SetSmallIcon(Resource.Drawable.ic_notification)!
             .SetOngoing(true)!
             .SetContentIntent(PendingIntent.GetActivity(this, 0, new Intent(this, typeof(MainActivity)), PendingIntentFlags.Immutable))!
             .Build()!;
@@ -381,6 +389,7 @@ public sealed class LinkService : Service
         var manager = SystemServices.Get<NotificationManager>(context, NotificationService);
         manager.CreateNotificationChannel(new NotificationChannel(ChannelId, Text.T("Связь с ПК", "Link to the PC"), NotificationImportance.Low));
         manager.CreateNotificationChannel(new NotificationChannel(AlertChannelId, Text.T("Просьбы с ПК", "Requests from the PC"), NotificationImportance.High));
+        NoticeFeature.CreateChannels(manager);
     }
 }
 
