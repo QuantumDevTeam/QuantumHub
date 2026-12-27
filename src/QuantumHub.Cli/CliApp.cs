@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Google.Protobuf;
@@ -29,6 +30,8 @@ internal sealed class CliApp(TextWriter output, TextWriter error)
 
     /// <summary>Сколько ждать запуска или завершения хаба.</summary>
     private static readonly TimeSpan HubWait = TimeSpan.FromSeconds(20);
+    /// <summary>Подсказка для нейронки: имя ресурса и файла, который ждут от скила.</summary>
+    private const string GuideFile = "SKILL.md";
     /// <summary>Сколько строк журнала показывать по умолчанию.</summary>
     private const int DefaultLogLines = 50;
     /// <summary>Ключ автозапуска.</summary>
@@ -68,6 +71,9 @@ internal sealed class CliApp(TextWriter output, TextWriter error)
                 "sessions" => await WithHubAsync(SessionsAsync),
                 "logs" => await WithHubAsync(client => LogsAsync(client, words, token)),
                 "call" => await WithHubAsync(client => CallAsync(client, words)),
+                "tools" => await WithHubAsync(client => new ToolCommands(output, error, _json).ListAsync(client, words.FirstOrDefault())),
+                "watch" => await WatchAsync(words, token),
+                "guide" => Guide(words),
                 "link" => await LinkAsync(words),
                 "report" => await WithHubAsync(client => ReportAsync(client, words)),
                 "start" => await StartAsync(token),
@@ -231,7 +237,9 @@ internal sealed class CliApp(TextWriter output, TextWriter error)
     /// <param name="text">Значение из командной строки.</param>
     public static string AsJsonValue(string text) => IsJson(text) ? text : JsonSerializer.Serialize(text);
 
-    private static bool IsJson(string text)
+    /// <summary>Разбирается ли текст как JSON.</summary>
+    /// <param name="text">Текст.</param>
+    internal static bool IsJson(string text)
     {
         try
         {
@@ -280,17 +288,79 @@ internal sealed class CliApp(TextWriter output, TextWriter error)
         ? JsonFormatter.Default.Format(entry)
         : $"{DateTimeOffset.FromUnixTimeMilliseconds(entry.UnixMs).LocalDateTime:HH:mm:ss} {entry.Level,-7} [{entry.Source}] {entry.Message}";
 
+    // #<UNRV>
     private async Task<int> CallAsync(HubClient client, List<string> words)
     {
-        if (words.Count is < 2 or > 3) return Wrong(Loc.T("Нужно: call <адрес> <метод> [json или текст]", "Expected: call <target> <method> [json or text]"));
+        var fields = new List<string>();
+        while (Take(words, "--arg") is { } field) fields.Add(field);
+        if (words.Count is < 2 or > 3 || (fields.Count > 0 && words.Count == 3) || fields.Any(field => field.IndexOf('=') < 1))
+            return Wrong(Loc.T("Нужно: call <адрес> <метод> [json, текст или -] или call <адрес> <метод> --arg поле=значение", "Expected: call <target> <method> [json, text or -] or call <target> <method> --arg field=value"));
 
-        var payload = words.Count == 2 ? default
-            : IsJson(words[2]) ? new HubPayload(HubPayload.JsonType, Encoding.UTF8.GetBytes(words[2]))
-            : HubPayload.Text(words[2]);
+        HubPayload payload = default;
+        if (fields.Count > 0)
+        {
+            payload = await ToolCommands.BodyAsync(client, words[0], words[1], fields);
+        }
+        else if (words.Count == 3)
+        {
+            // Через стандартный ввод тело доходит без потерь: Windows PowerShell съедает кавычки в аргументах.
+            var body = words[2];
+            if (body == "-")
+            {
+                using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
+                body = (await input.ReadToEndAsync()).Trim();
+            }
+
+            payload = IsJson(body) ? new HubPayload(HubPayload.JsonType, Encoding.UTF8.GetBytes(body)) : HubPayload.Text(body);
+        }
+
         var reply = await client.CallAsync(words[0], words[1], payload);
         if (reply.ContentType is HubPayload.JsonType or HubPayload.TextType) await output.WriteLineAsync(reply.AsText());
         else if (!reply.IsEmpty) await output.WriteLineAsync($"<{reply.ContentType}, {reply.Data.Length} bytes>");
         return Ok;
+    }
+
+    // #<UNRV>
+    private async Task<int> WatchAsync(List<string> words, CancellationToken token)
+    {
+        var count = 0;
+        if (Take(words, "-n") is { } countText && (!int.TryParse(countText, out count) || count < 1)) return Wrong(Loc.T($"'{countText}' не подходит как число событий.", $"'{countText}' is not a valid number of events."));
+        var seconds = 0d;
+        if (Take(words, "--timeout") is { } secondsText && (!double.TryParse(secondsText, CultureInfo.InvariantCulture, out seconds) || seconds is <= 0 or > 86_400))
+            return Wrong(Loc.T($"'{secondsText}' не подходит как число секунд.", $"'{secondsText}' is not a valid number of seconds."));
+        if (words.Count == 0) return Wrong(Loc.T("Нужно: watch <топик>... [-n события] [--timeout секунды]", "Expected: watch <topic>... [-n events] [--timeout seconds]"));
+
+        return await WithHubAsync(client => new ToolCommands(output, error, _json).WatchAsync(client, words, count, seconds > 0 ? TimeSpan.FromSeconds(seconds) : null, token));
+    }
+
+    // #<UNRV>
+    /// <summary>Показывает подсказку для нейронки или кладёт её в папку скила.</summary>
+    private int Guide(List<string> words)
+    {
+        var folder = Take(words, "--save");
+        if (words.Count > 0) return Wrong(Loc.T("Нужно: guide [--save папка]", "Expected: guide [--save folder]"));
+
+        using var resource = new StreamReader(typeof(CliApp).Assembly.GetManifestResourceStream(GuideFile)!, Encoding.UTF8);
+        var text = resource.ReadToEnd();
+        if (folder is null)
+        {
+            output.Write(text);
+            return Ok;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var file = Path.GetFullPath(Path.Combine(folder, GuideFile));
+            File.WriteAllText(file, text);
+            output.WriteLine(file);
+            return Ok;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine(ex.Message);
+            return Failed;
+        }
     }
 
     /// <summary>Открывает ссылку. Действие выполняется сразу: команду набрал сам пользователь, а окно спрашивает только про ссылки извне.</summary>
@@ -479,7 +549,11 @@ internal sealed class CliApp(TextWriter output, TextWriter error)
           config set <плагин> <ключ> <значение>
           sessions                       кто подключён
           logs [-n 50] [-f]              журнал, -f продолжает показывать новые записи
-          call <адрес> <метод> [тело]    вызвать метод плагина
+          tools [плагин]                 что умеют плагины: методы, параметры, события
+          call <адрес> <метод> [тело]    вызвать метод плагина, тело: json, текст или - (из stdin)
+          call <адрес> <метод> --arg поле=значение
+          watch <топик>... [-n 1] [--timeout 30]   ждать событий
+          guide [--save папка]           подсказка для нейронки, как пользоваться хабом
           link <ссылка>                  открыть ссылку quantumhub://
           report [файл]                  собрать архив для отчёта об ошибке
           autostart [on|off]             запуск хаба при входе в Windows
@@ -502,7 +576,11 @@ internal sealed class CliApp(TextWriter output, TextWriter error)
           config set <plugin> <key> <value>
           sessions                       who is connected
           logs [-n 50] [-f]              the log, -f keeps showing new entries
-          call <target> <method> [body]  call a plugin method
+          tools [plugin]                 what plugins can do: methods, parameters, events
+          call <target> <method> [body]  call a plugin method, body: json, text or - (from stdin)
+          call <target> <method> --arg field=value
+          watch <topic>... [-n 1] [--timeout 30]   wait for events
+          guide [--save folder]          a guide for an AI on using the hub
           link <link>                    open a quantumhub:// link
           report [file]                  build an archive for a bug report
           autostart [on|off]             start the hub when Windows starts

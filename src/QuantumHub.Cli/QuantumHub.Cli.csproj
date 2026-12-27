@@ -17,5 +17,6 @@
   <ItemGroup>
     <ProjectReference Include="../QuantumHub.Client/QuantumHub.Client.csproj" />
     <InternalsVisibleTo Include="QuantumHub.Tests" />
+    <EmbeddedResource Include="SKILL.md" LogicalName="SKILL.md" />
   </ItemGroup>
 </Project>
