@@ -106,10 +106,12 @@ public sealed class PhonePluginTests
         await using var phone = await PhoneAsync(client);
         var (owner, _) = await phone.NextAsync();
         await phone.PanelAsync(owner, "music");
+        await phone.Link.CallAsync("panels.list");
         await client.CallAsync("cap:mobile.link", "mobile.devices");
 
         // Папку с занятыми файлами Windows не отдаст: обновление пройдёт, только если старый код выгрузился.
-        await InstallAsync(client, TestHub.Mobile);
+        // Несколько раз: опоздавшее прощание с телефоном мешало выгрузке не всегда.
+        for (var i = 0; i < 4; i++) await InstallAsync(client, TestHub.Mobile);
     }
 
     [Fact]
