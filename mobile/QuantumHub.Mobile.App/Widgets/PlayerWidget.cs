@@ -22,19 +22,6 @@ public sealed class PlayerWidget : AppWidgetProvider
     private static Bitmap? _cover;
     private static Func<string, PendingIntent?>? _button;
 
-    /// <summary>Стоит ли виджет на рабочем столе.</summary>
-    /// <param name="context">Контекст приложения.</param>
-    public static bool IsPlaced(Context context) => Ids(context).Length > 0;
-
-    /// <summary>Просит систему поставить виджет. Окно с вопросом показывает она сама.</summary>
-    /// <param name="activity">Экран приложения.</param>
-    public static void Pin(Activity activity)
-    {
-        var manager = AppWidgetManager.GetInstance(activity)!;
-        if (manager.IsRequestPinAppWidgetSupported && manager.RequestPinAppWidget(Name(activity), null, null)) return;
-        Toast.MakeText(activity, Text.T("Поставь виджет «Плеер ПК» с рабочего стола", "Add the PC player widget from the home screen"), ToastLength.Long)!.Show();
-    }
-
     /// <summary>Показывает трек.</summary>
     /// <param name="context">Контекст приложения.</param>
     /// <param name="notice">Уведомление с плеером.</param>
@@ -89,7 +76,5 @@ public sealed class PlayerWidget : AppWidgetProvider
         AppWidgetManager.GetInstance(context)!.UpdateAppWidget(ids, views);
     }
 
-    private static ComponentName Name(Context context) => new(context, Java.Lang.Class.FromType(typeof(PlayerWidget)));
-
-    private static int[] Ids(Context context) => AppWidgetManager.GetInstance(context)?.GetAppWidgetIds(Name(context)) ?? [];
+    private static int[] Ids(Context context) => WidgetHost.Ids(context, typeof(PlayerWidget));
 }

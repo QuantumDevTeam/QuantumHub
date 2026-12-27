@@ -35,4 +35,9 @@ public sealed record PanelTile(string Id, string Caption, string Value = "", str
     public double DurationSec { get; init; }
     /// <summary>Играет ли трек: время на полосе идёт само.</summary>
     public bool Playing { get; init; }
+    /// <summary>
+    /// Показывать ли плитку в виджете на рабочем столе. <see langword="true"/> — да, и тогда остальные без этой пометки туда не попадут,
+    /// <see langword="false"/> — никогда. Не задано — телефон сам берёт простые плитки по порядку. Списки и поля ввода из виджета открывают пульт.
+    /// </summary>
+    public bool? Widget { get; init; }
 }
