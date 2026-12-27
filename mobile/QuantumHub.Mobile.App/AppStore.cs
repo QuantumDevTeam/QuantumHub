@@ -78,6 +78,15 @@ internal static class AppStore
     public static void SetAutoStartOpened(Context context, bool opened) =>
         Prefs(context).Edit()!.PutBoolean("autoStartOpened", opened)!.Commit();
 
+    // #<UNRV>
+    /// <summary>Когда пользователь открывал экономию заряда прошивки, в миллисекундах Unix. Ноль — не открывал или она не помогла.</summary>
+    public static long PowerSavingOpenedAt(Context context) => Prefs(context).GetLong("powerSavingOpenedAt", 0);
+
+    // #<UNRV>
+    /// <summary>Запоминает, когда открыта экономия заряда.</summary>
+    public static void SetPowerSavingOpenedAt(Context context, long at) =>
+        Prefs(context).Edit()!.PutLong("powerSavingOpenedAt", at)!.Commit();
+
     /// <summary>Что телефон сообщает о себе хабу.</summary>
     public static DeviceInfo Device(Context context)
     {
