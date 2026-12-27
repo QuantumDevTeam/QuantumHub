@@ -10,6 +10,11 @@ namespace QuantumHub.Gui;
 /// <summary>Плагины в меню слева: сначала папки, потом плагины без папки.</summary>
 internal sealed class PluginMenu
 {
+    /// <summary>Сторона иконки в пикселях: вдвое больше, чем в меню, чтобы не мылилось при крупном масштабе.</summary>
+    private const int IconSize = 32;
+    private const string FolderGlyph = "\uE8B7";
+    private const string PluginGlyph = "\uEA86";
+
     /// <summary>Префикс тега пункта, ведущего на плагин.</summary>
     public const string TagPrefix = "plugin:";
 
@@ -22,6 +27,8 @@ internal sealed class PluginMenu
     /// Плагины по папке и id. Плагин в другой папке это новый пункт: переставлять готовый между уровнями NavigationView не умеет.
     /// </summary>
     private readonly Dictionary<(string? Folder, string Id), NavigationViewItem> _plugins = [];
+    /// <summary>Какая иконка сейчас стоит у пункта: менять её стоит, только когда выбрали другую.</summary>
+    private readonly Dictionary<NavigationViewItem, string> _icons = [];
     /// <summary>Папки, внутри которых сломан плагин.</summary>
     private readonly HashSet<string> _broken = [];
     /// <summary>Папки раскрываем мы сами, а не пользователь.</summary>
@@ -65,6 +72,7 @@ internal sealed class PluginMenu
             var inside = PluginFolders.Inside(folder, visible);
             if (inside.Any(IsBroken)) _broken.Add(folder.Name);
             var item = FolderItem(folder.Name);
+            ShowIcon(item, folder.Icon, string.Empty, FolderGlyph);
             Sync(item.MenuItems, 0, inside.Select(plugin => PluginItem(folder.Name, plugin, used)).ToList());
             top.Add(item);
         }
@@ -74,14 +82,18 @@ internal sealed class PluginMenu
 
         foreach (var name in _folders.Keys.Where(name => !folders.Any(folder => folder.Name == name)).ToList()) _folders.Remove(name);
         foreach (var key in _plugins.Keys.Where(key => !used.Contains(key)).ToList()) _plugins.Remove(key);
+        foreach (var item in _icons.Keys.Where(item => !_folders.ContainsValue(item) && !_plugins.ContainsValue(item)).ToList()) _icons.Remove(item);
         ApplyOpen();
     }
+
+    /// <summary>Хранилище иконок поменялось: при следующем показе они загрузятся заново.</summary>
+    public void ForgetIcons() => _icons.Clear();
 
     private NavigationViewItem FolderItem(string name)
     {
         if (_folders.TryGetValue(name, out var item))
         {
-            item.ContextFlyout = FolderMenu.ForFolder(_nav, name);
+            item.ContextFlyout = FolderMenu.ForFolder(_nav, _hub, name);
             return item;
         }
 
@@ -89,9 +101,9 @@ internal sealed class PluginMenu
         item = new NavigationViewItem
         {
             Content = name,
-            Icon = new FontIcon { Glyph = "\uE8B7" },
+            Icon = new FontIcon { Glyph = FolderGlyph },
             SelectsOnInvoked = false,
-            ContextFlyout = FolderMenu.ForFolder(_nav, name),
+            ContextFlyout = FolderMenu.ForFolder(_nav, _hub, name),
         };
         _folders[name] = item;
         return item;
@@ -103,15 +115,17 @@ internal sealed class PluginMenu
         used.Add((folder, id));
         if (!_plugins.TryGetValue((folder, id), out var item))
         {
-            item = new NavigationViewItem { Tag = TagPrefix + id, Icon = new FontIcon { Glyph = "\uEA86" } };
+            item = new NavigationViewItem { Tag = TagPrefix + id, Icon = new FontIcon { Glyph = PluginGlyph } };
             _plugins[(folder, id)] = item;
-            _ = LoadIconAsync(item, plugin);
         }
+
+        ShowIcon(item, PluginIcons.Of(plugin.Manifest), id, PluginGlyph);
 
         item.Content = plugin.Manifest.Name.Length > 0 ? plugin.Manifest.Name : id;
         item.InfoBadge = Badge(IsBroken(plugin));
         var menu = new MenuFlyout();
         menu.Items.Add(FolderMenu.MoveTo(_nav, id));
+        menu.Items.Add(IconMenu.ForPlugin(_nav, _hub, plugin.Manifest));
         item.ContextFlyout = menu;
         return item;
     }
@@ -178,11 +192,25 @@ internal sealed class PluginMenu
     private static InfoBadge? Badge(bool show) =>
         show ? new InfoBadge { Style = (Style)Application.Current.Resources["CriticalIconInfoBadgeStyle"] } : null;
 
-    /// <summary>Подгружает иконку плагина с хаба.</summary>
-    private async Task LoadIconAsync(NavigationViewItem item, PluginInfo plugin)
+    /// <summary>Ставит пункту иконку. Пока она загружается или если её нет, виден обычный символ.</summary>
+    /// <param name="item">Пункт.</param>
+    /// <param name="icon">Имя из хранилища, ресурс плагина или пустая строка.</param>
+    /// <param name="plugin">Чей ресурс.</param>
+    /// <param name="glyph">Обычный символ.</param>
+    private void ShowIcon(NavigationViewItem item, string icon, string plugin, string glyph)
     {
-        if (plugin.Manifest.Icon.Length == 0) return;
-        if (await PluginIcons.LoadAsync(_hub, plugin.Manifest.Id) is { } image)
-            item.Icon = new ImageIcon { Source = image };
+        if (_icons.TryGetValue(item, out var shown) && shown == icon) return;
+        _icons[item] = icon;
+        if (icon.Length == 0) item.Icon = new FontIcon { Glyph = glyph };
+        else _ = LoadIconAsync(item, icon, plugin, glyph);
+    }
+
+    private async Task LoadIconAsync(NavigationViewItem item, string icon, string plugin, string glyph)
+    {
+        var symbol = await PluginIcons.GlyphAsync(_hub, icon);
+        var image = symbol is null ? await PluginIcons.LoadAsync(_hub, icon, plugin, IconSize) : null;
+        // Пока эта загружалась, могли выбрать другую.
+        if (!_icons.TryGetValue(item, out var wanted) || wanted != icon) return;
+        item.Icon = image is null ? new FontIcon { Glyph = symbol ?? glyph } : new ImageIcon { Source = image };
     }
 }

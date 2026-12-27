@@ -16,9 +16,10 @@ internal sealed class PluginFolderCard
     private readonly Expander _expander;
 
     /// <summary>Создаёт папку.</summary>
+    /// <param name="hub">Связь с хабом.</param>
     /// <param name="folder">Папка.</param>
     /// <param name="cards">Карточки её плагинов.</param>
-    public PluginFolderCard(PluginFolder folder, IReadOnlyList<UIElement> cards)
+    public PluginFolderCard(HubConnection hub, PluginFolder folder, IReadOnlyList<UIElement> cards)
     {
         Name = folder.Name;
         var content = new StackPanel { Spacing = 8 };
@@ -35,14 +36,14 @@ internal sealed class PluginFolderCard
             IsExpanded = folder.Open,
             Content = content,
         };
-        var more = new Button { Content = Fluent.Icon("\uE712"), Flyout = FolderMenu.ForFolder(_expander, folder.Name) };
+        var more = new Button { Content = Fluent.Icon("\uE712"), Flyout = FolderMenu.ForFolder(_expander, hub, folder.Name) };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(more, Loc.T($"Папка {folder.Name}", $"Folder {folder.Name}"));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_expander, folder.Name);
-        var header = Fluent.Columns((Fluent.Icon("\uE8B7"), Fluent.Auto), (name, Fluent.Auto), (count, Fluent.Star), (more, Fluent.Auto));
+        var header = Fluent.Columns((new HubIcon(hub, folder.Icon, string.Empty, "\uE8B7", 24), Fluent.Auto), (name, Fluent.Auto), (count, Fluent.Star), (more, Fluent.Auto));
         header.Padding = new Thickness(0, 8, 0, 8);
         name.VerticalAlignment = VerticalAlignment.Center;
         _expander.Header = header;
-        _expander.ContextFlyout = FolderMenu.ForFolder(_expander, folder.Name);
+        _expander.ContextFlyout = FolderMenu.ForFolder(_expander, hub, folder.Name);
         _expander.Expanding += (_, _) => Remember(true);
         _expander.Collapsed += (_, _) => Remember(false);
         AcceptPlugins(_expander, folder.Name);

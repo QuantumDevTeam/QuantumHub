@@ -30,14 +30,16 @@ internal static class FolderMenu
 
     /// <summary>Меню папки.</summary>
     /// <param name="owner">Элемент окна, над которым показывать диалог.</param>
+    /// <param name="hub">Связь с хабом.</param>
     /// <param name="name">Название папки.</param>
-    public static MenuFlyout ForFolder(FrameworkElement owner, string name)
+    public static MenuFlyout ForFolder(FrameworkElement owner, HubConnection hub, string name)
     {
         var menu = new MenuFlyout();
         menu.Items.Add(Item(Loc.T("Переименовать…", "Rename…"), "\uE8AC", async () =>
         {
             if (await AskNameAsync(owner, name) is { } newName) Change(folders => PluginFolders.Rename(folders, name, newName));
         }));
+        menu.Items.Add(IconMenu.ForFolder(owner, hub, name));
         menu.Items.Add(Item(Loc.T("Убрать папку, плагины оставить", "Remove the folder, keep the plugins"), "\uE74D", () => Change(folders => PluginFolders.Delete(folders, name))));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(NewFolder(owner));

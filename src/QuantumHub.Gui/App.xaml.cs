@@ -88,7 +88,7 @@ public partial class App : Application
         _hub = new HubConnection(new HubEndpoint(instance), dispatcher, Option(argv, "--service-args"));
         _window = new MainWindow(_hub, Option(argv, "--page"), instance);
         _tray = new TrayIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"), "QuantumHub",
-            ShowWindow, Quit, QuitAndStopHub, CustomizeTray, () => _hub.TryCallAsync<TrayMenu>("hub.tray.get", new PluginRef()), RunTray);
+            ShowWindow, Quit, QuitAndStopHub, CustomizeTray, () => _hub.TryCallAsync<TrayMenu>("hub.tray.get", new PluginRef()), RunTray, LoadTrayIconAsync);
         _window.ExitRequested += () => dispatcher.TryEnqueue(Quit);
 
         ThreadPool.RegisterWaitForSingleObject(_showSignal,
@@ -185,6 +185,19 @@ public partial class App : Application
     private async void RunTray(TrayRunRequest request)
     {
         if (await _hub!.TryRunAsync("hub.tray.run", request) is { } error) Log($"{request.PluginId}/{request.ItemId}: {error}");
+    }
+
+    // #<UNRV>
+    /// <summary>Иконка плагина для меню трея.</summary>
+    private async Task<byte[]?> LoadTrayIconAsync(string plugin)
+    {
+        if (!GuiSettings.Current.PluginIcons.TryGetValue(plugin, out var icon))
+        {
+            var list = await _hub!.TryCallAsync<PluginList>("hub.plugins.list", new PluginRef());
+            icon = list?.Plugins.FirstOrDefault(item => item.Manifest.Id == plugin)?.Manifest.Icon;
+        }
+
+        return icon is null ? null : await PluginIcons.BytesAsync(_hub!, icon, plugin, MenuBitmap.Size);
     }
 
     /// <summary>Закрывает интерфейс. Хаб продолжает работать.</summary>
