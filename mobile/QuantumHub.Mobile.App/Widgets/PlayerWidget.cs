@@ -9,7 +9,8 @@ using Android.Widget;
 namespace QuantumHub.Mobile.App;
 
 /// <summary>
-/// Плеер ПК на рабочем столе. Заодно он держит связь: некоторые прошивки не замораживают приложения, чей виджет стоит на столе.
+/// Плеер ПК на рабочем столе. Приложения с виджетом на столе прошивки тоже не замораживают, но обязательным он из-за этого не становится:
+/// для этого есть <see cref="FirmwareScreens.PowerSaving"/>.
 /// </summary>
 [BroadcastReceiver(Exported = true, Label = "@string/widget_player")]
 [IntentFilter([AppWidgetManager.ActionAppwidgetUpdate])]

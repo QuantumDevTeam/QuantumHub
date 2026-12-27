@@ -126,7 +126,7 @@ public sealed class LinkService : Service
                 var token = _cts.Token;
                 _ = Task.Run(() => RunAsync(token));
                 // #<UNRV>
-                _ = Task.Run(() => FreezeWatch.RunAsync(token));
+                _ = Task.Run(() => FreezeWatch.RunAsync(this, token));
             }
         }
 
