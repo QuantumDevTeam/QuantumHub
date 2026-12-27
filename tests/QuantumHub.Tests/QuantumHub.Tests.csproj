@@ -55,6 +55,7 @@
     <Compile Include="../../plugins/QuantumHub.Plugin.Presence.Ui/StatusesSession.cs" Link="Linked/StatusesSession.cs" />
     <Compile Include="../../plugins/QuantumHub.Plugin.Presence.Ui/StatusText.cs" Link="Linked/StatusText.cs" />
     <ProjectReference Include="../../companions/QuantumHub.VrDashboard/QuantumHub.VrDashboard.csproj" />
+    <ProjectReference Include="../../companions/QuantumHub.Notifier/QuantumHub.Notifier.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.VrDashboard/QuantumHub.Plugin.VrDashboard.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.VrChatOsc/QuantumHub.Plugin.VrChatOsc.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Chatbox/QuantumHub.Plugin.Chatbox.csproj" />
