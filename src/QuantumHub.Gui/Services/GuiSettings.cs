@@ -51,6 +51,9 @@ public sealed record GuiSettings
     public bool PaneWasOpen { get; init; } = true;
     /// <summary>Какие плагины показывать в меню: "enabled", "all" или "none".</summary>
     public string MenuPlugins { get; init; } = "enabled";
+    // #<UNRV>
+    /// <summary>Папки, по которым пользователь разложил плагины.</summary>
+    public PluginFolder[] PluginFolders { get; init; } = [];
     /// <summary>Отмечать плагины с ошибкой в меню.</summary>
     public bool ProblemBadges { get; init; } = true;
     /// <summary>Показывать пути на странице «Обзор».</summary>
@@ -185,6 +188,7 @@ public sealed record GuiSettings
             LogFont = Math.Clamp(LogFont, MinLogFont, MaxLogFont),
             LastPage = string.IsNullOrEmpty(LastPage) ? defaults.LastPage : LastPage,
             TrustedLinks = TrustedLinks ?? [],
+            PluginFolders = Services.PluginFolders.Normalize(PluginFolders),
             TrayHidden = TrayHidden ?? [],
             TrayOrder = TrayOrder ?? [],
         };
