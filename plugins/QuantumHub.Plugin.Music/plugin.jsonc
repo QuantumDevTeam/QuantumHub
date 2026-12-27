@@ -48,10 +48,10 @@
       "group": "Уведомления",
       "type": "choice",
       "title": "Прятать уведомления от записи",
-      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках, в демонстрации экрана и в виджете уведомлений OBS их нет. Трек в кадре показывает виджет трека.",
       "options": [ "default", "never", "always", "obs" ],
       "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
-      "default": "default"
+      "default": "obs"
     },
     {
       "key": "ducking",
@@ -160,7 +160,7 @@
         },
         "noticeCapture": {
           "title": "Hide notifications from recording",
-          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
+          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots, screen sharing and the OBS notification widget do not. The track widget shows the track in the scene.",
           "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
         },
         "ducking": {

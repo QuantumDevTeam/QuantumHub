@@ -22,8 +22,10 @@ public sealed partial class MainWindow : Window
 {
     private readonly HubConnection _hub;
     private readonly string _initialPage;
-    private bool _obsRunning;
     private readonly string _instance;
+    /// <summary>Прячет окна программы от записи экрана.</summary>
+    private readonly CaptureShield _capture = new();
+    private bool _obsRunning;
     /// <summary>Плагины и их папки в меню.</summary>
     private readonly PluginMenu _pluginMenu;
     /// <summary>Фон, который уже применён: пересоздавать его при каждой настройке незачем.</summary>
@@ -142,7 +144,7 @@ public sealed partial class MainWindow : Window
     private void ApplyCapture()
     {
         var mode = GuiSettings.Current.Capture;
-        WindowCapture.Hide(Hwnd, mode == CaptureGuard.Always || mode == CaptureGuard.WithObs && _obsRunning);
+        _capture.Set(mode == CaptureGuard.Always || mode == CaptureGuard.WithObs && _obsRunning);
     }
 
     // #<UNRV>

@@ -177,8 +177,8 @@ public sealed class SettingsPage : HubPage
             s.MinimizeToTray, value => x => x with { MinimizeToTray = value });
         Toggle(Loc.T("Поверх всех окон", "Always on top"), null, s.AlwaysOnTop, value => x => x with { AlwaysOnTop = value });
         Choice(Loc.T("Прятать окно от записи", "Hide the window from recording"),
-            Loc.T("На экране окно видно, а в записи, на снимках и в демонстрации экрана его нет. «Пока запущен OBS» работает с плагином OBS.",
-                "You see the window, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin."), s.Capture, [
+            Loc.T("На экране окно, его меню и списки видны, а в записи, на снимках и в демонстрации экрана их нет. «Пока запущен OBS» работает с плагином OBS.",
+                "You see the window, its menus and lists, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin."), s.Capture, [
                 (CaptureGuard.Never, Loc.T("Не прятать", "Do not hide")),
                 (CaptureGuard.Always, Loc.T("Всегда", "Always")),
                 (CaptureGuard.WithObs, Loc.T("Пока запущен OBS", "While OBS is running"))], value => x => x with { Capture = value });
