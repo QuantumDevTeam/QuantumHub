@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Значок в трее есть только у WinForms. Остальное окно на WPF. -->
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Иначе Application, Image, Button и прочее станут неоднозначными между WPF и WinForms. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Звук телефона: WASAPI с буфером, который не даёт копиться задержке. -->
+    <PackageReference Include="NAudio.Wasapi" />
+  </ItemGroup>
+</Project>

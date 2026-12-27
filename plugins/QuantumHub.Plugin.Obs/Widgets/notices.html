@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>QuantumHub: notifications</title>
+  <link rel="stylesheet" href="/widget.css">
+</head>
+<body>
+  <script src="/widget.js"></script>
+  <script>
+    const cards = new Map();
+    const sample = [{ id: 0, title: "QuantumHub", subtitle: "Notification", image: 0 }];
+
+    // Картинка могла прийти позже текста: карточка остаётся на месте, меняется только она.
+    function setImage(card, notice, look) {
+      if (!notice.image || card.dataset.image === String(notice.image)) return;
+      card.dataset.image = notice.image;
+      let picture = card.querySelector(".picture");
+      if (!picture) {
+        picture = document.createElement("div");
+        picture.className = "picture";
+        card.prepend(picture);
+      }
+      const image = new Image();
+      image.onload = () => { paint(card, image, look.colors); requestAnimationFrame(() => image.classList.add("ready")); };
+      image.src = "/notice-image?id=" + notice.id + "&v=" + notice.image;
+      picture.replaceChildren(image);
+    }
+
+    function add(notice, look) {
+      const card = document.createElement("div");
+      card.className = "card";
+      if (notice.image || notice.pending) {
+        const picture = document.createElement("div");
+        picture.className = "picture";
+        card.append(picture);
+      }
+      setImage(card, notice, look);
+
+      const text = document.createElement("div");
+      text.className = "text";
+      for (const part of ["title", "subtitle"]) {
+        if (!notice[part]) continue;
+        const line = document.createElement("div");
+        line.className = part;
+        line.textContent = notice[part];
+        text.append(line);
+      }
+      card.append(text);
+      document.body.append(card);
+      cards.set(notice.id, card);
+      // Кадр спустя, иначе карточка появилась бы без движения.
+      requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("visible")));
+    }
+
+    poll("/notices.json", state => {
+      const notices = state ? (preview && !state.notices.length ? sample : state.notices) : [];
+      for (const [id, card] of cards) {
+        if (notices.some(notice => notice.id === id)) continue;
+        cards.delete(id);
+        card.classList.remove("visible");
+        setTimeout(() => card.remove(), 600);
+      }
+      for (const notice of notices) {
+        if (cards.has(notice.id)) setImage(cards.get(notice.id), notice, state.look);
+        else add(notice, state.look);
+      }
+      if (state) applyLook(state.look);
+    });
+  </script>
+</body>
+</html>

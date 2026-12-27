@@ -5,8 +5,12 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.Gui.Services;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace QuantumHub.Gui.Rendering;
 
@@ -48,7 +52,14 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
 
     /// <summary>Создаёт контрол для узла. Незнакомый тип превращается в предупреждение, а не в падение страницы.</summary>
     /// <param name="node">Узел.</param>
-    public FrameworkElement Render(UiNode node) => node.Type switch
+    public FrameworkElement Render(UiNode node)
+    {
+        var element = Create(node);
+        Bind(node, "visible", value => element.Visibility = value == "false" ? Visibility.Collapsed : Visibility.Visible);
+        return element;
+    }
+
+    private FrameworkElement Create(UiNode node) => node.Type switch
     {
         "stack" => RenderStack(node),
         "card" => RenderCard(node),
@@ -60,10 +71,18 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
         "password" => RenderPassword(node),
         "number" => RenderNumber(node),
         "slider" => RenderSlider(node),
-        "choice" => RenderChoice(node),
+        "choice" => Prop(node, "style") == "segments" ? RenderSegments(node) : RenderChoice(node),
+        "status" => RenderStatus(node),
+        "items" => RenderItems(node),
+        "media" => RenderMedia(node),
+        "bubble" => RenderBubble(node),
         "infobar" => RenderInfoBar(node),
         "progress" => RenderProgress(node),
         "live" => RenderLive(node),
+        "icon" => RenderIcon(node),
+        "file" => RenderFile(node),
+        "copy" => RenderCopy(node),
+        "web" => new WebPreview(node).Attach(setter => Bind(node, "url", setter)),
         "separator" => new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Background = Fluent.Resource("DividerStrokeColorDefaultBrush") },
         // Плагин новее этого GUI: говорим об этом, а не роняем всю страницу.
         _ => new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Warning, Title = Loc.T($"Неизвестный элемент: {node.Type}", $"Unknown element: {node.Type}") },
@@ -174,7 +193,8 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
     /// <summary>Кнопка.</summary>
     private Button RenderButton(UiNode node)
     {
-        var button = new Button { Content = Prop(node, "label") };
+        var button = new Button();
+        Bind(node, "label", value => button.Content = value);
         if (Prop(node, "style") == "accent") button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         button.Click += (_, _) => Send(node, "click");
         return button;
@@ -344,6 +364,84 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
         return box;
     }
 
+    // #<UNRV>
+    /// <summary>Значения и подписи узла "choice".</summary>
+    private static IEnumerable<(string Value, string Label)> Options(UiNode node)
+    {
+        var options = Prop(node, "options").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var labels = Prop(node, "labels").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        return options.Select((option, i) => (option, labels.Length == options.Length ? labels[i] : option));
+    }
+
+    // #<UNRV>
+    /// <summary>Выбор кнопками в ряд.</summary>
+    private StackPanel RenderSegments(UiNode node)
+    {
+        var segments = new Segments(Options(node), value => Send(node, "changed", value));
+        Bind(node, "value", segments.Set);
+        return segments.View;
+    }
+
+    // #<UNRV>
+    /// <summary>Состояние в одну строку с кнопками.</summary>
+    private Border RenderStatus(UiNode node)
+    {
+        var card = new StatusCard(node.Children.Select(Render));
+        Bind(node, "text", card.SetText);
+        Bind(node, "detail", card.SetDetail);
+        Bind(node, "level", card.SetLevel);
+        return card.View;
+    }
+
+    // #<UNRV>
+    /// <summary>Список строк.</summary>
+    private Border RenderItems(UiNode node)
+    {
+        var list = new ItemList(Prop(node, "empty", Loc.T("Пусто", "Empty")), id => Send(node, "click", id), change => Send(node, "changed", change.Format()));
+        Bind(node, "items", value => list.Set(UiItem.Parse(value)));
+        return list.View;
+    }
+
+    // #<UNRV>
+    /// <summary>Карточка трека. Обложку отдаёт метод плагина: возить её в каждом обновлении состояния слишком дорого.</summary>
+    private Border RenderMedia(UiNode node)
+    {
+        var card = new MediaCard(_ => LoadImageAsync(Prop(node, "source")), press => Send(node, "click", press));
+        Bind(node, "title", card.SetTitle);
+        Bind(node, "subtitle", card.SetSubtitle);
+        Bind(node, "detail", card.SetDetail);
+        Bind(node, "state", card.SetState);
+        Bind(node, "cover", card.SetCover);
+        Bind(node, "position", value => card.SetPosition(Number(value)));
+        Bind(node, "duration", value => card.SetDuration(Number(value)));
+        return card.View;
+    }
+
+    private async Task<ImageSource?> LoadImageAsync(string method)
+    {
+        if (hub.Client is not { IsConnected: true } client) return null;
+        try
+        {
+            var answer = await client.CallAsync(pluginId, method);
+            return answer.IsEmpty ? null : await Images.DecodeAsync(answer.Data.ToArray());
+        }
+        catch (HubCallException)
+        {
+            return null;
+        }
+    }
+
+    // #<UNRV>
+    /// <summary>Облачко над именем игрока.</summary>
+    private Border RenderBubble(UiNode node)
+    {
+        var bubble = new ChatBubble(Prop(node, "empty"), Prop(node, "name"));
+        Bind(node, "text", bubble.Set);
+        return bubble.View;
+    }
+
+    private static double Number(string text) => double.TryParse(text, CultureInfo.InvariantCulture, out var number) ? number : 0;
+
     /// <summary>Невидимый узел: сообщает плагину, что страница открыта, и тикает, пока её видно.</summary>
     private Border RenderLive(UiNode node)
     {
@@ -368,6 +466,68 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
             Send(node, "closed");
         };
         return marker;
+    }
+
+    // #<UNRV>
+    /// <summary>Иконка. С id это кнопка, которая открывает хранилище.</summary>
+    private FrameworkElement RenderIcon(UiNode node)
+    {
+        var picture = new ContentControl();
+        var size = int.TryParse(Prop(node, "size"), out var side) ? Math.Clamp(side, 16, 512) : 32;
+        Bind(node, "value", value => picture.Content = new HubIcon(hub, value, pluginId, "\uEB9F", size));
+        if (node.Id.Length == 0) return picture;
+
+        var button = new Button { Content = picture, Padding = new Thickness(6) };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Loc.T("Сменить иконку", "Change icon"));
+        button.Click += async (_, _) =>
+        {
+            if (await IconPicker.AskAsync(button, hub, Prop(node, "reset") is { Length: > 0 } reset ? reset : null) is { } icon) Send(node, "changed", icon);
+        };
+        return button;
+    }
+
+    // #<UNRV>
+    /// <summary>Кнопка, которая открывает выбор файла.</summary>
+    private Button RenderFile(UiNode node)
+    {
+        var button = new Button();
+        Bind(node, "label", value => button.Content = value);
+        button.Click += async (_, _) =>
+        {
+            var files = new FileOpenPicker();
+            InitializeWithWindow.Initialize(files, Microsoft.UI.Win32Interop.GetWindowFromWindowId(button.XamlRoot.ContentIslandEnvironment.AppWindowId));
+            var extensions = Prop(node, "extensions").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var extension in extensions.DefaultIfEmpty("*")) files.FileTypeFilter.Add(extension);
+            if (await files.PickSingleFileAsync() is { } file) Send(node, "changed", file.Path);
+        };
+        return button;
+    }
+
+    // #<UNRV>
+    /// <summary>Текст с кнопкой «Копировать».</summary>
+    private Grid RenderCopy(UiNode node)
+    {
+        var text = new TextBox { IsReadOnly = true };
+        var button = new Button { Content = Loc.T("Копировать", "Copy") };
+        Bind(node, "text", value =>
+        {
+            text.Text = value;
+            button.IsEnabled = value.Length > 0;
+            button.Content = Loc.T("Копировать", "Copy");
+        });
+        button.Click += (_, _) =>
+        {
+            var package = new DataPackage();
+            package.SetText(text.Text);
+            Clipboard.SetContent(package);
+            button.Content = Loc.T("Скопировано", "Copied");
+        };
+
+        var row = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } } };
+        Grid.SetColumn(button, 1);
+        row.Children.Add(text);
+        row.Children.Add(button);
+        return row;
     }
 
     /// <summary>Информационная полоса.</summary>

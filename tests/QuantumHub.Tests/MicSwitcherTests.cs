@@ -513,19 +513,19 @@ public class MicSwitcherTests
     }
 
     [Fact]
-    public void The_levels_text_explains_every_line()
+    public void Every_microphone_row_shows_a_level_or_a_reason()
     {
-        var text = MicLevelsText.Format(
+        var rows = MicRows.From(
         [
             new MicState(Desk, "Desk", false, true, 0.5, true, null),
             new MicState(Buds, "Buds", true, false, 0, false, MicFilter.Bluetooth),
             new MicState(Cable, "Cable", false, false, 0, false, MicFilter.Blacklisted),
-        ], 0.1).Split('\n');
+        ], 0.1).ToList();
 
-        Assert.StartsWith("▶ ██|", text[0]);
-        Assert.Contains("50%  Desk", text[0]);
-        Assert.Contains("Bluetooth", text[1]);
-        Assert.Contains("чёрном", text[2]);
+        Assert.True(rows[0] is { Selected: true, Level: 0.5, Mark: 0.1, Detail: null });
+        Assert.Null(rows[1].Level);
+        Assert.Contains("Bluetooth", rows[1].Detail);
+        Assert.Contains("чёрном", rows[2].Detail);
     }
 
     private sealed class FakeMeter(Func<double> peak) : IMicMeter
@@ -691,6 +691,31 @@ public class MicSwitcherTests
         var ex = await Assert.ThrowsAsync<HubCallException>(async () =>
             await client.CallAsync("cap:audio.micswitch", "mode.set", HubPayload.Json(new { mode = "loud" })));
         Assert.Equal(StatusCode.InvalidArgument, ex.Status);
+    }
+
+    private static async Task<PluginInfo> InfoAsync(IHubBus bus, string id)
+    {
+        var list = await bus.CallAsync<PluginList>("hub", "hub.plugins.list", new PluginRef());
+        return list.Plugins.Single(plugin => plugin.Manifest.Id == id);
+    }
+
+    // #<UNRV>
+    [Fact]
+    public async Task A_failed_update_brings_back_the_plugin_and_everyone_who_needs_it()
+    {
+        await using var hub = await StartAsync(0, Audio, MicSwitcher);
+        await using var client = await hub.ConnectAsync();
+        var before = await InfoAsync(client, MicSwitcher);
+        Assert.True(before.State == PluginState.Running, before.Error);
+
+        // Манифест целый, а сам архив не распакуется: в нём два файла с одним именем.
+        var file = typeof(MicSwitcherTests).Assembly.Location;
+        await Assert.ThrowsAsync<HubCallException>(() => PluginArchive.InstallAsync(hub, client,
+            $$"""{ "id": "{{Audio}}", "version": "9.0.0" }""", ("same.dll", file), ("same.dll", file)));
+
+        Assert.Equal(PluginState.Running, (await InfoAsync(client, Audio)).State);
+        var after = await InfoAsync(client, MicSwitcher);
+        Assert.True(after.State == PluginState.Running, after.Error);
     }
 
     [Fact]

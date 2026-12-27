@@ -19,7 +19,7 @@ public static partial class ManifestReader
 
     /// <summary>Id попадает в имена файлов, так что проверка заодно исключает трюки с путями вроде "../".</summary>
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
-    private static partial Regex ValidId();
+    internal static partial Regex ValidId();
 
     /// <summary>Разбирает и проверяет манифест.</summary>
     /// <param name="jsonc">Текст манифеста.</param>
@@ -51,7 +51,28 @@ public static partial class ManifestReader
             if (!actions.Add(link.Action)) throw new InvalidDataException(Loc.T($"Действие '{link.Action}' объявлено дважды.", $"The link action '{link.Action}' is declared twice."));
         }
 
+        CheckTray(manifest);
+        ManifestAssociations.Check(manifest);
+        ManifestTools.Check(manifest);
         return manifest;
+    }
+
+    // #<UNRV>
+    /// <summary>Проверяет пункты трея. Незнакомый тип не ошибка: его может понимать хаб поновее.</summary>
+    private static void CheckTray(PluginManifest manifest)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in manifest.Tray)
+        {
+            if (!ValidId().IsMatch(item.Id)) throw new InvalidDataException(Loc.T($"'{item.Id}' не подходит как id пункта трея.", $"'{item.Id}' is not a valid tray item id."));
+            if (!ids.Add(item.Id)) throw new InvalidDataException(Loc.T($"Пункт трея '{item.Id}' объявлен дважды.", $"The tray item '{item.Id}' is declared twice."));
+            if (item.Title.Length == 0) throw new InvalidDataException(Loc.T($"У пункта трея '{item.Id}' нет названия.", $"The tray item '{item.Id}' has no title."));
+
+            if (item.Type != TrayMenuBuilder.Toggle) continue;
+            var key = TrayMenuBuilder.SettingKey(item);
+            if (!manifest.Settings.Any(setting => setting.Key == key && setting.Type == "bool"))
+                throw new InvalidDataException(Loc.T($"Пункту трея '{item.Id}' нужна настройка типа bool в поле bind, например \"config:enabled\".", $"The tray item '{item.Id}' needs a bool setting in bind, for example \"config:enabled\"."));
+        }
     }
 
     /// <summary>Почему плагин не подходит этому хабу.</summary>

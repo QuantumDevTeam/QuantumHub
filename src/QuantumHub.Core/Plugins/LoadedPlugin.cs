@@ -83,6 +83,14 @@ public sealed class LoadedPlugin : IEndpoint, IPluginContext, IHubBus, IPluginCo
     /// <exception cref="InvalidDataException">Манифест не называет сборку, или она вне папки плагина.</exception>
     public async Task StartAsync(CancellationToken token)
     {
+        // #<UNRV>
+        // Плагин без кода: набор иконок или типы файлов для сторонней программы. Методов у него нет.
+        if (Manifest.Service is null && Manifest.Files.Count + Manifest.Schemes.Count + Manifest.Icons.Count > 0)
+        {
+            _hub.Router.Register(Id, this);
+            return;
+        }
+
         var entry = Manifest.Service;
         if (entry is null || entry.Assembly.Length == 0)
             throw new InvalidDataException(Loc.T("В манифесте не указана сборка плагина.", "The manifest names no service assembly."));

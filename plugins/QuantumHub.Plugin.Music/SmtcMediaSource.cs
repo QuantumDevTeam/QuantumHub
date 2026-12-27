@@ -45,6 +45,7 @@ public sealed class SmtcMediaSource : IDisposable
             {
                 session.PlaybackInfoChanged += OnPlaybackChanged;
                 session.MediaPropertiesChanged += OnPropertiesChanged;
+                session.TimelinePropertiesChanged += OnTimelineChanged;
                 _hooked.Add(session);
             }
         }
@@ -56,6 +57,7 @@ public sealed class SmtcMediaSource : IDisposable
         {
             session.PlaybackInfoChanged -= OnPlaybackChanged;
             session.MediaPropertiesChanged -= OnPropertiesChanged;
+            session.TimelinePropertiesChanged -= OnTimelineChanged;
         }
 
         _hooked.Clear();
@@ -64,6 +66,9 @@ public sealed class SmtcMediaSource : IDisposable
     private void OnPlaybackChanged(SmtcSession sender, PlaybackInfoChangedEventArgs args) => Changed?.Invoke();
 
     private void OnPropertiesChanged(SmtcSession sender, MediaPropertiesChangedEventArgs args) => Changed?.Invoke();
+
+    // #<UNRV>
+    private void OnTimelineChanged(SmtcSession sender, TimelinePropertiesChangedEventArgs args) => Changed?.Invoke();
 
     /// <summary>Читает все сессии.</summary>
     public async Task<IReadOnlyList<MediaSession>> ReadAsync()
@@ -127,6 +132,25 @@ public sealed class SmtcMediaSource : IDisposable
         {
             return null;
         }
+    }
+
+    // #<UNRV>
+    /// <summary>Передаёт приложению команду, как кнопки на клавиатуре.</summary>
+    /// <param name="appId">Id приложения.</param>
+    /// <param name="command">"toggle", "next" или "previous".</param>
+    /// <returns>Приняло ли приложение команду.</returns>
+    public async Task<bool> ControlAsync(string appId, string command)
+    {
+        var session = _manager?.GetSessions().FirstOrDefault(candidate => candidate.SourceAppUserModelId == appId);
+        if (session is null) return false;
+
+        return command switch
+        {
+            "toggle" => await session.TryTogglePlayPauseAsync(),
+            "next" => await session.TrySkipNextAsync(),
+            "previous" => await session.TrySkipPreviousAsync(),
+            _ => false,
+        };
     }
 
     /// <summary>Отключается от системы.</summary>

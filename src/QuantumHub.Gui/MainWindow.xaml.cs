@@ -6,8 +6,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using QuantumHub.Client;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Links;
+using QuantumHub.Contracts.Plugin;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.Gui.Pages;
 using QuantumHub.Gui.Services;
@@ -18,12 +20,14 @@ namespace QuantumHub.Gui;
 /// <summary>Главное окно: заголовок с индикатором связи и навигация по страницам.</summary>
 public sealed partial class MainWindow : Window
 {
-    /// <summary>Префикс тега пункта навигации, ведущего на плагин.</summary>
-    private const string PluginTagPrefix = "plugin:";
-
     private readonly HubConnection _hub;
     private readonly string _initialPage;
     private readonly string _instance;
+    /// <summary>Прячет окна программы от записи экрана.</summary>
+    private readonly CaptureShield _capture = new();
+    private bool _obsRunning;
+    /// <summary>Плагины и их папки в меню.</summary>
+    private readonly PluginMenu _pluginMenu;
     /// <summary>Фон, который уже применён: пересоздавать его при каждой настройке незачем.</summary>
     private string? _backdrop;
     /// <summary>Откладывает запись размера, пока окно тянут за край.</summary>
@@ -47,6 +51,7 @@ public sealed partial class MainWindow : Window
         _instance = instance;
         _initialPage = initialPage ?? GuiSettings.Current.InitialPage;
         InitializeComponent();
+        _pluginMenu = new PluginMenu(Nav, PluginsHeader, hub);
 
         Title = "QuantumHub";
         ExtendsContentIntoTitleBar = true;
@@ -127,10 +132,39 @@ public sealed partial class MainWindow : Window
         RootGrid.Background = settings.Backdrop == "none" ? Fluent.Resource("SolidBackgroundFillColorBaseBrush") : null;
         StatusPill.Visibility = settings.ShowStatus ? Visibility.Visible : Visibility.Collapsed;
         if (AppWindow.Presenter is OverlappedPresenter presenter) presenter.IsAlwaysOnTop = settings.AlwaysOnTop;
+        ApplyCapture();
 
         var showPlugins = settings.MenuPlugins != "none";
         PluginsHeader.Visibility = showPlugins ? Visibility.Visible : Visibility.Collapsed;
         if (_hub.IsConnected) _ = RefreshPluginsAsync();
+    }
+
+    // #<UNRV>
+    /// <summary>Прячет окно от записи экрана по настройке.</summary>
+    private void ApplyCapture()
+    {
+        var mode = GuiSettings.Current.Capture;
+        _capture.Set(mode == CaptureGuard.Always || mode == CaptureGuard.WithObs && _obsRunning);
+    }
+
+    // #<UNRV>
+    /// <summary>Узнаёт, запущена ли программа записи. Без плагина OBS она считается закрытой.</summary>
+    private async Task ReadObsAsync()
+    {
+        try
+        {
+            SetObs(await _hub.Client!.CallAsync(CaptureGuard.Target, CaptureGuard.StateMethod));
+        }
+        catch (Exception ex) when (ex is HubCallException or TimeoutException or IOException)
+        {
+            // Плагина нет: событие придёт, когда он появится.
+        }
+    }
+
+    private void SetObs(HubPayload payload)
+    {
+        _obsRunning = payload.AsJson<ObsState>()?.Running == true;
+        ApplyCapture();
     }
 
     /// <summary>Возвращает окну размер и место по умолчанию.</summary>
@@ -192,8 +226,11 @@ public sealed partial class MainWindow : Window
             _subscribed = true;
             await _hub.Client!.SubscribeAsync("hub.plugin.state", e => _hub.Post(() => { _ = RefreshPluginsAsync(); }));
             await _hub.Client.SubscribeAsync("hub.plugin.removed", e => _hub.Post(() => { _ = RefreshPluginsAsync(); }));
+            await _hub.Client.SubscribeAsync("icons.changed", _ => _hub.Post(OnIconsChanged));
+            await _hub.Client.SubscribeAsync(CaptureGuard.ChangedTopic, e => _hub.Post(() => SetObs(e.Payload)));
         }
 
+        _ = ReadObsAsync();
         await RefreshPluginsAsync();
 
         // Страница, построенная до подключения, пуста: её надо создать заново, даже если выбор не меняется.
@@ -201,6 +238,15 @@ public sealed partial class MainWindow : Window
         CurrentTag = null;
         Navigate(tag);
         _ready.TrySetResult();
+    }
+
+    // #<UNRV>
+    /// <summary>Хранилище иконок запустилось или поменялось.</summary>
+    private void OnIconsChanged()
+    {
+        _pluginMenu.ForgetIcons();
+        PluginIcons.Reset();
+        _ = RefreshPluginsAsync();
     }
 
     /// <summary>Устанавливает плагин, открытый из проводника, и показывает результат на странице плагинов.</summary>
@@ -368,57 +414,16 @@ public sealed partial class MainWindow : Window
         StatusText.Text = connected ? Loc.T($"подключено · {_hub.Client?.Transport}", $"connected · {_hub.Client?.Transport}") : Loc.T("нет связи с хабом", "no connection to the hub");
     }
 
+    // #<UNRV>
     /// <summary>Держит установленные плагины в панели навигации, как разделы сайта.</summary>
     private async Task RefreshPluginsAsync()
     {
         var list = await _hub.TryCallAsync<PluginList>("hub.plugins.list", new PluginRef());
         if (list is null) return;
 
-        var existing = Nav.MenuItems.OfType<NavigationViewItem>()
-            .Where(item => item.Tag is string tag && tag.StartsWith(PluginTagPrefix, StringComparison.Ordinal))
-            .ToDictionary(item => (string)item.Tag);
-        // Выключенный плагин убираем из меню, его страница остаётся доступна из списка плагинов.
-        var mode = GuiSettings.Current.MenuPlugins;
-        var wanted = list.Plugins.Where(plugin => mode == "all" || (mode == "enabled" && plugin.Enabled))
-            .ToDictionary(plugin => PluginTagPrefix + plugin.Manifest.Id);
-
-        foreach (var (tag, item) in existing)
-        {
-            if (!wanted.ContainsKey(tag)) Nav.MenuItems.Remove(item);
-        }
-
-        foreach (var (tag, plugin) in wanted)
-        {
-            if (existing.TryGetValue(tag, out var item))
-            {
-                item.InfoBadge = Badge(plugin);
-                item.Content = plugin.Manifest.Name.Length > 0 ? plugin.Manifest.Name : plugin.Manifest.Id;
-                continue;
-            }
-
-            item = new NavigationViewItem
-            {
-                Content = plugin.Manifest.Name.Length > 0 ? plugin.Manifest.Name : plugin.Manifest.Id,
-                Tag = tag,
-                Icon = new FontIcon { Glyph = "" },
-                InfoBadge = Badge(plugin),
-            };
-            Nav.MenuItems.Add(item);
-            _ = LoadIconAsync(item, plugin);
-        }
-    }
-
-    /// <summary>Красная отметка на пункте сломанного плагина.</summary>
-    private static InfoBadge? Badge(PluginInfo plugin) => GuiSettings.Current.ProblemBadges && plugin.State is PluginState.Faulted or PluginState.Blocked
-        ? new InfoBadge { Style = (Style)Application.Current.Resources["CriticalIconInfoBadgeStyle"] }
-        : null;
-
-    /// <summary>Подгружает иконку плагина с хаба.</summary>
-    private async Task LoadIconAsync(NavigationViewItem item, PluginInfo plugin)
-    {
-        if (plugin.Manifest.Icon.Length == 0) return;
-        if (await PluginIcons.LoadAsync(_hub, plugin.Manifest.Id) is { } image)
-            item.Icon = new ImageIcon { Source = image };
+        _pluginMenu.Show(list.Plugins);
+        // Плагин переложили в другую папку: пункт там новый, и выделение надо вернуть.
+        if (_pluginMenu.Find(CurrentTag) is { } item && !ReferenceEquals(Nav.SelectedItem, item)) Nav.SelectedItem = item;
     }
 
     /// <summary>Тег открытой страницы.</summary>
@@ -430,11 +435,15 @@ public sealed partial class MainWindow : Window
         if (args.SelectedItem is NavigationViewItem { Tag: string tag } && tag != CurrentTag) Show(tag);
     }
 
+    /// <summary>Тег страницы настроек, открытой сразу на меню трея.</summary>
+    public const string TraySettingsTag = "settings:tray";
+
     /// <summary>Открывает страницу по тегу и выделяет её пункт.</summary>
     /// <param name="tag">Тег страницы.</param>
     public void Navigate(string tag)
     {
-        var item = Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>().FirstOrDefault(i => (string?)i.Tag == tag);
+        var item = _pluginMenu.Find(tag)
+            ?? Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>().FirstOrDefault(i => (string?)i.Tag == tag);
         if (item is not null && !ReferenceEquals(Nav.SelectedItem, item))
         {
             Nav.SelectedItem = item;
@@ -448,21 +457,22 @@ public sealed partial class MainWindow : Window
     private void Show(string tag)
     {
         CurrentTag = tag;
-        if (tag != "settings" && GuiSettings.Current.LastPage != tag) GuiSettings.Note(settings => settings with { LastPage = tag });
+        if (tag is not ("settings" or TraySettingsTag) && GuiSettings.Current.LastPage != tag) GuiSettings.Note(settings => settings with { LastPage = tag });
         PageHost.Content = tag switch
         {
             "plugins" => new PluginsPage(_hub, this),
             "sessions" => new SessionsPage(_hub),
             "logs" => new LogsPage(_hub),
             "settings" => new SettingsPage(_hub, this),
-            _ when tag.StartsWith(PluginTagPrefix, StringComparison.Ordinal) => new PluginPage(_hub, tag[PluginTagPrefix.Length..]),
+            TraySettingsTag => new SettingsPage(_hub, this, showTray: true),
+            _ when tag.StartsWith(PluginMenu.TagPrefix, StringComparison.Ordinal) => new PluginPage(_hub, tag[PluginMenu.TagPrefix.Length..]),
             _ => new OverviewPage(_hub),
         };
     }
 
     /// <summary>Открывает страницу плагина.</summary>
     /// <param name="id">Id плагина.</param>
-    public void OpenPlugin(string id) => Navigate(PluginTagPrefix + id);
+    public void OpenPlugin(string id) => Navigate(PluginMenu.TagPrefix + id);
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint window);

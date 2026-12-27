@@ -2,53 +2,77 @@
 {
   "id": "qh.activity",
   "name": "User Activity",
-  "version": "1.0.2",
-  "hub": ">=1.0.0 <2.0.0",
-  "description": "Знает, какое окно в фокусе, какие программы запущены и занят ли пользователь. Даёт это другим плагинам.",
+  "version": "1.1.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Knows which window is focused, which programs are running and whether you are away. Shares it with other plugins.",
   "author": "QuantumDevTeam",
   // Миниатюра лежит внутри DLL.
-  "icon": "embedded:icon.png",
+  "icon": "icons:system/laptop",
   "service": { "assembly": "QuantumHub.Plugin.Activity.dll" },
   "ui": { "assembly": "QuantumHub.Plugin.Activity.Ui.dll" },
-  "provides": [ { "name": "user.activity", "version": "1.0.0" } ],
+  "provides": [ { "name": "user.activity", "version": "1.2.0" } ],
   "settings": [
     {
       "key": "includeTitle",
       "type": "bool",
-      "title": "Заголовок окна",
-      "description": "Передавать заголовок вместе с именем процесса. В заголовках бывает личное.",
+      "title": "Window title",
+      "description": "Send the title along with the process name. Titles can contain private things.",
       "default": true
     },
     {
       "key": "idleSeconds",
       "type": "number",
-      "title": "Считать отошедшим через, секунд",
-      "default": 120,
+      "title": "Count as away after, seconds",
+      "description": "One time for all plugins: the chatbox, statuses and the rest. Does not apply in VR.",
+      "default": 300,
       "min": 30,
       "max": 1800
     },
     {
       "key": "vrProcesses",
       "type": "list",
-      "title": "Процессы VR",
-      "description": "Если запущен любой из них, значит VR активен. По одному на строку.",
+      "title": "VR processes",
+      "description": "If any of these is running, VR is active. One per line.",
       "default": [ "vrserver", "vrmonitor" ]
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "window.current", "description": "The window in focus.",
+      "returns": "{ process, title, processId, unixMs } or null" },
+    { "method": "idle.get", "description": "Whether the user is away from the computer. Never away while VR runs.",
+      "returns": "{ idleSeconds, isIdle }" },
+    { "method": "vr.get", "description": "Whether SteamVR is running.",
+      "returns": "{ active }" },
+    { "method": "process.list", "description": "Which of the given programs run now.",
+      "parameters": [
+        { "name": "names", "type": "array", "description": "process names without .exe", "required": true } ] },
+    { "method": "process.watch", "description": "Starts reporting the given programs in activity.process.changed.",
+      "parameters": [
+        { "name": "names", "type": "array", "description": "process names without .exe", "required": true } ] }
+  ],
+  "events": [
+    { "topic": "activity.window.changed", "description": "Another window got the focus: { process, title, processId, unixMs }." },
+    { "topic": "activity.title.changed", "description": "The title of the focused window changed, same body." },
+    { "topic": "activity.idle.changed", "description": "The user left or came back: { idleSeconds, isIdle }." },
+    { "topic": "activity.vr.changed", "description": "SteamVR started or ended: { active }." },
+    { "topic": "activity.process.changed", "description": "A watched program started or ended: { name, running }. Call process.watch first." }
+  ],
   "locales": {
-    "en": {
-      "description": "Knows which window is focused, which programs are running and whether you are away. Shares it with other plugins.",
+    "ru": {
+      "description": "Знает, какое окно в фокусе, какие программы запущены и занят ли пользователь. Даёт это другим плагинам.",
       "settings": {
         "includeTitle": {
-          "title": "Window title",
-          "description": "Send the title along with the process name. Titles can contain private things."
+          "title": "Заголовок окна",
+          "description": "Передавать заголовок вместе с именем процесса. В заголовках бывает личное."
         },
         "idleSeconds": {
-          "title": "Count as away after, seconds"
+          "title": "Считать отошедшим через, секунд",
+          "description": "Один срок для всех плагинов: чатбокса, статусов и остальных. В VR не срабатывает."
         },
         "vrProcesses": {
-          "title": "VR processes",
-          "description": "If any of these is running, VR is active. One per line."
+          "title": "Процессы VR",
+          "description": "Если запущен любой из них, значит VR активен. По одному на строку."
         }
       }
     }

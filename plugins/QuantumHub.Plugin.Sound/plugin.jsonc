@@ -1,0 +1,69 @@
+// Проигрывает звуки по просьбе других плагинов: несколько сразу, файл или данные в памяти, плюс системный бип.
+{
+  "id": "qh.sound",
+  "name": "Sound",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Plays sounds for other plugins: several at once, master volume, WAV, MP3 and other Windows formats, plus a system beep.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:sound/volume",
+  "folder": "Sound",
+  "service": { "assembly": "QuantumHub.Plugin.Sound.dll" },
+  "provides": [ { "name": "audio.sound", "version": "1.0.0" } ],
+  "dependencies": [ { "capability": "audio.devices", "version": ">=1.3.0" } ],
+  "settings": [
+    {
+      "key": "volume",
+      "type": "number",
+      "group": "Playback",
+      "title": "Master volume, %",
+      "description": "Applies to every sound of the plugin. The system beep ignores it.",
+      "default": 100,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "enabled",
+      "type": "bool",
+      "group": "Playback",
+      "title": "Play sounds",
+      "description": "When off, the plugin still answers calls but stays silent.",
+      "default": true
+    }
+  ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "sound.play", "description": "Plays a sound file on the default output.",
+      "parameters": [
+        { "name": "source", "type": "object", "description": "{ \"kind\": \"file\", \"path\": \"C:\\\\full\\\\path.mp3\" }", "required": true },
+        { "name": "volume", "type": "number", "description": "percent of the plugin volume, 100 by default" },
+        { "name": "loop", "type": "boolean" } ],
+      "returns": "{ id, source, played, reason }" },
+    { "method": "sound.stop", "description": "Stops one sound or all of them.",
+      "parameters": [
+        { "name": "id", "type": "string", "description": "from sound.play, all without it" } ] },
+    { "method": "sound.beep", "description": "A short beep.",
+      "parameters": [
+        { "name": "frequency", "type": "number", "description": "Hz" },
+        { "name": "durationMs", "type": "number" } ] }
+  ],
+  "locales": {
+    "ru": {
+      "folder": "Звук",
+      "description": "Проигрывает звуки для других плагинов: несколько звуков сразу, общая громкость, WAV, MP3 и другие форматы Windows, плюс системный бип.",
+      "groups": {
+        "Playback": "Воспроизведение"
+      },
+      "settings": {
+        "volume": {
+          "title": "Общая громкость, %",
+          "description": "Действует на все звуки плагина. Системный бип громкость не слушает."
+        },
+        "enabled": {
+          "title": "Проигрывать звуки",
+          "description": "Выключенный плагин продолжает принимать вызовы, но молчит."
+        }
+      }
+    }
+  }
+}

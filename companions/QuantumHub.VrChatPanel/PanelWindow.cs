@@ -1,7 +1,9 @@
 using QuantumHub.Contracts.Ui;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using QuantumHub.Client;
 using QuantumHub.Contracts.Bus;
@@ -12,25 +14,16 @@ namespace QuantumHub.VrChatPanel;
 public sealed class PanelWindow : Window
 {
     private const string Plugin = "cap:vrchat.chatbox";
+    /// <summary>Сколько знаков помещается в чатбокс.</summary>
+    private const int MaxText = 140;
 
-    private static readonly Brush Back = new SolidColorBrush(Color.FromRgb(0x24, 0x1B, 0x3F));
-    private static readonly Brush Card = new SolidColorBrush(Color.FromRgb(0x35, 0x2A, 0x5C));
-    private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0x6D, 0x4A, 0xE0));
-    private static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(0xB9, 0xB0, 0xD6));
-
-    private readonly TextBlock _preview = new() { Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
-    private readonly TextBlock _error = new() { Foreground = Brushes.Salmon, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
-    private readonly TextBox _status = Input();
-    private readonly TextBox _chat = Input();
-    private readonly CheckBox _sending = new() { Content = Loc.T("Отправлять в VRChat", "Send to VRChat"), Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 0) };
-    private readonly ListBox _statuses = new()
-    {
-        Background = Card,
-        Foreground = Brushes.White,
-        BorderThickness = new Thickness(0),
-        Height = 150,
-        Margin = new Thickness(0, 6, 0, 0),
-    };
+    private readonly ChatBubble _preview = new();
+    private readonly TextBlock _error = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly TextBox _status = new() { MaxLength = MaxText };
+    private readonly TextBox _chat = new() { MaxLength = MaxText };
+    private readonly CheckBox _sending = new() { Content = Loc.T("Отправлять в VRChat", "Send to VRChat") };
+    private readonly CheckBox _onTop = new() { Content = Loc.T("Поверх окон", "Always on top"), IsChecked = true };
+    private readonly ListBox _statuses = new() { Height = 150, Margin = new Thickness(0, 6, 0, 0) };
     private HubClient? _client;
     private bool _applying;
 
@@ -40,10 +33,16 @@ public sealed class PanelWindow : Window
         Title = "VRChat";
         Width = 340;
         SizeToContent = SizeToContent.Height;
-        ResizeMode = ResizeMode.CanMinimize;
+        // Заголовка нет: окно таскают за любое свободное место, а закрывают крестиком в углу.
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        SmoothScroll.Enable(_statuses);
+        ScrollViewer.SetHorizontalScrollBarVisibility(_statuses, ScrollBarVisibility.Disabled);
+        MouseLeftButtonDown += (_, _) => DragMove();
+        SourceInitialized += (_, _) => WindowCorners.Round(this);
         Topmost = true;
         ShowActivated = false;
-        Background = Back;
+        SetResourceReference(BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
 
         var area = SystemParameters.WorkArea;
@@ -73,19 +72,75 @@ public sealed class PanelWindow : Window
             if (e.Key == Key.Delete && _statuses.SelectedItem is string status) await CallAsync("chatbox.status.remove", status);
         };
 
-        _sending.Click += async (_, _) => await CallAsync("chatbox.sending.set", _sending.IsChecked == true ? "true" : "false");
+        OnSwitch(_sending, on => CallAsync("chatbox.sending.set", on ? "true" : "false"));
+
+        OnSwitch(_onTop, on =>
+        {
+            Topmost = on;
+            return CallAsync("chatbox.ontop.set", on ? "true" : "false");
+        });
+
+        _error.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
+        var hint = new TextBlock { Text = Loc.T("Два щелчка ставят, Delete убирает", "Double click sets, Delete removes"), FontSize = 11, Margin = new Thickness(0, 2, 0, 0) };
+        hint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
 
         var column = new StackPanel { Margin = new Thickness(12) };
-        column.Children.Add(new Border { Background = Card, CornerRadius = new CornerRadius(8), Padding = new Thickness(10), MinHeight = 90, Child = _preview });
+        column.Children.Add(_preview.View);
         column.Children.Add(Label(Loc.T("Личный статус", "Personal status")));
         column.Children.Add(Row(_status, setStatus));
         column.Children.Add(_statuses);
-        column.Children.Add(new TextBlock { Text = Loc.T("Два щелчка ставят, Delete убирает", "Double click sets, Delete removes"), Foreground = Muted, FontSize = 11, Margin = new Thickness(0, 2, 0, 0) });
+        column.Children.Add(hint);
         column.Children.Add(Label(Loc.T("Сообщение в чат", "Chat message")));
         column.Children.Add(Row(_chat, send));
-        column.Children.Add(_sending);
+        var switches = Row(_sending, _onTop);
+        switches.Margin = new Thickness(0, 8, 0, 0);
+        column.Children.Add(switches);
         column.Children.Add(_error);
-        Content = column;
+
+        var root = new Grid();
+        root.Children.Add(column);
+        root.Children.Add(CloseButton());
+        Content = root;
+    }
+
+    // #<UNRV>
+    /// <summary>
+    /// Выполняет действие, когда переключатель сменил пользователь, а не хаб. Click для этого мало: экранный диктор меняет
+    /// значение без щелчка.
+    /// </summary>
+    private void OnSwitch(CheckBox box, Func<bool, Task> changed)
+    {
+        box.Checked += async (_, _) =>
+        {
+            if (!_applying) await changed(true);
+        };
+        box.Unchecked += async (_, _) =>
+        {
+            if (!_applying) await changed(false);
+        };
+    }
+
+    // #<UNRV>
+    /// <summary>Крестик поверх предпросмотра.</summary>
+    private Button CloseButton()
+    {
+        var button = new Button
+        {
+            Content = new TextBlock { Text = "\uE8BB", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10 },
+            Foreground = Brushes.White,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Width = 28,
+            Height = 28,
+            Padding = new Thickness(0),
+            Margin = new Thickness(0, 14, 14, 0),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            ToolTip = Loc.T("Закрыть", "Close"),
+        };
+        AutomationProperties.SetName(button, Loc.T("Закрыть", "Close"));
+        button.Click += (_, _) => Close();
+        return button;
     }
 
     /// <summary>Подключает окно к хабу.</summary>
@@ -97,13 +152,20 @@ public sealed class PanelWindow : Window
     public void Apply(ChatboxState state)
     {
         _applying = true;
-        _preview.Text = state.Preview.Length > 0 ? state.Preview : Loc.T("Пока пусто", "Nothing yet");
+        _preview.Set(state.Preview);
         _sending.IsChecked = state.Sending;
+        _onTop.IsChecked = Topmost = state.OnTop;
+        WindowCapture.Hide(new WindowInteropHelper(this).Handle, state.HideFromCapture);
         if (!_status.IsKeyboardFocused) _status.Text = state.Status;
 
-        var selected = _statuses.SelectedItem;
-        _statuses.ItemsSource = state.Statuses;
-        _statuses.SelectedItem = selected;
+        // Состояние приходит при каждой смене текста, а новый список сбросил бы прокрутку.
+        if (_statuses.ItemsSource is not IEnumerable<string> shown || !shown.SequenceEqual(state.Statuses))
+        {
+            var selected = _statuses.SelectedItem;
+            _statuses.ItemsSource = state.Statuses;
+            _statuses.SelectedItem = selected;
+        }
+
         _applying = false;
     }
 
@@ -124,37 +186,30 @@ public sealed class PanelWindow : Window
         try
         {
             await _client.CallAsync(Plugin, method, HubPayload.Text(text));
-            _error.Text = string.Empty;
+            _error.Visibility = Visibility.Collapsed;
             return true;
         }
         catch (HubCallException ex)
         {
             _error.Text = ex.Message;
+            _error.Visibility = Visibility.Visible;
             return false;
         }
     }
 
-    private static TextBox Input() => new()
+    private static Button Action(string text)
     {
-        Background = Card,
-        Foreground = Brushes.White,
-        CaretBrush = Brushes.White,
-        BorderThickness = new Thickness(0),
-        Padding = new Thickness(8, 6, 8, 6),
-        MaxLength = 140,
-    };
+        var button = new Button { Content = text, Margin = new Thickness(6, 0, 0, 0) };
+        button.SetResourceReference(StyleProperty, "AccentButtonStyle");
+        return button;
+    }
 
-    private static Button Action(string text) => new()
+    private static TextBlock Label(string text)
     {
-        Content = text,
-        Background = Accent,
-        Foreground = Brushes.White,
-        BorderThickness = new Thickness(0),
-        Padding = new Thickness(12, 6, 12, 6),
-        Margin = new Thickness(6, 0, 0, 0),
-    };
-
-    private static TextBlock Label(string text) => new() { Text = text, Foreground = Muted, Margin = new Thickness(0, 12, 0, 4) };
+        var label = new TextBlock { Text = text, Margin = new Thickness(0, 12, 0, 4) };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+        return label;
+    }
 
     private static Grid Row(UIElement input, UIElement action)
     {

@@ -50,15 +50,23 @@ public sealed class IdleTracker
     /// <summary>Отошёл ли пользователь.</summary>
     public bool IsIdle { get; private set; }
 
-    /// <summary>Обновляет состояние.</summary>
+    // #<UNRV>
+    /// <summary>
+    /// Единственное место в хабе, где решается, отошёл ли пользователь. Остальные плагины спрашивают ответ, а не считают сами.
+    /// </summary>
     /// <param name="idle">Сколько прошло с последнего ввода.</param>
     /// <param name="threshold">После какого времени считать отошедшим.</param>
+    /// <param name="vr">Запущен ли VR. В шлеме клавиатура и мышь простаивают всегда, поэтому там простой ни о чём не говорит.</param>
+    public static bool IsAway(TimeSpan idle, TimeSpan threshold, bool vr) => !vr && idle >= threshold;
+
+    // #<UNRV>
+    /// <summary>Запоминает новое состояние.</summary>
+    /// <param name="away">Отошёл ли пользователь сейчас.</param>
     /// <returns><see langword="true"/>, если состояние изменилось.</returns>
-    public bool Update(TimeSpan idle, TimeSpan threshold)
+    public bool Update(bool away)
     {
-        var now = idle >= threshold;
-        if (now == IsIdle) return false;
-        IsIdle = now;
+        if (away == IsIdle) return false;
+        IsIdle = away;
         return true;
     }
 }

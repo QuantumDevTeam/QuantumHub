@@ -82,7 +82,7 @@ public sealed class PicoAntiSleepPlugin : IHubPlugin, IDependencyAware, IUiProvi
 
     private void PushState()
     {
-        _context.Ui.Set("status", _engine.Status);
+        _context.Ui.SetStatus("status", _engine.IsRunning ? UiLevel.Ok : UiLevel.Off, _engine.Status);
         _ = _context.Bus.PublishAsync(StateTopic, HubPayload.Json(State()));
     }
 
@@ -90,8 +90,7 @@ public sealed class PicoAntiSleepPlugin : IHubPlugin, IDependencyAware, IUiProvi
     public IEnumerable<UiPage> GetPages()
     {
         yield return Ui.Page("main", Loc.T("Сон", "Sleep"), "E708",
-            Ui.Card(Loc.T("Состояние", "Status"), null, Ui.BoundText("status")),
-            Ui.Row(
+            Ui.Status("status",
                 Ui.Button("start", Loc.T("Включить", "Turn on"), accent: true),
                 Ui.Button("stop", Loc.T("Выключить", "Turn off"))));
     }

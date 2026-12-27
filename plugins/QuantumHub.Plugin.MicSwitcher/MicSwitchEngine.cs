@@ -52,7 +52,7 @@ public sealed class MicSwitchEngine(
     public string Status { get; private set; } = Loc.T("Выключен", "Off");
 
     /// <summary>Что произошло последним.</summary>
-    public string LastAction { get; private set; } = "—";
+    public string LastAction { get; private set; } = string.Empty;
 
     /// <summary>Сменился статус или произошло что-то новое.</summary>
     public event Action? StatusChanged;

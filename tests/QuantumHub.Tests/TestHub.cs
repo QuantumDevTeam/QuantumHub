@@ -36,8 +36,19 @@ public sealed class TestHub : IAsyncDisposable
     /// <summary>Id плагина Discord.</summary>
     public const string Discord = "qh.discord";
 
+    /// <summary>Id плагина Discord Remote.</summary>
+    public const string DiscordRemote = "qh.discord.remote";
+
+    /// <summary>Id плагина Discord Status.</summary>
+    public const string DiscordStatus = "qh.discord.status";
+
     /// <summary>Id плагина Music.</summary>
     public const string Music = "qh.music";
+
+    /// <summary>Id плагина Sound.</summary>
+    public const string Sound = "qh.sound";
+    /// <summary>Плагин Presence. Без папки companion строка над панелью задач не появляется.</summary>
+    public const string Presence = "qh.presence";
 
     /// <summary>Id плагина VRChat OSC.</summary>
     public const string Osc = "qh.vrchat.osc";
@@ -45,8 +56,32 @@ public sealed class TestHub : IAsyncDisposable
     /// <summary>Id плагина VRChat Chatbox.</summary>
     public const string Chatbox = "qh.vrchat.chatbox";
 
+    /// <summary>Id плагина Mobile.</summary>
+    public const string Mobile = "qh.mobile";
+
+    /// <summary>Id плагина Icons.</summary>
+    public const string Icons = "qh.icons";
+
+    /// <summary>Id плагина File Types.</summary>
+    public const string FileTypes = "qh.files";
+    /// <summary>Id плагина OBS.</summary>
+    public const string Obs = "qh.obs";
+    /// <summary>Id плагина MobileMusic.</summary>
+    public const string MobileMusic = "qh.mobile.music";
+    /// <summary>Id плагина MobileNotify.</summary>
+    public const string MobileNotify = "qh.mobile.notify";
+    /// <summary>Id плагина MobileAudio.</summary>
+    public const string MobileAudio = "qh.mobile.audio";
+
     private static readonly Dictionary<string, string> Projects = new()
     {
+        [Icons] = "QuantumHub.Plugin.Icons",
+        [FileTypes] = "QuantumHub.Plugin.FileTypes",
+        [Obs] = "QuantumHub.Plugin.Obs",
+        [MobileMusic] = "QuantumHub.Plugin.MobileMusic",
+        [MobileNotify] = "QuantumHub.Plugin.MobileNotify",
+        [MobileAudio] = "QuantumHub.Plugin.MobileAudio",
+        [Mobile] = "QuantumHub.Plugin.Mobile",
         [Uuid] = "QuantumHub.Plugin.UuidBackend",
         [Specs] = "QuantumHub.Plugin.SystemSpecs",
         [Window] = "QuantumHub.Plugin.Activity",
@@ -56,7 +91,11 @@ public sealed class TestHub : IAsyncDisposable
         [AntiSleep] = "QuantumHub.Plugin.PicoAntiSleep",
         [Notify] = "QuantumHub.Plugin.Notifications",
         [Music] = "QuantumHub.Plugin.Music",
+        [Sound] = "QuantumHub.Plugin.Sound",
+        [Presence] = "QuantumHub.Plugin.Presence",
         [Discord] = "QuantumHub.Plugin.Discord",
+        [DiscordStatus] = "QuantumHub.Plugin.DiscordStatus",
+        [DiscordRemote] = "QuantumHub.Plugin.DiscordRemote",
         [VrDashboard] = "QuantumHub.Plugin.VrDashboard",
         [Osc] = "QuantumHub.Plugin.VrChatOsc",
         [Chatbox] = "QuantumHub.Plugin.Chatbox",

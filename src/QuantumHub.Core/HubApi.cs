@@ -17,6 +17,8 @@ public sealed class HubApi(Hub hub) : IEndpoint
     /// <summary>Префикс ключа состояния, привязанного к настройке.</summary>
     private const string ConfigBindPrefix = "config:";
 
+    private readonly TrayMenuBuilder _tray = new(hub);
+
     /// <inheritdoc/>
     public string Id => Envelopes.HubTarget;
 
@@ -112,6 +114,13 @@ public sealed class HubApi(Hub hub) : IEndpoint
             case "hub.diagnostics.export":
                 return HubPayload.Proto(new DiagnosticsResponse { Path = Diagnostics.Export(hub, payload.AsProto<DiagnosticsRequest>().Path) });
 
+            case "hub.tray.get":
+                return HubPayload.Proto(await _tray.BuildAsync(token));
+
+            case "hub.tray.run":
+                await RunTrayAsync(payload.AsProto<TrayRunRequest>(), token);
+                return default;
+
             case "hub.ui.get":
                 return HubPayload.Proto(await GetUiAsync(payload.AsProto<UiRequest>().PluginId, token));
 
@@ -161,30 +170,16 @@ public sealed class HubApi(Hub hub) : IEndpoint
         return new ConfigValue { Found = node is not null, Json = node?.ToJsonString() ?? string.Empty };
     }
 
-    /// <summary>Отдаёт файл или встроенный ресурс плагина. Проверяет, что путь не выходит за папку плагина.</summary>
+    // #<UNRV>
+    /// <summary>Отдаёт ресурс плагина. Без имени — его иконку.</summary>
     private AssetResponse GetAsset(AssetRequest request)
     {
         var manifest = hub.Plugins.GetManifest(request.PluginId)
                        ?? throw new HubCallException(StatusCode.NotFound, Loc.T($"Плагин '{request.PluginId}' не установлен.", $"Plugin '{request.PluginId}' is not installed."));
-        var dir = hub.Plugins.GetDirectory(request.PluginId)!;
         var name = request.Name.Length > 0 ? request.Name : manifest.Icon;
         if (name.Length == 0) throw new HubCallException(StatusCode.NotFound, Loc.T("У плагина нет значка.", "The plugin has no icon."));
 
-        const string embedded = "embedded:";
-        if (name.StartsWith(embedded, StringComparison.Ordinal))
-        {
-            var resource = name[embedded.Length..];
-            var bytes = Plugins.ManifestReader.ReadEmbedded(Path.Combine(dir, manifest.Service.Assembly), resource)
-                        ?? throw new HubCallException(StatusCode.NotFound, Loc.T($"Нет встроенного ресурса '{resource}'.", $"No embedded resource '{resource}'."));
-            return new AssetResponse { Data = ByteString.CopyFrom(bytes), FileName = resource };
-        }
-
-        var root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
-        var path = Path.GetFullPath(Path.Combine(root, name));
-        if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
-            throw new HubCallException(StatusCode.NotFound, Loc.T($"Нет файла '{name}'.", $"No asset '{name}'."));
-
-        return new AssetResponse { Data = ByteString.CopyFrom(File.ReadAllBytes(path)), FileName = Path.GetFileName(path) };
+        return Plugins.PluginAssets.Read(hub.Plugins.GetDirectory(request.PluginId)!, manifest, name);
     }
 
     /// <summary>
@@ -294,6 +289,27 @@ public sealed class HubApi(Hub hub) : IEndpoint
 
         var request = Envelopes.Request(Envelopes.HubTarget, uiEvent.PluginId, "ui.event", HubPayload.Proto(uiEvent));
         (await hub.Router.RequestAsync(request, token)).Unwrap();
+    }
+
+    // #<UNRV>
+    /// <summary>Выполняет пункт меню трея. Доступно только то, что плагин объявил в манифесте.</summary>
+    private async Task RunTrayAsync(TrayRunRequest run, CancellationToken token)
+    {
+        var item = hub.Plugins.GetManifest(run.PluginId)?.Tray.FirstOrDefault(item => item.Id == run.ItemId)
+                   ?? throw new HubCallException(StatusCode.NotFound, Loc.T($"У плагина '{run.PluginId}' нет пункта трея '{run.ItemId}'.", $"Plugin '{run.PluginId}' has no tray item '{run.ItemId}'."));
+        switch (item.Type)
+        {
+            case TrayMenuBuilder.Toggle:
+                hub.Config.Set(run.PluginId, TrayMenuBuilder.SettingKey(item), JsonValue.Create(run.Checked));
+                break;
+            case TrayMenuBuilder.Button:
+                await HandleUiEventAsync(new UiEvent { PluginId = run.PluginId, NodeId = item.Id, Event = "click" }, token);
+                break;
+            case TrayMenuBuilder.List:
+                var request = Envelopes.Request(Envelopes.HubTarget, run.PluginId, TrayMethods.Run, HubPayload.Proto(run));
+                (await hub.Router.RequestAsync(request, token)).Unwrap();
+                break;
+        }
     }
 
     /// <summary>GUI присылает текст, а настоящий тип значения известен из манифеста.</summary>

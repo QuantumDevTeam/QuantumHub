@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using QuantumHub.Client;
 using QuantumHub.Contracts.Bus;
+using QuantumHub.Contracts.Links;
 using QuantumHub.Contracts.Proto;
 using Xunit;
 using static QuantumHub.Tests.TestHub;
@@ -326,10 +327,14 @@ public class HubIntegrationTests
     [Fact]
     public async Task Serves_an_icon_embedded_in_the_plugin_assembly()
     {
-        await using var hub = await StartAsync(0, Window);
+        await using var hub = await StartAsync();
         await using var client = await hub.ConnectAsync();
+        // Плагин по требованию: его никто не зовёт, поэтому код из сборки не запускается, а картинка всё равно видна.
+        await PluginArchive.InstallAsync(hub, client, """
+            { "id": "acme", "version": "1.0.0", "icon": "embedded:icon.png", "activation": "onDemand", "service": { "assembly": "Acme.dll" } }
+            """, ("Acme.dll", typeof(HubIntegrationTests).Assembly.Location));
 
-        var asset = await client.CallAsync<AssetResponse>("hub", "hub.plugins.asset", new AssetRequest { PluginId = Window });
+        var asset = await client.CallAsync<AssetResponse>("hub", "hub.plugins.asset", new AssetRequest { PluginId = "acme" });
 
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], asset.Data.Take(4));
     }
@@ -606,7 +611,9 @@ public class HubIntegrationTests
         Assert.Contains("Mood", (await client.CallAsync("cap:vrchat.osc", "avatar.get")).AsText());
 
         await client.CallAsync("cap:vrchat.chatbox", "chatbox.status.set", HubPayload.Text("new status"));
+        await client.CallAsync("cap:vrchat.chatbox", "chatbox.ontop.set", HubPayload.Text("false"));
         var updated = JsonDocument.Parse((await client.CallAsync("cap:vrchat.chatbox", "chatbox.state")).Data).RootElement;
+        Assert.False(updated.GetProperty("onTop").GetBoolean());
         Assert.Equal("new status", updated.GetProperty("status").GetString());
         Assert.Equal("new status", updated.GetProperty("statuses")[0].GetString());
     }
@@ -649,30 +656,127 @@ public class HubIntegrationTests
     }
 
     [Fact]
-    public async Task The_discord_plugin_stays_away_from_discord_until_it_has_a_client_id()
+    public async Task The_discord_core_has_no_functions_of_its_own()
     {
-        // Настоящий плагин с настройками по умолчанию: Client ID пуст, поэтому пайпа Discord он не трогает.
+        // Без аппов ядру нечего подключать, поэтому пайпа Discord оно не трогает.
         await using var hub = await StartAsync(0, Discord);
         await using var client = await hub.ConnectAsync();
 
         var info = await InfoAsync(client, Discord);
         Assert.True(info.State == PluginState.Running, info.Error);
+        Assert.Equal(["discord.ipc", "discord.presence"], info.Manifest.Provides.Select(capability => capability.Name).Order());
 
-        await EventuallyAsync(async () =>
-        {
-            var state = JsonDocument.Parse((await client.CallAsync("cap:discord.client", "discord.state")).Data).RootElement;
-            return !state.GetProperty("connected").GetBoolean() && state.GetProperty("status").GetString()!.Contains("Client ID");
-        });
+        var sessions = JsonDocument.Parse((await client.CallAsync("cap:discord.ipc", "sessions.list")).Data).RootElement;
+        Assert.Equal(0, sessions.GetArrayLength());
 
+        // Чужой сессией не воспользоваться: у клиента своей нет.
         var ex = await Assert.ThrowsAsync<HubCallException>(async () =>
-            await client.CallAsync("cap:discord.client", "voice.mute", HubPayload.Json(new { value = true })));
-        Assert.Equal(StatusCode.FailedPrecondition, ex.Status);
+            await client.CallAsync("cap:discord.ipc", "session.command", HubPayload.Json(new { cmd = "GET_GUILDS" })));
+        Assert.Equal(StatusCode.NotFound, ex.Status);
 
+        // В настройках ядра только общее: ни Client ID, ни секретов.
         var settings = (await UiAsync(client, Discord)).Pages.Single(page => page.Id == "settings");
-        Assert.Contains(settings.Root.Children, node => node.Children.Any(control => control.Type == "password"));
+        Assert.DoesNotContain(settings.Root.Children, node => node.Children.Any(control => control.Type == "password"));
 
         await client.CallAsync("hub", "hub.plugins.uninstall", HubPayload.Proto(new PluginRef { Id = Discord }));
         Assert.False(Directory.Exists(Path.Combine(hub.PluginsDir, Discord)));
+    }
+
+    [Fact]
+    public async Task Discord_apps_come_from_other_plugins_and_leave_with_them()
+    {
+        // Активности нет ни у одного аппа, поэтому конвейер к настоящему Discord не подключается.
+        await using var hub = await StartAsync(0, Discord, DiscordStatus);
+        await using var client = await hub.ConnectAsync();
+        Assert.True((await InfoAsync(client, DiscordStatus)).State == PluginState.Running, (await InfoAsync(client, DiscordStatus)).Error);
+
+        async Task<string[]> AppsAsync()
+        {
+            var list = JsonDocument.Parse((await client.CallAsync("cap:discord.presence", "apps.list")).Data).RootElement;
+            return list.GetProperty("apps").EnumerateArray().Select(app => app.GetProperty("id").GetString()!).ToArray();
+        }
+
+        // Пока у Discord Status нет Client ID, аппа нет.
+        Assert.DoesNotContain("qh.discord.status/main", await AppsAsync());
+
+        await client.CallAsync("hub", "hub.config.set", HubPayload.Proto(new ConfigSetRequest { PluginId = DiscordStatus, Key = "clientId", Json = "\"1234567890\"" }));
+        await EventuallyAsync(async () => (await AppsAsync()).Contains("qh.discord.status/main"));
+
+        // Внешний клиент тоже может принести апп, но чужой апп он тронуть не может: id владельца ставит хаб.
+        await using (var external = await hub.ConnectAsync("acme.rider"))
+        {
+            await external.CallAsync("cap:discord.presence", "app.register", HubPayload.Json(new { key = "code", name = "Rider", clientId = "42", slot = "playing" }));
+            await EventuallyAsync(async () => (await AppsAsync()).Contains("acme.rider/code"));
+
+            var missing = await Assert.ThrowsAsync<HubCallException>(async () =>
+                await external.CallAsync("cap:discord.presence", "app.update", HubPayload.Json(new { key = "main", activity = new { details = "x" } })));
+            Assert.Equal(StatusCode.NotFound, missing.Status);
+
+            var bad = await Assert.ThrowsAsync<HubCallException>(async () =>
+                await external.CallAsync("cap:discord.presence", "app.register", HubPayload.Json(new { clientId = "not a number" })));
+            Assert.Equal(StatusCode.InvalidArgument, bad.Status);
+        }
+
+        // Клиент отключился, и его апп ушёл.
+        await EventuallyAsync(async () => !(await AppsAsync()).Contains("acme.rider/code"));
+
+        // Выключение аппа в плагине Discord сохраняется в его настройках.
+        await client.CallAsync("cap:discord.presence", "apps.enable", HubPayload.Json(new { id = "qh.discord.status/main", enabled = false }));
+        await EventuallyAsync(async () =>
+            JsonDocument.Parse((await client.CallAsync("cap:discord.presence", "apps.list")).Data).RootElement
+                .GetProperty("apps").EnumerateArray().Single().GetProperty("enabled").GetBoolean() == false);
+
+        var page = (await UiAsync(client, Discord)).Pages.Single(item => item.Id == "apps");
+        Assert.Contains(page.Root.Children, node => node.Id == "enable:qh.discord.status/main" || node.Children.Any(child => child.Id == "enable:qh.discord.status/main"));
+
+        // Плагин выключили, и его апп ушёл тоже.
+        await client.CallAsync("hub", "hub.plugins.enable", HubPayload.Proto(new SetEnabledRequest { Id = DiscordStatus, Enabled = false }));
+        await EventuallyAsync(async () => (await AppsAsync()).Length == 0);
+    }
+
+    [Fact]
+    public async Task The_discord_remote_is_an_app_with_its_own_session_in_the_core()
+    {
+        await using var hub = await StartAsync(0, Discord, DiscordRemote);
+        await using var client = await hub.ConnectAsync();
+        Assert.True((await InfoAsync(client, DiscordRemote)).State == PluginState.Running, (await InfoAsync(client, DiscordRemote)).Error);
+
+        // Сначала выключаем подключение в ядре: сессия появится, но к настоящему Discord не пойдёт.
+        await client.CallAsync("hub", "hub.config.set", HubPayload.Proto(new ConfigSetRequest { PluginId = Discord, Key = "autoConnect", Json = "false" }));
+
+        var state = JsonDocument.Parse((await client.CallAsync("cap:discord.remote", "remote.state")).Data).RootElement;
+        Assert.False(state.GetProperty("connected").GetBoolean());
+        Assert.Contains("Client ID", state.GetProperty("status").GetString());
+
+        // Scope можно вставить ссылкой из генератора Discord: Client ID берётся из неё же.
+        await client.CallAsync("hub", "hub.config.set", HubPayload.Proto(new ConfigSetRequest
+        {
+            PluginId = DiscordRemote,
+            Key = "scopes",
+            Json = "\"https://discord.com/oauth2/authorize?client_id=1234567890&response_type=code&scope=rpc+rpc.voice.read\"",
+        }));
+        await EventuallyAsync(async () =>
+        {
+            var sessions = JsonDocument.Parse((await client.CallAsync("cap:discord.ipc", "sessions.list")).Data).RootElement;
+            return sessions.GetArrayLength() == 1 && sessions[0].GetProperty("clientId").GetString() == "1234567890" &&
+                   sessions[0].GetProperty("id").GetString() == "qh.discord.remote/main";
+        });
+
+        var page = (await UiAsync(client, Discord)).Pages.Single(item => item.Id == "apps");
+        Assert.Contains(page.Root.Children, node => node.Id == "enable:qh.discord.remote/main" || node.Children.Any(child => child.Id == "enable:qh.discord.remote/main"));
+
+        var ex = await Assert.ThrowsAsync<HubCallException>(async () =>
+            await client.CallAsync("cap:discord.remote", "voice.mute", HubPayload.Json(new { value = true })));
+        Assert.Equal(StatusCode.FailedPrecondition, ex.Status);
+
+        var link = await Assert.ThrowsAsync<HubCallException>(async () =>
+            await client.CallAsync(DiscordRemote, HubLink.RunMethod, HubPayload.Proto(new LinkRunRequest { Action = "mute", Params = { ["state"] = "maybe" } })));
+        Assert.Equal(StatusCode.InvalidArgument, link.Status);
+
+        // Пульт выключили, и его сессия в ядре закрылась.
+        await client.CallAsync("hub", "hub.plugins.enable", HubPayload.Proto(new SetEnabledRequest { Id = DiscordRemote, Enabled = false }));
+        await EventuallyAsync(async () =>
+            JsonDocument.Parse((await client.CallAsync("cap:discord.ipc", "sessions.list")).Data).RootElement.GetArrayLength() == 0);
     }
 
     [Fact]

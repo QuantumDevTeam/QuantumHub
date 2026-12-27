@@ -2,11 +2,13 @@
 {
   "id": "qh.music",
   "name": "Music",
-  "version": "1.0.0",
-  "description": "Находит музыкальный плеер, показывает уведомление о треке и приглушает музыку, когда говорит другое приложение.",
+  "version": "1.1.0",
+  "description": "Finds the music player, shows a track notification and lowers music when another app is talking.",
   "author": "QuantumDevTeam",
+  "icon": "icons:music/note",
+  "folder": "Sound",
   "service": { "assembly": "QuantumHub.Plugin.Music.dll" },
-  "provides": [ { "name": "media.player", "version": "1.0.0" } ],
+  "provides": [ { "name": "media.player", "version": "1.1.0" } ],
   "dependencies": [
     { "capability": "audio.devices", "version": ">=1.0.0", "optional": true },
     { "capability": "ui.notifications", "version": ">=1.0.0", "optional": true }
@@ -15,71 +17,81 @@
     {
       "key": "musicApps",
       "type": "list",
-      "group": "Плеер",
-      "title": "Музыкальные приложения",
-      "description": "По одному на строку, важнее первые. Всё остальное игнорируется. Подходит часть имени.",
+      "group": "Player",
+      "title": "Music apps",
+      "description": "One per line, the first ones matter more. Everything else is ignored. Part of the name is enough.",
       "default": [ "YouTube Music", "Spotify" ]
     },
     {
       "key": "notifications",
       "type": "bool",
-      "group": "Уведомления",
-      "title": "Показывать при смене трека",
+      "group": "Notifications",
+      "title": "Show on track change",
       "default": true
     },
     {
       "key": "notifyPause",
       "type": "bool",
-      "group": "Уведомления",
-      "title": "Показывать при паузе и продолжении",
+      "group": "Notifications",
+      "title": "Show on pause and resume",
       "default": true
     },
     {
       "key": "showAlbum",
       "type": "bool",
-      "group": "Уведомления",
-      "title": "Показывать альбом",
+      "group": "Notifications",
+      "title": "Show the album",
       "default": true
+    },
+    {
+      "key": "noticeCapture",
+      "group": "Notifications",
+      "type": "choice",
+      "title": "Hide notifications from recording",
+      "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots, screen sharing and the OBS notification widget do not. The track widget shows the track in the scene.",
+      "options": [ "default", "never", "always", "obs" ],
+      "optionLabels": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
+      "default": "obs"
     },
     {
       "key": "ducking",
       "type": "bool",
-      "group": "Приглушение",
-      "title": "Приглушать музыку",
-      "description": "Когда звучит другое приложение.",
+      "group": "Ducking",
+      "title": "Lower the music",
+      "description": "When another app is playing.",
       "default": true
     },
     {
       "key": "duckMode",
       "type": "choice",
-      "group": "Приглушение",
-      "title": "Кто приглушает",
-      "description": "whitelist: только приложения из белого списка. blacklist: все, кроме чёрного.",
+      "group": "Ducking",
+      "title": "Who lowers it",
+      "description": "Whitelist: only apps from the whitelist. Blacklist: everyone except the blacklist.",
       "options": [ "whitelist", "blacklist" ],
-      "optionLabels": { "whitelist": "Белый список", "blacklist": "Чёрный список" },
+      "optionLabels": { "whitelist": "Whitelist", "blacklist": "Blacklist" },
       "default": "whitelist"
     },
     {
       "key": "duckApps",
       "type": "list",
-      "group": "Приглушение",
-      "title": "Белый список",
-      "description": "По одному на строку. Подходит часть имени процесса.",
+      "group": "Ducking",
+      "title": "Whitelist",
+      "description": "One per line. Part of the process name is enough.",
       "default": [ "chrome", "msedge", "discord", "steam", "vlc", "wmplayer", "video.ui", "adobe premiere pro" ]
     },
     {
       "key": "duckIgnore",
       "type": "list",
-      "group": "Приглушение",
-      "title": "Чёрный список",
-      "description": "Эти приложения музыку не приглушают.",
+      "group": "Ducking",
+      "title": "Blacklist",
+      "description": "These apps never lower the music.",
       "default": [ "obs64", "nvcontainer", "idle", "audiodg" ]
     },
     {
       "key": "duckVolume",
       "type": "number",
-      "group": "Приглушение",
-      "title": "Громкость при приглушении, %",
+      "group": "Ducking",
+      "title": "Volume while lowered, %",
       "default": 15,
       "min": 0,
       "max": 100
@@ -87,8 +99,8 @@
     {
       "key": "duckFadeMs",
       "type": "number",
-      "group": "Приглушение",
-      "title": "Плавность, мс",
+      "group": "Ducking",
+      "title": "Fade, ms",
       "default": 150,
       "min": 0,
       "max": 2000
@@ -96,8 +108,8 @@
     {
       "key": "duckReleaseSeconds",
       "type": "number",
-      "group": "Приглушение",
-      "title": "Возвращать громкость через, секунд тишины",
+      "group": "Ducking",
+      "title": "Restore after, seconds of silence",
       "default": 3,
       "min": 1,
       "max": 30
@@ -105,68 +117,84 @@
     {
       "key": "duckThreshold",
       "type": "number",
-      "group": "Приглушение",
-      "title": "Чувствительность, % уровня сигнала",
-      "description": "Ниже этого приложение считается молчащим.",
+      "group": "Ducking",
+      "title": "Sensitivity, % of signal level",
+      "description": "Below this an app counts as silent.",
       "default": 1,
       "min": 1,
       "max": 30
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "player.current", "description": "What plays now in any player.",
+      "returns": "{ title, artist, album, app, state, positionSec, durationSec, hasThumbnail } or null" },
+    { "method": "player.control", "description": "Controls the player.",
+      "text": "toggle, next or previous" }
+  ],
+  "events": [
+    { "topic": "media.player.changed", "description": "Track, pause or player changed, same body as player.current." }
+  ],
   "locales": {
-    "en": {
-      "description": "Finds the music player, shows a track notification and lowers music when another app is talking.",
+    "ru": {
+      "folder": "Звук",
+      "description": "Находит музыкальный плеер, показывает уведомление о треке и приглушает музыку, когда говорит другое приложение.",
       "groups": {
-        "Плеер": "Player",
-        "Уведомления": "Notifications",
-        "Приглушение": "Ducking"
+        "Player": "Плеер",
+        "Notifications": "Уведомления",
+        "Ducking": "Приглушение"
       },
       "settings": {
         "musicApps": {
-          "title": "Music apps",
-          "description": "One per line, the first ones matter more. Everything else is ignored. Part of the name is enough."
+          "title": "Музыкальные приложения",
+          "description": "По одному на строку, важнее первые. Всё остальное игнорируется. Подходит часть имени."
         },
         "notifications": {
-          "title": "Show on track change"
+          "title": "Показывать при смене трека"
         },
         "notifyPause": {
-          "title": "Show on pause and resume"
+          "title": "Показывать при паузе и продолжении"
         },
         "showAlbum": {
-          "title": "Show the album"
+          "title": "Показывать альбом"
+        },
+        "noticeCapture": {
+          "title": "Прятать уведомления от записи",
+          "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках, в демонстрации экрана и в виджете уведомлений OBS их нет. Трек в кадре показывает виджет трека.",
+          "options": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
         },
         "ducking": {
-          "title": "Lower the music",
-          "description": "When another app is playing."
+          "title": "Приглушать музыку",
+          "description": "Когда звучит другое приложение."
         },
         "duckMode": {
-          "title": "Who lowers it",
-          "description": "Whitelist: only apps from the whitelist. Blacklist: everyone except the blacklist.",
+          "title": "Кто приглушает",
+          "description": "whitelist: только приложения из белого списка. blacklist: все, кроме чёрного.",
           "options": {
-            "whitelist": "Whitelist",
-            "blacklist": "Blacklist"
+            "whitelist": "Белый список",
+            "blacklist": "Чёрный список"
           }
         },
         "duckApps": {
-          "title": "Whitelist",
-          "description": "One per line. Part of the process name is enough."
+          "title": "Белый список",
+          "description": "По одному на строку. Подходит часть имени процесса."
         },
         "duckIgnore": {
-          "title": "Blacklist",
-          "description": "These apps never lower the music."
+          "title": "Чёрный список",
+          "description": "Эти приложения музыку не приглушают."
         },
         "duckVolume": {
-          "title": "Volume while lowered, %"
+          "title": "Громкость при приглушении, %"
         },
         "duckFadeMs": {
-          "title": "Fade, ms"
+          "title": "Плавность, мс"
         },
         "duckReleaseSeconds": {
-          "title": "Restore after, seconds of silence"
+          "title": "Возвращать громкость через, секунд тишины"
         },
         "duckThreshold": {
-          "title": "Sensitivity, % of signal level",
-          "description": "Below this an app counts as silent."
+          "title": "Чувствительность, % уровня сигнала",
+          "description": "Ниже этого приложение считается молчащим."
         }
       }
     }

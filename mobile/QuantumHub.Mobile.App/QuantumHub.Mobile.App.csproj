@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Приложение для телефона. Собирается своим .NET с workload android: scripts\android-build.ps1. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>QuantumHub.Mobile.App</RootNamespace>
+    <ApplicationId>com.quantumdevteam.quantumhub</ApplicationId>
+    <ApplicationTitle>QuantumHub</ApplicationTitle>
+    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
+    <!-- JSON идёт через рефлексию, а полный тримминг выкинул бы свойства записей. -->
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- APK ставится сам по себе (adb install, файлом), а не через Fast Deployment из IDE: сборки должны быть внутри. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../QuantumHub.Mobile.Protocol/QuantumHub.Mobile.Protocol.csproj" />
+  </ItemGroup>
+</Project>

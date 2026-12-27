@@ -1,3 +1,4 @@
+using QuantumHub.Contracts.Proto;
 using QuantumHub.Contracts.Ui;
 using System.Runtime.InteropServices;
 
@@ -30,6 +31,14 @@ public sealed class TrayIcon : IDisposable
     private const uint TpmRightButton = 2;
     private const uint MfString = 0;
     private const uint MfSeparator = 0x800;
+    private const uint MfPopup = 0x10;
+    private const uint MfChecked = 8;
+
+    /// <summary>Сколько ждать пункты плагинов. Дольше меню открывалось бы с заметной задержкой.</summary>
+    private static readonly TimeSpan PluginsTimeout = TimeSpan.FromMilliseconds(600);
+
+    /// <summary>Сколько ждать иконки плагинов. После первого раза они уже есть, и ждать нечего.</summary>
+    private static readonly TimeSpan IconsTimeout = TimeSpan.FromMilliseconds(300);
 
     /// <summary>Команда меню «Открыть».</summary>
     private const int CommandOpen = 1;
@@ -37,17 +46,27 @@ public sealed class TrayIcon : IDisposable
     private const int CommandQuit = 2;
     /// <summary>Команда меню «Завершить хаб и выйти».</summary>
     private const int CommandQuitAll = 3;
+    /// <summary>Команда меню «Настроить меню».</summary>
+    private const int CommandCustomize = 4;
+    /// <summary>Первая команда пунктов плагинов.</summary>
+    private const int CommandPlugins = 100;
 
     private readonly WndProc _wndProc;
     private readonly Action _open;
     private readonly Action _quit;
     private readonly Action _quitAll;
+    private readonly Action _customize;
+    private readonly Func<Task<TrayMenu?>> _load;
+    private readonly Action<TrayRunRequest> _run;
+    private readonly Func<string, Task<byte[]?>> _pluginIcon;
     private readonly string _tip;
     private readonly nint _window;
     private readonly nint _icon;
     /// <summary>Сообщение, которое приходит после перезапуска проводника.</summary>
     private readonly uint _taskbarCreated;
     private bool _disposed;
+    /// <summary>Меню открыто или ждёт пункты: второе поверх него не нужно.</summary>
+    private bool _menuOpen;
 
     /// <summary>Создаёт значок.</summary>
     /// <param name="iconPath">Путь к .ico.</param>
@@ -55,11 +74,20 @@ public sealed class TrayIcon : IDisposable
     /// <param name="open">Действие «открыть».</param>
     /// <param name="quit">Действие «закрыть интерфейс».</param>
     /// <param name="quitAll">Действие «завершить хаб и выйти».</param>
-    public TrayIcon(string iconPath, string tip, Action open, Action quit, Action quitAll)
+    /// <param name="customize">Действие «настроить меню».</param>
+    /// <param name="load">Спрашивает у хаба пункты плагинов.</param>
+    /// <param name="run">Выполняет пункт плагина.</param>
+    /// <param name="pluginIcon">Отдаёт PNG для подменю плагина по его id.</param>
+    public TrayIcon(string iconPath, string tip, Action open, Action quit, Action quitAll, Action customize,
+        Func<Task<TrayMenu?>> load, Action<TrayRunRequest> run, Func<string, Task<byte[]?>> pluginIcon)
     {
         _open = open;
         _quit = quit;
         _quitAll = quitAll;
+        _customize = customize;
+        _load = load;
+        _run = run;
+        _pluginIcon = pluginIcon;
         _tip = tip;
         _wndProc = Process; // Хранится в поле: сборщик мусора не должен собрать то, что вызывает нативный код.
         _icon = LoadImage(0, iconPath, ImageIcon, 32, 32, LrLoadFromFile);
@@ -113,7 +141,7 @@ public sealed class TrayIcon : IDisposable
                     _open();
                     break;
                 case WmRButtonUp:
-                    ShowMenu();
+                    _ = ShowMenuAsync();
                     break;
             }
 
@@ -123,21 +151,93 @@ public sealed class TrayIcon : IDisposable
         return DefWindowProc(window, message, wParam, lParam);
     }
 
-    /// <summary>Показывает меню по правому щелчку.</summary>
-    private void ShowMenu()
+    // #<UNRV>
+    /// <summary>Спрашивает у хаба пункты плагинов и показывает меню. Без хаба остаются пункты самой программы.</summary>
+    private async Task ShowMenuAsync()
+    {
+        if (_menuOpen) return;
+        _menuOpen = true;
+        try
+        {
+            // Запоминаем место щелчка: пока хаб отвечает, мышь может уйти.
+            GetCursorPos(out var point);
+            var load = _load();
+            await Task.WhenAny(load, Task.Delay(PluginsTimeout));
+            var menu = load.IsCompletedSuccessfully ? load.Result : null;
+            var sections = menu is null ? [] : TrayLayout.Sections(menu.Items, GuiSettings.Current);
+            var icons = await LoadIconsAsync(sections);
+            if (!_disposed) ShowMenu(point, sections, icons);
+        }
+        finally
+        {
+            _menuOpen = false;
+        }
+    }
+
+    // #<UNRV>
+    /// <summary>Иконки подменю по порядку. Опоздавшие пропускаются: меню важнее картинок.</summary>
+    private async Task<byte[]?[]> LoadIconsAsync(IReadOnlyList<TraySection> sections)
+    {
+        var loads = sections.Select(section => _pluginIcon(section.Items[0].PluginId)).ToList();
+        await Task.WhenAny(Task.WhenAll(loads), Task.Delay(IconsTimeout));
+        return [.. loads.Select(load => load.IsCompletedSuccessfully ? load.Result : null)];
+    }
+
+    // #<UNRV>
+    /// <summary>Добавляет подменю плагинов.</summary>
+    /// <param name="menu">Меню.</param>
+    /// <param name="sections">Подменю.</param>
+    /// <param name="icons">Их иконки.</param>
+    /// <param name="bitmaps">Сюда складываются картинки, которые надо удалить после меню.</param>
+    /// <returns>Что выполнить для каждой команды, начиная с <see cref="CommandPlugins"/>.</returns>
+    private static List<TrayRunRequest> AppendPlugins(nint menu, IReadOnlyList<TraySection> sections, byte[]?[] icons, List<nint> bitmaps)
+    {
+        var commands = new List<TrayRunRequest>();
+        foreach (var (section, icon) in sections.Zip(icons))
+        {
+            var submenu = CreatePopupMenu();
+            foreach (var item in section.Items)
+            {
+                foreach (var entry in item.Entries)
+                {
+                    AppendMenu(submenu, MfString | (entry.Checked ? MfChecked : 0), (nuint)(CommandPlugins + commands.Count), Escape(entry.Title));
+                    commands.Add(new TrayRunRequest { PluginId = item.PluginId, ItemId = item.ItemId, EntryId = entry.Id, Checked = !entry.Checked });
+                }
+            }
+
+            // Вложенное меню удаляется вместе с основным.
+            AppendMenu(menu, MfPopup, (nuint)submenu, Escape(section.Title));
+            if (icon is null || MenuBitmap.Create(icon) is not (not 0 and var bitmap)) continue;
+            bitmaps.Add(bitmap);
+            MenuBitmap.Set(menu, GetMenuItemCount(menu) - 1, bitmap);
+        }
+
+        if (sections.Count > 0) AppendMenu(menu, MfSeparator, 0, null);
+        return commands;
+    }
+
+    /// <summary>В меню Windows один амперсанд подчёркивает следующую букву.</summary>
+    private static string Escape(string text) => text.Replace("&", "&&");
+
+    // #<UNRV>
+    /// <summary>Показывает меню и выполняет выбранное.</summary>
+    private void ShowMenu(Point point, IReadOnlyList<TraySection> sections, byte[]?[] icons)
     {
         var menu = CreatePopupMenu();
         AppendMenu(menu, MfString, CommandOpen, Loc.T("Открыть QuantumHub", "Open QuantumHub"));
         AppendMenu(menu, MfSeparator, 0, null);
+        var bitmaps = new List<nint>();
+        var commands = AppendPlugins(menu, sections, icons, bitmaps);
+        AppendMenu(menu, MfString, CommandCustomize, Loc.T("Настроить меню…", "Customize the menu…"));
         AppendMenu(menu, MfString, CommandQuit, Loc.T("Закрыть интерфейс (хаб продолжит работать)", "Close the interface (the hub keeps running)"));
         AppendMenu(menu, MfString, CommandQuitAll, Loc.T("Завершить хаб и выйти", "Stop the hub and exit"));
 
-        GetCursorPos(out var point);
         // Без этого меню не закрылось бы по щелчку в стороне.
         SetForegroundWindow(_window);
         var command = TrackPopupMenu(menu, TpmReturnCmd | TpmRightButton, point.X, point.Y, 0, _window, 0);
         PostMessage(_window, WmNull, 0, 0);
         DestroyMenu(menu);
+        foreach (var bitmap in bitmaps) MenuBitmap.Delete(bitmap);
 
         switch (command)
         {
@@ -149,6 +249,12 @@ public sealed class TrayIcon : IDisposable
                 break;
             case CommandQuitAll:
                 _quitAll();
+                break;
+            case CommandCustomize:
+                _customize();
+                break;
+            case >= CommandPlugins when command - CommandPlugins < commands.Count:
+                _run(commands[command - CommandPlugins]);
                 break;
         }
     }
@@ -218,6 +324,7 @@ public sealed class TrayIcon : IDisposable
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "LoadImageW")] private static extern nint LoadImage(nint instance, string name, uint type, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern nint CreatePopupMenu();
     [DllImport("user32.dll")] private static extern bool DestroyMenu(nint menu);
+    [DllImport("user32.dll")] private static extern int GetMenuItemCount(nint menu);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "AppendMenuW")] private static extern bool AppendMenu(nint menu, uint flags, nuint id, string? text);
     [DllImport("user32.dll")] private static extern int TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint window, nint rect);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);

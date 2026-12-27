@@ -1,6 +1,6 @@
 # Что за проекты
 
-В решении 27 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
+В решении 49 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
 ему нужно**. Хабу незачем знать про WinUI, GUI незачем уметь загружать плагины, а внешнему плагину
 незачем тянуть всё ядро.
 
@@ -104,17 +104,34 @@ flowchart TD
 | Плагин | Что делает | Предоставляет | Нужно ему |
 |---|---|---|---|
 | [User Activity](../plugins/QuantumHub.Plugin.Activity/README.md) | Окно в фокусе, процессы, простой, запущен ли VR | `user.activity` | |
+| [Presence](../plugins/QuantumHub.Plugin.Presence/README.md) | DND, Deep Flow и свои статусы, строка над панелью задач | `user.presence` | `user.activity`, `audio.devices`*, `obs.studio`* |
 | [System Specs](../plugins/QuantumHub.Plugin.SystemSpecs/README.md) | Характеристики и загрузка компьютера | `system.specs`, `system.stats` | |
-| [Audio Devices](../plugins/QuantumHub.Plugin.AudioDevices/README.md) | Устройства, приложения со звуком, громкость, уровни микрофонов | `audio.devices` | |
+| [Audio Devices](../plugins/QuantumHub.Plugin.AudioDevices/README.md) | Устройства, приложения со звуком, громкость, уровни микрофонов, воспроизведение | `audio.devices` | |
+| [Sound](../plugins/QuantumHub.Plugin.Sound/README.md) | Проигрывает звуки по просьбе других плагинов: несколько сразу, из файла или памяти | `audio.sound` | `audio.devices` |
+| [Icons](../plugins/QuantumHub.Plugin.Icons/README.md) | Хранилище иконок: общий набор, иконки плагинов и картинки пользователя | `ui.icons` | |
+| [File Types](../plugins/QuantumHub.Plugin.FileTypes/README.md) | Файлы и ссылки плагинов в Windows | | `ui.icons`* |
 | [Mic Switcher](../plugins/QuantumHub.Plugin.MicSwitcher/README.md) | Переключает на микрофон, где появился голос | `audio.micswitch` | `audio.devices`, `ui.notifications`*, `vr.session`* |
-| [Notifications](../plugins/QuantumHub.Plugin.Notifications/README.md) | Всплывающие окошки с кнопками для всех | `ui.notifications` | |
+| [Notifications](../plugins/QuantumHub.Plugin.Notifications/README.md) | Всплывающие окошки с кнопками для всех | `ui.notifications` | `obs.studio`* |
+| [OBS](../plugins/QuantumHub.Plugin.Obs/README.md) | Виджеты для OBS и сигнал, что он запущен | `obs.studio` | `user.activity`, `media.player`*, `ui.notifications`* |
 | [Music](../plugins/QuantumHub.Plugin.Music/README.md) | Трек, уведомления, приглушение | `media.player` | `audio.devices`*, `ui.notifications`* |
 | [VR Switcher](../plugins/QuantumHub.Plugin.VrSwitcher/README.md) | Переводит звук на гарнитуру, пресеты | `vr.session` | `audio.devices`, `user.activity` |
 | [Pico Sleep Mode](../plugins/QuantumHub.Plugin.PicoAntiSleep/README.md) | Не даёт шлему заснуть | `vr.pico.sleep` | `vr.session` |
-| [Discord](../plugins/QuantumHub.Plugin.Discord/README.md) | Клиент Discord без окон: мьют, канал, участники, пинг, Rich Presence | `discord.client` | |
-| [SteamVR Dashboard](../plugins/QuantumHub.Plugin.VrDashboard/README.md) | Вкладка в меню SteamVR: звук, Discord, режим сна, чатбокс | | `user.activity`, `vr.session`*, `discord.client`*, `vr.pico.sleep`*, `vrchat.chatbox`* |
+| [Discord](../plugins/QuantumHub.Plugin.Discord/README.md) | Ядро Discord: сессии IPC и конвейер Rich Presence для аппов, своих функций нет | `discord.ipc`, `discord.presence` | |
+| [Discord Remote](../plugins/QuantumHub.Plugin.DiscordRemote/README.md) | Пульт: пользователь, мьют, звук, канал с участниками, пинг, демка | `discord.remote` | `discord.ipc` |
+| [Discord Status](../plugins/QuantumHub.Plugin.DiscordStatus/README.md) | Свой Rich Presence из настроек, апп для конвейера | | `discord.presence` |
+| [SteamVR Dashboard](../plugins/QuantumHub.Plugin.VrDashboard/README.md) | Вкладка в меню SteamVR: звук, Discord, режим сна, чатбокс | | `user.activity`, `vr.session`*, `discord.remote`*, `vr.pico.sleep`*, `vrchat.chatbox`* |
 | [VRChat OSC](../plugins/QuantumHub.Plugin.VrChatOsc/README.md) | Связь с игрой: чат, аватар, трекеры, приём | `vrchat.osc` | |
-| [VRChat Chatbox](../plugins/QuantumHub.Plugin.Chatbox/README.md) | Строки в чатбоксе, статус, мини-окно | `vrchat.chatbox` | `vrchat.osc`, `user.activity`, `media.player`*, `system.stats`* |
+| [VRChat Chatbox](../plugins/QuantumHub.Plugin.Chatbox/README.md) | Строки в чатбоксе, статус, мини-окно | `vrchat.chatbox` | `vrchat.osc`, `user.activity`, `media.player`*, `system.stats`*, `obs.studio`* |
+| [Mobile](../plugins/QuantumHub.Plugin.Mobile/README.md) | Связь с телефоном на Android: сопряжение, вызовы, события, потоки | `mobile.link` | `ui.notifications`* |
+| [Mobile Screen](../plugins/QuantumHub.Plugin.MobileScreen/README.md) | Экран телефона в окне | `mobile.screen` | `mobile.link` |
+| [Mobile Camera](../plugins/QuantumHub.Plugin.MobileCamera/README.md) | Камера телефона в окне и для других плагинов | `mobile.camera` | `mobile.link` |
+| [Mobile Discord](../plugins/QuantumHub.Plugin.MobileDiscord/README.md) | Пульт Discord в приложении на телефоне | | `mobile.link`, `discord.remote` |
+| [Mobile Music](../plugins/QuantumHub.Plugin.MobileMusic/README.md) | Музыка с ПК: плеер в шторке и пульт | | `mobile.link`, `media.player` |
+| [Mobile Audio](../plugins/QuantumHub.Plugin.MobileAudio/README.md) | Пульт громкости и устройств звука | | `mobile.link`, `audio.devices` |
+| [Mobile Chatbox](../plugins/QuantumHub.Plugin.MobileChatbox/README.md) | Пульт чатбокса VRChat | | `mobile.link`, `vrchat.chatbox` |
+| [Mobile Presence](../plugins/QuantumHub.Plugin.MobilePresence/README.md) | Пульт статусов | | `mobile.link`, `user.presence` |
+| [Mobile VR](../plugins/QuantumHub.Plugin.MobileVr/README.md) | Пульт VR: звук и сон Pico | | `mobile.link`, `vr.session` |
+| [Mobile Notifications](../plugins/QuantumHub.Plugin.MobileNotify/README.md) | Повторяет уведомления ПК на телефоне | | `mobile.link`, `ui.notifications` |
 | [UUID Backend](../plugins/QuantumHub.Plugin.UuidBackend/README.md) | Пример: хабовая половина разделённого плагина | | |
 
 Звёздочкой отмечены необязательные зависимости: без них плагин работает, просто умеет меньше.
@@ -128,16 +145,24 @@ flowchart BT
     Switcher["VR Switcher"] --> Audio["Audio Devices"]
     Switcher --> Activity
     Pico["Pico Sleep Mode"] --> Switcher
+    Presence --> Activity
+    Presence -.-> Audio
     Music -.-> Audio
     Music -.-> Notify["Notifications"]
     Mic["Mic Switcher"] --> Audio
     Mic -.-> Notify
     Mic -.-> Switcher
+    Obs["OBS"] --> Activity
+    Obs -.-> Music
+    Notify -.-> Obs
+    Presence -.-> Obs
+    Chatbox -.-> Obs
 ```
 
 Сплошная стрелка — обязательная зависимость, пунктирная — необязательная.
 
 Нативная страница [User Activity UI](../plugins/QuantumHub.Plugin.Activity.Ui/README.md) показывает, как плагин рисует свой интерфейс на WinUI.
+Так же сделан редактор статусов [Presence UI](../plugins/QuantumHub.Plugin.Presence.Ui/README.md).
 
 ### Внешние части плагинов
 
@@ -147,14 +172,18 @@ flowchart BT
 | Проект | Чья часть | Что это |
 |---|---|---|
 | [QuantumHub.Notifier](../companions/QuantumHub.Notifier/README.md) | Notifications | Всплывающие окошки |
+| [QuantumHub.Opener](../companions/QuantumHub.Opener/README.md) | File Types | Отдаёт плагину файл или ссылку, открытые в Windows |
+| [QuantumHub.PresenceHud](../companions/QuantumHub.PresenceHud/README.md) | Presence | Строка статусов над панелью задач |
 | [QuantumHub.VrChatPanel](../companions/QuantumHub.VrChatPanel/README.md) | VRChat Chatbox | Мини-окно для статуса и сообщений |
 | [QuantumHub.VrDashboard](../companions/QuantumHub.VrDashboard/README.md) | SteamVR Dashboard | Панель в меню SteamVR |
+| [QuantumHub.MobileMirror](../mobile/README.md#общее-окно) | Mobile Screen, Mobile Camera | Окна с экраном и камерой телефона |
 
 ### Внешние плагины и проверка
 
 | Проект | Что это | Подробнее |
 |---|---|---|
 | `QuantumHub.Sample.ExternalConsole` | Консольный внешний плагин на C#, он же замер скорости | [README](../samples/QuantumHub.Sample.ExternalConsole/README.md) |
+| [`mobile`](../mobile/README.md) | Приложение для Android и общий с плагином Mobile протокол | [README](../mobile/README.md) |
 | `samples/python` | Клиент на Python без зависимостей. Доказывает, что протокол не привязан к .NET | [README](../samples/python/README.md) |
 | `QuantumHub.Tests` | Тесты, в том числе с настоящим хабом и настоящим IPC | [README](../tests/QuantumHub.Tests/README.md) |
 | `scripts` | Сборка установки и генерация этого сайта | [README](../scripts/README.md) |

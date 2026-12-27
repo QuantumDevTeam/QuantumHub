@@ -2,6 +2,7 @@ using QuantumHub.Contracts.Ui;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using Microsoft.Win32;
+using QuantumHub.Plugin.FileTypes;
 
 namespace QuantumHub.Setup;
 
@@ -139,6 +140,7 @@ internal static class ShellIntegration
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
         Registry.CurrentUser.DeleteSubKeyTree(FileClass, false);
         Registry.CurrentUser.DeleteSubKeyTree(FileExtension, false);
+        foreach (var instance in WindowsTypes.Instances()) new WindowsTypes(instance).RemoveExcept(new HashSet<string>());
         using (var key = Registry.CurrentUser.OpenSubKey(RunKey, true))
         {
             key?.DeleteValue(RunHubValue, false);

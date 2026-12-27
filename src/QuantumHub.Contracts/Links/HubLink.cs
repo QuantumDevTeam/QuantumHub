@@ -12,7 +12,7 @@ public enum HubLinkKind
     Page,
     /// <summary>Открыть страницу плагина: <c>quantumhub://plugin/qh.discord</c>.</summary>
     Plugin,
-    /// <summary>Запустить действие плагина: <c>quantumhub://run/qh.discord/mute?state=on</c>.</summary>
+    /// <summary>Запустить действие плагина: <c>quantumhub://run/qh.discord.remote/mute?state=on</c>.</summary>
     Run,
 }
 
@@ -97,6 +97,19 @@ public sealed partial record HubLink(HubLinkKind Kind, string? Page, string? Plu
 
         return false;
     }
+
+    // #<UNRV>
+    /// <summary>
+    /// Ссылка, собранная заново из разобранного. В ней нет ничего лишнего из исходного текста, поэтому её можно передать программе в
+    /// командной строке.
+    /// </summary>
+    public string ToLink() => Kind switch
+    {
+        HubLinkKind.Page => $"{Scheme}://{Page}",
+        HubLinkKind.Plugin => $"{Scheme}://plugin/{PluginId}",
+        HubLinkKind.Run => Run(PluginId!, Action!, Params),
+        _ => $"{Scheme}://open",
+    };
 
     /// <summary>Собирает ссылку на действие плагина.</summary>
     /// <param name="pluginId">Плагин.</param>

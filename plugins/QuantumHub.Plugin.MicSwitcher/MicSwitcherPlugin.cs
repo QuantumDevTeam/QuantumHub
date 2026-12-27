@@ -30,9 +30,7 @@ public sealed record SwitchRequest(string Id);
 [HubPlugin]
 public sealed class MicSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvider
 {
-    private const int PageRefreshMs = 500;
-    private const string SwitchPrefix = "switch:";
-    private const string ModePrefix = "mode:";
+    private const int PageRefreshMs = 250;
 
     private static readonly TimeSpan PageReadTimeout = TimeSpan.FromSeconds(2);
 
@@ -50,7 +48,7 @@ public sealed class MicSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvide
     public async Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
-        _engine = new MicSwitchEngine(new BusMicAudio(context.Bus), new BusMicPrompt(context.Bus), _vr, ReadOptions, TimeProvider.System, context.Logger.Info);
+        _engine = new MicSwitchEngine(new BusMicAudio(context.Bus), new BusMicPrompt(context.Bus, context.Config), _vr, ReadOptions, TimeProvider.System, context.Logger.Info);
         _engine.StatusChanged += PushState;
 
         context.Bus.Handle("mic.current", async (_, _) =>
@@ -167,21 +165,13 @@ public sealed class MicSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvide
 
     private void PushState()
     {
-        _context.Ui.Set("mode", ParseMode(_context.Config.Get("mode", "off")) switch
-        {
-            MicMode.Hint => Loc.T("только подсказка", "hint only"),
-            MicMode.Auto => Loc.T("автоматически", "automatic"),
-            _ => Loc.T("выключен", "off"),
-        });
-        _context.Ui.Set("status", _engine.Status);
-        _context.Ui.Set("lastAction", _engine.LastAction);
+        var off = ParseMode(_context.Config.Get("mode", "off")) == MicMode.Off;
+        _context.Ui.SetStatus("status", off ? UiLevel.Off : UiLevel.Ok, _engine.Status, _engine.LastAction);
     }
 
     private void PushLevels()
     {
-        var mics = _engine.Mics;
-        _context.Ui.Set("current", mics.FirstOrDefault(mic => mic.IsDefault)?.Name ?? Loc.T("нет", "none"));
-        _context.Ui.Set("levels", MicLevelsText.Format(mics, _context.Config.Get("thresholdPercent", 10d) / 100));
+        _context.Ui.SetItems("mics", MicRows.From(_engine.Mics, _context.Config.Get("thresholdPercent", 10d) / 100));
     }
 
     /// <inheritdoc/>
@@ -190,7 +180,7 @@ public sealed class MicSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvide
     /// <inheritdoc/>
     public IEnumerable<UiPage> GetPages()
     {
-        // Кнопки нужны сразу, а пока режим выключен, проверки стоят и список пуст.
+        // Список нужен сразу, а пока режим выключен, проверки стоят и список пуст.
         try
         {
             Task.Run(_engine.RefreshAsync).Wait(PageReadTimeout);
@@ -203,24 +193,19 @@ public sealed class MicSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvide
         PushState();
         PushLevels();
 
-        var switches = _engine.Mics.Select(mic => Ui.Button(SwitchPrefix + mic.Id, mic.Name, accent: mic.IsDefault)).ToArray();
         yield return Ui.Page("main", Loc.T("Микрофоны", "Microphones"), "E720",
-            Ui.KeyValue(Loc.T("Режим", "Mode"), "mode"),
-            Ui.KeyValue(Loc.T("Микрофон сейчас", "Current microphone"), "current"),
-            Ui.KeyValue(Loc.T("Состояние", "Status"), "status"),
-            Ui.KeyValue(Loc.T("Последнее действие", "Last action"), "lastAction"),
-            Ui.Row(
-                Ui.Button(ModePrefix + "off", Loc.T("Выключить", "Turn off")),
-                Ui.Button(ModePrefix + "hint", Loc.T("Только подсказка", "Hint only")),
-                Ui.Button(ModePrefix + "auto", Loc.T("Автоматически", "Automatic"))),
+            Ui.Status("status"),
+            Ui.Card(Loc.T("Режим", "Mode"), Loc.T("Что делать, когда заговорили в другой микрофон.", "What to do when you speak into another microphone."),
+                Ui.Segments("mode",
+                    ("off", Loc.T("Выключен", "Off")),
+                    ("hint", Loc.T("Подсказка", "Hint")),
+                    ("auto", Loc.T("Автоматически", "Automatic"))).Bind("value", "config:mode")),
+            Ui.Text(Loc.T("Микрофоны", "Microphones"), "subtitle"),
+            Ui.Items("mics", "mics", Loc.T("Микрофонов нет", "No microphones")),
+            Ui.Text(Loc.T("Щелчок переключает на микрофон. Черта на шкале — порог.", "Click to switch to a microphone. The mark on the scale is the threshold."), "caption"),
             Ui.Info(Loc.T("Микрофоны заняты, пока плагин их слушает", "Microphones stay in use while the plugin listens"),
                 Loc.T("Уровень виден только при открытом потоке записи. Пока режим включён или открыта эта страница, Windows показывает значок микрофона. Звук никуда не идёт.",
                     "The level is only visible while a recording stream is open. While a mode is on or this page is open, Windows shows the microphone icon. The sound goes nowhere.")),
-            Ui.Text(Loc.T("Уровни", "Levels"), "subtitle"),
-            Ui.Text(Loc.T("Черта в шкале показывает порог.", "The mark on the scale shows the threshold."), "caption"),
-            Ui.BoundText("levels", "mono"),
-            Ui.Text(Loc.T("Переключить сейчас", "Switch now"), "subtitle"),
-            Ui.Stack(switches),
             Ui.Live("live", PageRefreshMs));
     }
 
@@ -237,16 +222,12 @@ public sealed class MicSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvide
             }
 
             _engine.KeepListening();
+            PushState();
             PushLevels();
         }
-        else if (node.StartsWith(ModePrefix, StringComparison.Ordinal))
+        else if (node == "mics")
         {
-            _context.Config.Set("mode", node[ModePrefix.Length..]);
-            PushState();
-        }
-        else if (node.StartsWith(SwitchPrefix, StringComparison.Ordinal))
-        {
-            _ = TryAsync(() => _engine.SwitchAsync(node[SwitchPrefix.Length..]));
+            _ = TryAsync(() => _engine.SwitchAsync(uiEvent.Value));
         }
     }
 }

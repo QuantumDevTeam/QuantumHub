@@ -10,5 +10,9 @@
   <ItemGroup>
     <ProjectReference Include="../QuantumHub.Client/QuantumHub.Client.csproj" />
     <InternalsVisibleTo Include="QuantumHub.Tests" />
+    <!-- Типы файлов вписывает плагин File Types, а при удалении программы за ним убирает установщик. -->
+    <Compile Include="../../plugins/QuantumHub.Plugin.FileTypes/WindowsTypes.cs" Link="Linked/WindowsTypes.cs" />
+    <Compile Include="../../plugins/QuantumHub.Plugin.FileTypes/TypeRegistration.cs" Link="Linked/TypeRegistration.cs" />
+    <Compile Include="../../plugins/QuantumHub.Plugin.FileTypes/TypeCommand.cs" Link="Linked/TypeCommand.cs" />
   </ItemGroup>
 </Project>

@@ -16,6 +16,7 @@ public static class ManifestLocalizer
         var result = manifest.Clone();
         if (locale.Name.Length > 0) result.Name = locale.Name;
         if (locale.Description.Length > 0) result.Description = locale.Description;
+        if (locale.Folder.Length > 0) result.Folder = locale.Folder;
 
         foreach (var setting in result.Settings)
         {
@@ -32,6 +33,21 @@ public static class ManifestLocalizer
             if (!locale.Links.TryGetValue(link.Action, out var text)) continue;
             if (text.Title.Length > 0) link.Title = text.Title;
             if (text.Description.Length > 0) link.Description = text.Description;
+        }
+
+        foreach (var item in result.Tray)
+        {
+            if (locale.Tray.TryGetValue(item.Id, out var title)) item.Title = title;
+        }
+
+        foreach (var type in result.Files)
+        {
+            if (locale.Files.TryGetValue(type.Extension, out var title)) type.Title = title;
+        }
+
+        foreach (var scheme in result.Schemes)
+        {
+            if (locale.Schemes.TryGetValue(scheme.Name, out var title)) scheme.Title = title;
         }
 
         return result;

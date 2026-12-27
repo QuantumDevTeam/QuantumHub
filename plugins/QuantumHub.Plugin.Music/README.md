@@ -33,8 +33,9 @@ Id: `qh.music`. Вид: папка с манифестом. Предоставл
 
 | Метод | Ответ |
 |---|---|
-| `player.current` | JSON `{ title, artist, album, app, state, positionSec, durationSec, hasThumbnail }` или `null` |
+| `player.current` | JSON `{ title, artist, album, app, state, positionSec, durationSec, hasThumbnail, cover }` или `null`. `cover` — имя обложки, у другой картинки оно другое. Обложка может прийти позже названия, тогда `media.player.changed` приходит ещё раз |
 | `player.thumbnail` | Файл обложки, байты |
+| `player.control` | Запрос: текст `toggle`, `next` или `previous`. Ошибка, если плеера нет или он не принял команду |
 
 `state` — это `playing`, `paused` или `stopped`. Позиция считается на момент запроса. Событие `media.player.changed` приходит
 при смене трека или состояния, с тем же телом.

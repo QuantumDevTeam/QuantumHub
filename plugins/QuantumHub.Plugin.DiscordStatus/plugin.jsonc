@@ -1,0 +1,96 @@
+// Свой статус в Discord из настроек. Апп для конвейера плагина Discord: сам с Discord не говорит.
+{
+  "id": "qh.discord.status",
+  "name": "Discord Status",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Your own Rich Presence in Discord: text, images and slot from the settings. Shown through the Discord plugin in turn with other apps.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:symbol/tag",
+  "folder": "Discord",
+  "service": { "assembly": "QuantumHub.Plugin.DiscordStatus.dll" },
+  "dependencies": [
+    { "capability": "discord.presence", "version": ">=1.0.0 <2.0.0" }
+  ],
+  "settings": [
+    {
+      "key": "clientId",
+      "type": "string",
+      "group": "Discord application",
+      "title": "Client ID",
+      "description": "From your application on discord.com/developers. Discord shows its name after \"Playing\", and the images come from its Rich Presence Assets.",
+      "default": ""
+    },
+    {
+      "key": "slot",
+      "type": "choice",
+      "group": "Discord application",
+      "title": "Slot",
+      "options": [ "playing", "listening", "watching", "competing" ],
+      "optionLabels": { "playing": "Playing", "listening": "Listening", "watching": "Watching", "competing": "Competing" },
+      "default": "playing"
+    },
+    {
+      "key": "durationSeconds",
+      "type": "number",
+      "group": "Discord application",
+      "title": "Seconds in the slot",
+      "description": "If other apps share this slot, they are shown in turn. 0 means as set in the Discord plugin.",
+      "default": 0,
+      "min": 0,
+      "max": 300
+    },
+    { "key": "details", "type": "string", "group": "Text", "title": "First line", "default": "" },
+    { "key": "state", "type": "string", "group": "Text", "title": "Second line", "default": "" },
+    {
+      "key": "showElapsed",
+      "type": "bool",
+      "group": "Text",
+      "title": "Show elapsed time",
+      "description": "Counted from the plugin start.",
+      "default": true
+    },
+    {
+      "key": "largeImage",
+      "type": "string",
+      "group": "Images",
+      "title": "Large image",
+      "description": "An asset name from the Discord application or an https link.",
+      "default": ""
+    },
+    { "key": "largeText", "type": "string", "group": "Images", "title": "Large image tooltip", "default": "" },
+    { "key": "smallImage", "type": "string", "group": "Images", "title": "Small image", "default": "" },
+    { "key": "smallText", "type": "string", "group": "Images", "title": "Small image tooltip", "default": "" }
+  ],
+  "locales": {
+    "ru": {
+      "description": "Свой Rich Presence в Discord: текст, картинки и позиция из настроек. Показывается через плагин Discord по очереди с другими аппами.",
+      "groups": {
+        "Discord application": "Приложение Discord",
+        "Text": "Текст",
+        "Images": "Картинки"
+      },
+      "settings": {
+        "clientId": {
+          "title": "Client ID",
+          "description": "Из своего приложения на discord.com/developers. Его название Discord покажет после «Играет в», а картинки берутся из его Rich Presence Assets."
+        },
+        "slot": {
+          "title": "Позиция",
+          "options": { "playing": "Играет", "listening": "Слушает", "watching": "Смотрит", "competing": "Соревнуется" }
+        },
+        "durationSeconds": {
+          "title": "Секунд на позиции",
+          "description": "Если на этой позиции есть другие аппы, они показываются по очереди. 0 — как задано в плагине Discord."
+        },
+        "details": { "title": "Первая строка" },
+        "state": { "title": "Вторая строка" },
+        "showElapsed": { "title": "Показывать прошедшее время", "description": "Отсчёт идёт с запуска плагина." },
+        "largeImage": { "title": "Большая картинка", "description": "Имя ассета из приложения Discord или ссылка https." },
+        "largeText": { "title": "Подсказка к большой картинке" },
+        "smallImage": { "title": "Маленькая картинка" },
+        "smallText": { "title": "Подсказка к маленькой картинке" }
+      }
+    }
+  }
+}

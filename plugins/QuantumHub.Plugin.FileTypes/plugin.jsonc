@@ -1,0 +1,18 @@
+// Типы файлов и схемы ссылок, которые плагины объявили в манифестах. Вписывает их в Windows, когда пользователь включит.
+{
+  "id": "qh.files",
+  "name": "File Types",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Files and links of plugins in Windows: what to open, with what and with which icon. Turns nothing on without you.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:files/file",
+  "service": { "assembly": "QuantumHub.Plugin.FileTypes.dll" },
+  "dependencies": [ { "capability": "ui.icons", "version": ">=1.0.0", "optional": true } ],
+  "companions": ["companion/QuantumHub.Opener.exe"],
+  "locales": {
+    "ru": {
+      "description": "Файлы и ссылки плагинов в Windows: что открывать, чем и с какой иконкой. Ничего не включает без тебя."
+    }
+  }
+}

@@ -1,0 +1,83 @@
+// Экран телефона в окне на ПК. Апп для qh.mobile, окно — companion/QuantumHub.MobileMirror.exe.
+{
+  "id": "qh.mobile.screen",
+  "name": "Mobile Screen",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Shows the phone screen in a window on the PC. The phone connects through the Mobile plugin.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:media/screen",
+  "folder": "Phone/Phone plugins",
+  "service": { "assembly": "QuantumHub.Plugin.MobileScreen.dll" },
+  "provides": [ { "name": "mobile.screen", "version": "1.0.0" } ],
+  "dependencies": [
+    { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" }
+  ],
+  "tray": [
+    { "type": "list", "id": "phones", "title": "Phone screens" }
+  ],
+  "settings": [
+    {
+      "key": "maxSize",
+      "group": "Picture",
+      "type": "number",
+      "title": "Long side, pixels",
+      "description": "Bigger is sharper but heavier for Wi-Fi and the phone.",
+      "default": 1280,
+      "min": 480,
+      "max": 2400
+    },
+    {
+      "key": "fps",
+      "group": "Picture",
+      "type": "number",
+      "title": "Frames per second, at most",
+      "default": 30,
+      "min": 5,
+      "max": 60
+    },
+    {
+      "key": "audio",
+      "group": "Sound",
+      "type": "bool",
+      "title": "Send the phone sound",
+      "description": "Android 10+. The sound plays in the window on the PC, with a mute button there. Banking apps and some games do not give their sound.",
+      "default": true
+    },
+    {
+      "key": "quality",
+      "group": "Picture",
+      "type": "number",
+      "title": "JPEG quality",
+      "default": 70,
+      "min": 20,
+      "max": 95
+    }
+  ],
+  "companions": ["companion/QuantumHub.MobileMirror.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "screen.open", "description": "Shows the screen of a phone on this computer. The phone asks its owner first.",
+      "parameters": [
+        { "name": "device", "type": "string", "description": "id from mobile.devices of qh.mobile", "required": true } ],
+      "ask": true },
+    { "method": "screen.close", "description": "Stops showing the screen.",
+      "parameters": [
+        { "name": "device", "type": "string", "required": true } ] },
+    { "method": "screen.sessions", "description": "Screens shown now." }
+  ],
+  "locales": {
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Показывает экран телефона в окне на компьютере. Телефон подключается через плагин Mobile.",
+      "groups": { "Picture": "Картинка", "Sound": "Звук" },
+      "tray": { "phones": "Экраны телефонов" },
+      "settings": {
+        "maxSize": { "title": "Длинная сторона, пикселей", "description": "Больше — чётче, но тяжелее для Wi-Fi и телефона." },
+        "fps": { "title": "Кадров в секунду, не больше" },
+        "quality": { "title": "Качество JPEG" },
+        "audio": { "title": "Передавать звук телефона", "description": "Android 10+. Звук играет в окне на ПК, кнопка мьюта там же. Банки и часть игр звук не отдают." }
+      }
+    }
+  }
+}

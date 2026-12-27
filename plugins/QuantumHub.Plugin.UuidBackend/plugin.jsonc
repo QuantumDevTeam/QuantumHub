@@ -3,19 +3,20 @@
   "id": "qh.sample.uuid",
   "name": "UUID Backend",
   "version": "1.1.0",
-  "hub": ">=1.0.0 <2.0.0",
-  "description": "Серверная часть теста IPC: принимает UUID и текст от внешней программы, хранит их и показывает здесь.",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Server half of the IPC test: takes a UUID and text from an external program, stores them and shows them here.",
   "author": "QuantumDevTeam",
+  "icon": "icons:code/brackets",
   "service": { "assembly": "QuantumHub.Plugin.UuidBackend.dll" },
   "links": [
-    { "action": "submit", "title": "Сохранить значение", "description": "Значение берётся из параметра value." }
+    { "action": "submit", "title": "Store a value", "description": "The value comes from the value parameter." }
   ],
   "settings": [
     {
       "key": "historySize",
       "type": "number",
-      "title": "Размер истории",
-      "description": "Сколько последних значений хранить.",
+      "title": "History size",
+      "description": "How many latest values to keep.",
       "default": 5,
       "min": 1,
       "max": 20
@@ -23,25 +24,25 @@
     {
       "key": "uppercase",
       "type": "bool",
-      "title": "Верхний регистр",
-      "description": "Показывать значения заглавными буквами.",
+      "title": "Uppercase",
+      "description": "Show values in capital letters.",
       "default": false
     }
   ],
   "locales": {
-    "en": {
-      "description": "Server half of the IPC test: takes a UUID and text from an external program, stores them and shows them here.",
+    "ru": {
+      "description": "Серверная часть теста IPC: принимает UUID и текст от внешней программы, хранит их и показывает здесь.",
       "links": {
-        "submit": { "title": "Store a value", "description": "The value comes from the value parameter." }
+        "submit": { "title": "Сохранить значение", "description": "Значение берётся из параметра value." }
       },
       "settings": {
         "historySize": {
-          "title": "History size",
-          "description": "How many latest values to keep."
+          "title": "Размер истории",
+          "description": "Сколько последних значений хранить."
         },
         "uppercase": {
-          "title": "Uppercase",
-          "description": "Show values in capital letters."
+          "title": "Верхний регистр",
+          "description": "Показывать значения заглавными буквами."
         }
       }
     }

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <None Update="plugin.jsonc" CopyToOutputDirectory="PreserveNewest" />
+    <!-- QR-код ссылки MobilePlugin.AppUrl. Поменяется ссылка — нужна новая картинка. -->
+    <None Update="install-qr.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Своя копия: у телефона та же сборка, а Google.Protobuf даёт хаб. -->
+    <ProjectReference Include="../../mobile/QuantumHub.Mobile.Protocol/QuantumHub.Mobile.Protocol.csproj" />
+  </ItemGroup>
+</Project>

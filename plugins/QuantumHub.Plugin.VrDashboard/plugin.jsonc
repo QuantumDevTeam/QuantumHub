@@ -2,35 +2,38 @@
 {
   "id": "qh.vr.dashboard",
   "name": "SteamVR Dashboard",
-  "version": "1.1.1",
-  "hub": ">=1.0.0 <2.0.0",
-  "description": "Вкладка в меню SteamVR: звук, мьют в Discord, режим сна и чатбокс прямо в шлеме.",
+  "version": "1.2.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "A tab in the SteamVR menu: sound, Discord mute, sleep mode and the chatbox right in the headset.",
   "author": "QuantumDevTeam",
+  "icon": "icons:system/apps",
+  "folder": "VR",
   "service": { "assembly": "QuantumHub.Plugin.VrDashboard.dll" },
   "dependencies": [
     { "capability": "user.activity", "version": ">=1.0.0" },
     { "capability": "vr.session", "version": ">=1.1.0", "optional": true, "when": "lazy" },
-    { "capability": "discord.client", "version": ">=1.0.0", "optional": true, "when": "lazy" },
+    { "capability": "discord.remote", "version": ">=1.0.0 <2.0.0", "optional": true, "when": "lazy" },
     { "capability": "vr.pico.sleep", "version": ">=1.0.0", "optional": true, "when": "lazy" },
     { "capability": "vrchat.chatbox", "version": ">=1.0.0", "optional": true, "when": "lazy" }
   ],
   "settings": [
-    { "key": "showAudio", "type": "bool", "group": "Что показывать", "title": "Звук", "description": "Переключение между гарнитурой и компьютером.", "default": true },
-    { "key": "showDiscord", "type": "bool", "group": "Что показывать", "title": "Discord", "description": "Нужна авторизация на странице плагина Discord.", "default": true },
-    { "key": "showSleep", "type": "bool", "group": "Что показывать", "title": "Режим сна Pico", "default": true },
-    { "key": "showChatbox", "type": "bool", "group": "Что показывать", "title": "Чатбокс VRChat", "default": true },
-    { "key": "flipPointer", "type": "bool", "group": "Управление", "title": "Считать луч снизу вверх", "description": "Так работает SteamVR. Выключи, только если нажатия срабатывают на кнопках с другой стороны панели.", "default": true }
+    { "key": "showAudio", "type": "bool", "group": "What to show", "title": "Sound", "description": "Switch between the headset and the desktop.", "default": true },
+    { "key": "showDiscord", "type": "bool", "group": "What to show", "title": "Discord", "description": "Needs the Discord Remote plugin and authorization on its page.", "default": true },
+    { "key": "showSleep", "type": "bool", "group": "What to show", "title": "Pico sleep mode", "default": true },
+    { "key": "showChatbox", "type": "bool", "group": "What to show", "title": "VRChat chatbox", "default": true },
+    { "key": "flipPointer", "type": "bool", "group": "Controls", "title": "Count the pointer from the bottom up", "description": "This is how SteamVR works. Turn off only if presses land on buttons at the other side of the panel.", "default": true }
   ],
+  "companions": ["companion/QuantumHub.VrDashboard.exe"],
   "locales": {
-    "en": {
-      "description": "A tab in the SteamVR menu: sound, Discord mute, sleep mode and the chatbox right in the headset.",
-      "groups": { "Что показывать": "What to show", "Управление": "Controls" },
+    "ru": {
+      "description": "Вкладка в меню SteamVR: звук, мьют в Discord, режим сна и чатбокс прямо в шлеме.",
+      "groups": { "What to show": "Что показывать", "Controls": "Управление" },
       "settings": {
-        "showAudio": { "title": "Sound", "description": "Switch between the headset and the desktop." },
-        "showDiscord": { "title": "Discord", "description": "Needs authorization on the Discord plugin page." },
-        "showSleep": { "title": "Pico sleep mode" },
-        "showChatbox": { "title": "VRChat chatbox" },
-        "flipPointer": { "title": "Count the pointer from the bottom up", "description": "This is how SteamVR works. Turn off only if presses land on buttons at the other side of the panel." }
+        "showAudio": { "title": "Звук", "description": "Переключение между гарнитурой и компьютером." },
+        "showDiscord": { "title": "Discord", "description": "Нужен плагин Discord Remote и авторизация на его странице." },
+        "showSleep": { "title": "Режим сна Pico" },
+        "showChatbox": { "title": "Чатбокс VRChat" },
+        "flipPointer": { "title": "Считать луч снизу вверх", "description": "Так работает SteamVR. Выключи, только если нажатия срабатывают на кнопках с другой стороны панели." }
       }
     }
   }

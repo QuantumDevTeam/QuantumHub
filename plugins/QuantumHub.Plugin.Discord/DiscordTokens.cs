@@ -18,13 +18,13 @@ public interface ITokenService
     /// <param name="code">Код.</param>
     /// <param name="options">Настройки приложения.</param>
     /// <param name="token">Отмена.</param>
-    Task<DiscordTokens> ExchangeAsync(string code, DiscordOptions options, CancellationToken token);
+    Task<DiscordTokens> ExchangeAsync(string code, SessionOptions options, CancellationToken token);
 
     /// <summary>Обновляет истёкший токен.</summary>
     /// <param name="refreshToken">Токен обновления.</param>
     /// <param name="options">Настройки приложения.</param>
     /// <param name="token">Отмена.</param>
-    Task<DiscordTokens> RefreshAsync(string refreshToken, DiscordOptions options, CancellationToken token);
+    Task<DiscordTokens> RefreshAsync(string refreshToken, SessionOptions options, CancellationToken token);
 }
 
 /// <summary>Где хранятся токены между запусками.</summary>
@@ -46,7 +46,7 @@ public sealed class HttpTokenService : ITokenService
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     /// <inheritdoc/>
-    public Task<DiscordTokens> ExchangeAsync(string code, DiscordOptions options, CancellationToken token) =>
+    public Task<DiscordTokens> ExchangeAsync(string code, SessionOptions options, CancellationToken token) =>
         PostAsync(new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
@@ -55,14 +55,14 @@ public sealed class HttpTokenService : ITokenService
         }, options, token);
 
     /// <inheritdoc/>
-    public Task<DiscordTokens> RefreshAsync(string refreshToken, DiscordOptions options, CancellationToken token) =>
+    public Task<DiscordTokens> RefreshAsync(string refreshToken, SessionOptions options, CancellationToken token) =>
         PostAsync(new Dictionary<string, string>
         {
             ["grant_type"] = "refresh_token",
             ["refresh_token"] = refreshToken,
         }, options, token);
 
-    private static async Task<DiscordTokens> PostAsync(Dictionary<string, string> form, DiscordOptions options, CancellationToken token)
+    private static async Task<DiscordTokens> PostAsync(Dictionary<string, string> form, SessionOptions options, CancellationToken token)
     {
         form["client_id"] = options.ClientId;
         form["client_secret"] = options.ClientSecret;
@@ -83,14 +83,18 @@ public sealed class HttpTokenService : ITokenService
 /// этот пользователь на этом компьютере.
 /// </summary>
 /// <param name="config">Настройки плагина.</param>
-public sealed class ProtectedTokenStore(IPluginConfig config) : ITokenStore
+/// <param name="appId">Чьи это токены: у каждого аппа свои.</param>
+public sealed class ProtectedTokenStore(IPluginConfig config, string appId) : ITokenStore
 {
-    private const string Key = "tokens";
+    /// <summary>Префикс ключа в конфиге, дальше идёт id аппа.</summary>
+    public const string Prefix = "tokens:";
+
+    private readonly string _key = Prefix + appId;
 
     /// <inheritdoc/>
     public DiscordTokens? Load()
     {
-        if (config.Get<string>(Key) is not { Length: > 0 } stored) return null;
+        if (config.Get<string>(_key) is not { Length: > 0 } stored) return null;
         try
         {
             var bytes = ProtectedData.Unprotect(Convert.FromBase64String(stored), null, DataProtectionScope.CurrentUser);
@@ -108,11 +112,11 @@ public sealed class ProtectedTokenStore(IPluginConfig config) : ITokenStore
     {
         if (tokens is null)
         {
-            config.Set(Key, string.Empty);
+            config.Set(_key, string.Empty);
             return;
         }
 
         var bytes = Encoding.UTF8.GetBytes($"{tokens.Access}\n{tokens.Refresh}");
-        config.Set(Key, Convert.ToBase64String(ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser)));
+        config.Set(_key, Convert.ToBase64String(ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser)));
     }
 }

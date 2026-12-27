@@ -45,6 +45,10 @@ public sealed class VrSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvider
 
         _engine.StatusChanged += PushState;
         _engine.SessionChanged += OnSessionChanged;
+        _engine.Applied += (playback, recording) =>
+            Notify(Loc.T("Звук на гарнитуре", "Sound on the headset"), Devices(playback, recording));
+        _engine.Restored += (playback, recording) =>
+            Notify(Loc.T("Звук возвращён", "Sound returned"), Devices(playback, recording));
         context.Config.Changed += OnConfigChanged;
 
         context.Bus.Handle("session.get", (_, _) => ValueTask.FromResult(HubPayload.Json(Session())));
@@ -130,6 +134,29 @@ public sealed class VrSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvider
     {
         PushState();
         _ = _context.Bus.PublishAsync(SessionTopic, HubPayload.Json(Session()));
+
+        // Переключение в ту же проверку уже записано в статус, поэтому он и идёт второй строкой: там устройства или что не так.
+        Notify(active ? Loc.T("SteamVR запущен", "SteamVR started") : Loc.T("SteamVR закрыт", "SteamVR closed"), _engine.Status);
+    }
+
+    private static string Devices(AudioDevice? playback, AudioDevice? recording) =>
+        string.Join(" · ", new[] { playback?.Name, recording?.Name }.OfType<string>());
+
+    /// <summary>Окошко о VR. Ключ общий, поэтому новое сообщение заменяет предыдущее, а не встаёт в столбик.</summary>
+    private void Notify(string title, string subtitle)
+    {
+        if (!_context.Config.Get("notify", true)) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _context.Bus.CallAsync("cap:ui.notifications", "notify.show", HubPayload.Json(new { key = "vr.switcher", title, subtitle, durationSeconds = 6, capture = _context.Config.Get("noticeCapture", "default") }));
+            }
+            catch (Exception ex) when (ex is HubCallException or TimeoutException or OperationCanceledException)
+            {
+                // Уведомлений нет: звук переключается и без них.
+            }
+        });
     }
 
     private void OnConfigChanged(string key)
@@ -148,21 +175,19 @@ public sealed class VrSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvider
 
     private void PushState()
     {
-        _context.Ui.Set("session", _engine.SessionActive ? Loc.T("запущен", "running") : Loc.T("не запущен", "not running"));
-        _context.Ui.Set("status", _engine.Status);
+        _context.Ui.SetStatus("status", _engine.SessionActive ? UiLevel.Ok : UiLevel.Off,
+            _engine.SessionActive ? Loc.T("SteamVR запущен", "SteamVR is running") : Loc.T("SteamVR не запущен", "SteamVR is not running"), _engine.Status);
     }
 
     /// <inheritdoc/>
     public IEnumerable<UiPage> GetPages()
     {
         yield return Ui.Page("main", "VR", "E7F6",
-            Ui.KeyValue("SteamVR", "session"),
-            Ui.KeyValue(Loc.T("Наушники сейчас", "Current output"), "playback"),
-            Ui.KeyValue(Loc.T("Микрофон сейчас", "Current microphone"), "recording"),
-            Ui.Card(Loc.T("Состояние", "Status"), null, Ui.BoundText("status")),
-            Ui.Row(
+            Ui.Status("status",
                 Ui.Button("apply", Loc.T("На гарнитуру", "To headset"), accent: true),
-                Ui.Button("restore", Loc.T("Вернуть обычный звук", "Back to desktop sound"))));
+                Ui.Button("restore", Loc.T("Вернуть обычный звук", "Back to desktop sound"))),
+            Ui.KeyValue(Loc.T("Наушники сейчас", "Current output"), "playback"),
+            Ui.KeyValue(Loc.T("Микрофон сейчас", "Current microphone"), "recording"));
     }
 
     /// <inheritdoc/>

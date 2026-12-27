@@ -1,3 +1,5 @@
+using QuantumHub.Contracts.Plugin;
+using System.Collections.ObjectModel;
 using System.Text.Json;
 
 namespace QuantumHub.Gui.Services;
@@ -51,6 +53,12 @@ public sealed record GuiSettings
     public bool PaneWasOpen { get; init; } = true;
     /// <summary>Какие плагины показывать в меню: "enabled", "all" или "none".</summary>
     public string MenuPlugins { get; init; } = "enabled";
+    // #<UNRV>
+    /// <summary>Папки, по которым пользователь разложил плагины.</summary>
+    public PluginFolder[] PluginFolders { get; init; } = [];
+    // #<UNRV>
+    /// <summary>Иконки, которые пользователь выбрал плагинам сам: id плагина и имя из хранилища.</summary>
+    public IReadOnlyDictionary<string, string> PluginIcons { get; init; } = ReadOnlyDictionary<string, string>.Empty;
     /// <summary>Отмечать плагины с ошибкой в меню.</summary>
     public bool ProblemBadges { get; init; } = true;
     /// <summary>Показывать пути на странице «Обзор».</summary>
@@ -62,10 +70,17 @@ public sealed record GuiSettings
     public bool MinimizeToTray { get; init; }
     /// <summary>Поверх всех окон.</summary>
     public bool AlwaysOnTop { get; init; }
+    // #<UNRV>
+    /// <summary>Прятать окно от записи экрана: "never", "always" или "obs".</summary>
+    public string Capture { get; init; } = CaptureGuard.Never;
     /// <summary>Запоминать размер и место окна.</summary>
     public bool RememberWindow { get; init; } = true;
     /// <summary>Открывать окно двойным щелчком по значку, а не одним.</summary>
     public bool TrayDoubleClick { get; init; }
+    /// <summary>Скрытые пункты меню трея: "плагин/пункт".</summary>
+    public string[] TrayHidden { get; init; } = [];
+    /// <summary>Порядок пунктов меню трея: "плагин/пункт".</summary>
+    public string[] TrayOrder { get; init; } = [];
 
     /// <summary>Спрашивать перед удалением плагина.</summary>
     public bool ConfirmRemove { get; init; } = true;
@@ -181,6 +196,10 @@ public sealed record GuiSettings
             LogFont = Math.Clamp(LogFont, MinLogFont, MaxLogFont),
             LastPage = string.IsNullOrEmpty(LastPage) ? defaults.LastPage : LastPage,
             TrustedLinks = TrustedLinks ?? [],
+            PluginFolders = Services.PluginFolders.Normalize(PluginFolders),
+            PluginIcons = PluginIcons ?? ReadOnlyDictionary<string, string>.Empty,
+            TrayHidden = TrayHidden ?? [],
+            TrayOrder = TrayOrder ?? [],
         };
     }
 

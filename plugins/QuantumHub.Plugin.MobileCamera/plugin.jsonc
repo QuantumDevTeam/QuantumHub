@@ -1,0 +1,100 @@
+// Камера телефона на ПК. Апп для qh.mobile, окно — companion/QuantumHub.MobileMirror.exe (общее с Mobile Screen).
+{
+  "id": "qh.mobile.camera",
+  "name": "Mobile Camera",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "The phone camera in a window on the PC. Other plugins can use the frames too. The phone connects through the Mobile plugin.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:media/camera",
+  "folder": "Phone/Phone plugins",
+  "service": { "assembly": "QuantumHub.Plugin.MobileCamera.dll" },
+  "provides": [ { "name": "mobile.camera", "version": "1.0.0" } ],
+  "dependencies": [
+    { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" }
+  ],
+  "tray": [
+    { "type": "list", "id": "phones", "title": "Phone cameras" }
+  ],
+  "settings": [
+    {
+      "key": "camera",
+      "group": "Camera",
+      "type": "choice",
+      "title": "Default camera",
+      "options": [ "back", "front" ],
+      "optionLabels": { "back": "Back", "front": "Front" },
+      "default": "back"
+    },
+    {
+      "key": "resolution",
+      "group": "Picture",
+      "type": "choice",
+      "title": "Frame size",
+      "options": [ "640x480", "1280x720", "1920x1080" ],
+      "default": "1280x720"
+    },
+    {
+      "key": "fps",
+      "group": "Picture",
+      "type": "number",
+      "title": "Frames per second, at most",
+      "default": 30,
+      "min": 5,
+      "max": 60
+    },
+    {
+      "key": "quality",
+      "group": "Picture",
+      "type": "number",
+      "title": "JPEG quality",
+      "default": 75,
+      "min": 20,
+      "max": 95
+    },
+    {
+      "key": "rotate",
+      "group": "Window",
+      "type": "bool",
+      "title": "Rotate like the phone",
+      "description": "Off keeps the frame landscape, like a webcam: hold the phone sideways.",
+      "default": false
+    },
+    {
+      "key": "mirrorFront",
+      "group": "Window",
+      "type": "bool",
+      "title": "Mirror the front camera",
+      "default": true
+    }
+  ],
+  "companions": ["companion/QuantumHub.MobileMirror.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "camera.open", "description": "Turns on the camera of a phone and shows it on this computer.",
+      "parameters": [
+        { "name": "device", "type": "string", "description": "id from mobile.devices of qh.mobile", "required": true },
+        { "name": "camera", "type": "string", "description": "back, front or a camera id" } ],
+      "ask": true },
+    { "method": "camera.close", "description": "Turns the camera off.",
+      "parameters": [
+        { "name": "device", "type": "string", "required": true } ] },
+    { "method": "camera.sessions", "description": "Cameras that are on now." }
+  ],
+  "locales": {
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Камера телефона в окне на компьютере. Кадры доступны и другим плагинам. Телефон подключается через плагин Mobile.",
+      "groups": { "Camera": "Камера", "Picture": "Картинка", "Window": "Окно" },
+      "tray": { "phones": "Камеры телефонов" },
+      "settings": {
+        "camera": { "title": "Камера по умолчанию", "options": { "back": "Задняя", "front": "Фронтальная" } },
+        "resolution": { "title": "Размер кадра" },
+        "fps": { "title": "Кадров в секунду, не больше" },
+        "quality": { "title": "Качество JPEG" },
+        "rotate": { "title": "Поворачивать как телефон", "description": "Выключено — кадр горизонтальный, как у веб-камеры: держи телефон боком." },
+        "mirrorFront": { "title": "Отражать фронтальную камеру" }
+      }
+    }
+  }
+}

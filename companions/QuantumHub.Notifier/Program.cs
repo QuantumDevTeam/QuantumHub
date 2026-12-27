@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using QuantumHub.Client;
 using QuantumHub.Contracts.Bus;
+using QuantumHub.Contracts.Plugin;
 using QuantumHub.ProtoMemProtocol;
 
 namespace QuantumHub.Notifier;
@@ -15,13 +16,15 @@ namespace QuantumHub.Notifier;
 /// <param name="ImageBase64">Картинка в base64.</param>
 /// <param name="Badge">Значок поверх картинки.</param>
 /// <param name="Actions">Кнопки.</param>
+/// <param name="ImagePending">Картинка придёт позже.</param>
 public sealed record NotificationRequest(
     string? Key,
     string Title,
     string? Subtitle,
     string? ImageBase64,
     string? Badge,
-    IReadOnlyList<NotificationAction>? Actions = null);
+    IReadOnlyList<NotificationAction>? Actions = null,
+    bool ImagePending = false);
 
 /// <summary>Кнопка в окошке.</summary>
 /// <param name="Id">Что уйдёт в плагин при нажатии.</param>
@@ -39,13 +42,21 @@ public sealed record NotificationHide(string Key);
 /// <param name="MarginRight">Отступ справа.</param>
 /// <param name="MarginTop">Отступ сверху.</param>
 /// <param name="SentUnixMs">Когда отправлено.</param>
+/// <param name="ColorMode">"dark", "picture" или "custom".</param>
+/// <param name="Color">Свой цвет фона вида "#1E90FF".</param>
+/// <param name="Capture">Прятать ли от записи: "never", "always" или "obs".</param>
+/// <param name="ObsRunning">Запущена ли программа записи.</param>
 public sealed record NotificationDisplay(
     NotificationRequest Request,
     int DurationMs,
     double Opacity,
     double MarginRight,
     double MarginTop,
-    long SentUnixMs);
+    long SentUnixMs,
+    string? ColorMode = null,
+    string? Color = null,
+    string? Capture = null,
+    bool ObsRunning = false);
 
 /// <summary>
 /// Внешняя часть плагина Notifications. Подключается к хабу и показывает окошки. Если хаб пропал, закрывается:
@@ -65,6 +76,14 @@ internal static class Program
         if (!isFirst) return 1;
 
         var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+
+        // Одно кривое окошко не должно уносить с собой все остальные: внешняя часть живёт, пока жив хаб.
+        application.DispatcherUnhandledException += (_, e) =>
+        {
+            Log(e.Exception.ToString());
+            e.Handled = true;
+        };
+
         var overlay = new NotificationOverlay();
         application.Startup += async (_, _) => await ConnectAsync(instance, overlay, application.Dispatcher);
         application.Run();
@@ -85,6 +104,8 @@ internal static class Program
             client.Disconnected += () => dispatcher.BeginInvoke(() => Application.Current.Shutdown());
             overlay.ActionClicked += (key, action) => _ = SendActionAsync(client, key, action);
             await client.SubscribeAsync("notify.display", e => Show(e.Payload, overlay, dispatcher));
+            await client.SubscribeAsync("notify.capture", e => SetObs(e.Payload, overlay, dispatcher));
+            await client.SubscribeAsync("notify.image", e => SetImage(e.Payload, overlay, dispatcher));
             await client.SubscribeAsync("notify.hide", e => Hide(e.Payload, overlay, dispatcher));
 
             var pending = await client.CallAsync("cap:ui.notifications", "notify.pending");
@@ -96,6 +117,21 @@ internal static class Program
         catch (Exception ex) when (ex is IOException or TimeoutException or HubCallException or HubRejectedException or JsonException)
         {
             Application.Current.Shutdown();
+        }
+    }
+
+    /// <summary>Пишет в журнал. Окна для ошибок у внешней части нет, поэтому причину видно только здесь.</summary>
+    private static void Log(string message)
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "QuantumHub", "logs", "notifier.log");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // С ошибкой журнала уже ничего разумного не сделать.
         }
     }
 
@@ -114,6 +150,18 @@ internal static class Program
     private static void Hide(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)
     {
         if (payload.AsJson<NotificationHide>() is { } hide) dispatcher.BeginInvoke(() => overlay.Hide(hide.Key));
+    }
+
+    // #<UNRV>
+    private static void SetObs(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)
+    {
+        if (payload.AsJson<ObsState>() is { } state) dispatcher.BeginInvoke(() => overlay.SetObs(state.Running));
+    }
+
+    // #<UNRV>
+    private static void SetImage(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)
+    {
+        if (payload.AsJson<NotificationImage>() is { } image) dispatcher.BeginInvoke(() => overlay.SetImage(image.Key, image.ImageBase64));
     }
 
     private static void Show(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)

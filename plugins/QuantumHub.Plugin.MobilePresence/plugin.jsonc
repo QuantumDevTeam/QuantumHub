@@ -1,0 +1,21 @@
+{
+  "id": "qh.mobile.presence",
+  "name": "Mobile Presence",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Presence statuses from the phone: the current one, the main switch, manual statuses.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:chat/contact",
+  "folder": "Phone/Phone plugins",
+  "service": { "assembly": "QuantumHub.Plugin.MobilePresence.dll" },
+  "dependencies": [
+    { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
+    { "capability": "user.presence", "version": ">=1.0.0 <2.0.0" }
+  ],
+  "locales": {
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Статусы Presence с телефона: что показано сейчас, общий выключатель, ручные статусы."
+    }
+  }
+}

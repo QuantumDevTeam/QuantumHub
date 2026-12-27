@@ -1,0 +1,17 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/panel_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_background"
+    android:orientation="vertical" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="8dp" android:paddingBottom="8dp">
+    <LinearLayout android:id="@+id/panel_header" android:layout_width="match_parent" android:layout_height="36dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+        <ImageView android:id="@+id/panel_icon" android:layout_width="20dp" android:layout_height="20dp"
+            android:layout_marginEnd="8dp" android:contentDescription="@null" android:src="@drawable/ic_notification" />
+        <TextView android:id="@+id/panel_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="@string/app_name"
+            android:textColor="#FFFFFFFF" android:textSize="14sp" />
+        <TextView android:id="@+id/panel_state" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_marginStart="10dp" android:layout_weight="1" android:ellipsize="end" android:gravity="end" android:maxLines="1"
+            android:text="@string/widget_panel_hint" android:textColor="#FFA8ABB5" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/panel_tiles" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</LinearLayout>

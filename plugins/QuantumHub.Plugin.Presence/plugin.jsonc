@@ -1,0 +1,115 @@
+// Состояние пользователя: DND, Deep Flow и свои статусы. Строка над панелью задач — отдельный компаньон.
+{
+  "id": "qh.presence",
+  "name": "Presence",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "The user's state: DND, Deep Flow and custom statuses. Shows a row above the taskbar.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:chat/contact",
+  "service": { "assembly": "QuantumHub.Plugin.Presence.dll" },
+  "ui": { "assembly": "QuantumHub.Plugin.Presence.Ui.dll" },
+  "provides": [ { "name": "user.presence", "version": "1.0.0" } ],
+  "dependencies": [
+    { "id": "qh.activity", "version": ">=1.1.0" },
+    { "capability": "audio.devices", "optional": true, "when": "lazy" },
+    { "capability": "obs.studio", "version": ">=1.0.0 <2.0.0", "optional": true, "when": "lazy" }
+  ],
+  "tray": [
+    { "type": "toggle", "id": "enabled", "title": "Show statuses", "bind": "config:enabled" },
+    { "type": "list", "id": "manual", "title": "Manual statuses" }
+  ],
+  "settings": [
+    {
+      "key": "enabled",
+      "group": "Statuses",
+      "type": "bool",
+      "title": "Show statuses",
+      "description": "When off, no status is detected and the row is hidden.",
+      "default": true
+    },
+    {
+      "key": "marginRight",
+      "group": "Row",
+      "type": "number",
+      "title": "Right margin",
+      "default": 20,
+      "min": 0,
+      "max": 400
+    },
+    {
+      "key": "marginBottom",
+      "group": "Row",
+      "type": "number",
+      "title": "Margin above the taskbar",
+      "default": 8,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "maxBadges",
+      "group": "Row",
+      "type": "number",
+      "title": "Badges to show",
+      "default": 3,
+      "min": 0,
+      "max": 8
+    },
+    {
+      "key": "hideInFullscreen",
+      "group": "Row",
+      "type": "bool",
+      "title": "Hide in fullscreen apps",
+      "default": true
+    },
+    {
+      "key": "capture",
+      "group": "Row",
+      "type": "choice",
+      "title": "Hide from recording",
+      "description": "The row: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin.",
+      "options": [ "never", "always", "obs" ],
+      "optionLabels": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
+      "default": "obs"
+    }
+  ],
+  "companions": ["companion/QuantumHub.PresenceHud.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "presence.get", "description": "The status shown on the screen now.",
+      "returns": "{ enabled, primary, badges, changedUnixMs }" },
+    { "method": "manual.get", "description": "Statuses the user turns on by hand.",
+      "returns": "[ { id, label, color, active } ]" },
+    { "method": "manual.set", "description": "Turns a manual status on or off.",
+      "parameters": [
+        { "name": "id", "type": "string", "description": "from manual.get", "required": true },
+        { "name": "active", "type": "boolean", "required": true } ] },
+    { "method": "enabled.set", "description": "Shows or hides all statuses.",
+      "parameters": [
+        { "name": "enabled", "type": "boolean", "required": true } ] },
+    { "method": "history.get", "description": "Recent statuses, newest first.",
+      "returns": "[ { unixMs, statusId, label } ]" }
+  ],
+  "events": [
+    { "topic": "presence.changed", "description": "The status changed, same body as presence.get." }
+  ],
+  "locales": {
+    "ru": {
+      "description": "Состояние пользователя: DND, Deep Flow и свои статусы. Показывает строку над панелью задач.",
+      "groups": { "Statuses": "Статусы", "Row": "Строка" },
+      "tray": { "enabled": "Показывать статусы", "manual": "Ручные статусы" },
+      "settings": {
+        "enabled": { "title": "Показывать статусы", "description": "Выключено — статус не определяется, строка скрыта." },
+        "marginRight": { "title": "Отступ справа" },
+        "marginBottom": { "title": "Отступ от панели задач" },
+        "maxBadges": { "title": "Сколько бейджей показывать" },
+        "hideInFullscreen": { "title": "Скрывать в полноэкранных приложениях" },
+        "capture": {
+          "title": "Прятать от записи",
+          "description": "Строка на экране видна, а в записи, на снимках и в демонстрации экрана её нет. «Пока запущен OBS» работает с плагином OBS.",
+          "options": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
+        }
+      }
+    }
+  }
+}

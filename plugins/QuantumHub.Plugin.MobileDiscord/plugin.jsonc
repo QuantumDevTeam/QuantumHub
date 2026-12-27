@@ -1,0 +1,22 @@
+// Пульт Discord на телефоне. Апп сразу для двух плагинов: берёт голос у Discord Remote, показывает через Mobile.
+{
+  "id": "qh.mobile.discord",
+  "name": "Mobile Discord",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "A Discord remote in the phone app: microphone, sound, the channel with members, streams, leaving the channel.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:chat/call",
+  "folder": "Phone/Phone plugins",
+  "service": { "assembly": "QuantumHub.Plugin.MobileDiscord.dll" },
+  "dependencies": [
+    { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
+    { "capability": "discord.remote", "version": ">=1.0.0 <3.0.0" }
+  ],
+  "locales": {
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Пульт Discord в приложении на телефоне: микрофон, звук, канал с участниками, демка, выйти из канала."
+    }
+  }
+}

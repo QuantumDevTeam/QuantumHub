@@ -13,6 +13,9 @@ namespace QuantumHub.Gui.Pages;
 /// <summary>Страница одного плагина. Заголовок принадлежит GUI, вкладки — плагину: декларативные или нативные.</summary>
 public sealed class PluginPage : HubPage, IPluginUiHost
 {
+    /// <summary>Id вкладки, которую хаб строит из настроек манифеста.</summary>
+    private const string SettingsPageId = "settings";
+
     private readonly string _pluginId;
     /// <summary>Здесь показывается содержимое вкладки.</summary>
     private readonly ContentControl _host = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch };
@@ -47,6 +50,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
             _subscribed = true;
             await SubscribeAsync(Core.UiStateTopic, OnStatePatch);
             await SubscribeAsync("hub.plugin.state", OnPluginState);
+            await SubscribeAsync(Core.PagesTopic, OnPagesChanged);
         }
 
         var list = await Hub.TryCallAsync<PluginList>("hub.plugins.list", new PluginRef());
@@ -56,11 +60,15 @@ public sealed class PluginPage : HubPage, IPluginUiHost
         _shownState = plugin.State;
         var ui = await Hub.TryCallAsync<UiResponse>("hub.ui.get", new UiRequest { PluginId = _pluginId }) ?? new UiResponse();
 
+        // #<UNRV>
+        // Дальше ждать нельзя: страницу могут перестраивать дважды подряд, и содержимое попало бы в колонку два раза.
+        var header = await HeaderAsync(plugin);
+
         _column.Children.Clear();
         _renderer = null;
         _state.Clear();
         foreach (var (key, value) in ui.State) _state[key] = value;
-        _column.Children.Add(await HeaderAsync(plugin));
+        _column.Children.Add(header);
         if (plugin.State != PluginState.Running) _column.Children.Add(NotRunningBar(plugin));
         _column.Children.Add(Tabs(plugin, ui));
         _column.Children.Add(_host);
@@ -86,6 +94,13 @@ public sealed class PluginPage : HubPage, IPluginUiHost
         _ = LoadSafelyAsync();
     }
 
+    // #<UNRV>
+    /// <summary>Плагин сообщил, что его страницы теперь выглядят иначе.</summary>
+    private void OnPagesChanged(HubEvent hubEvent)
+    {
+        if (hubEvent.Source == _pluginId) _ = LoadSafelyAsync();
+    }
+
     /// <summary>Шапка: иконка, имя, состояние, описание.</summary>
     private async Task<FrameworkElement> HeaderAsync(PluginInfo plugin)
     {
@@ -98,7 +113,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
             Background = Fluent.Resource("AccentFillColorDefaultBrush"),
             Child = new FontIcon { Glyph = "", FontSize = 22, Foreground = Fluent.Resource("TextOnAccentFillColorPrimaryBrush") },
         };
-        if (manifest.Icon.Length > 0 && await PluginIcons.LoadAsync(Hub, _pluginId) is BitmapImage image)
+        if (await PluginIcons.LoadAsync(Hub, manifest, 96) is BitmapImage image)
             picture = new Image { Source = image, Width = 48, Height = 48 };
 
         var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
@@ -138,15 +153,26 @@ public sealed class PluginPage : HubPage, IPluginUiHost
     {
         var bar = new SelectorBar();
         var views = new Dictionary<SelectorBarItem, Func<FrameworkElement>>();
+        var native = new List<SelectorBarItem>();
+        SelectorBarItem? settings = null;
 
         foreach (var page in ui.Pages)
         {
             var item = new SelectorBarItem { Text = page.Title, Icon = new FontIcon { Glyph = Fluent.Glyph(page.Icon) } };
             views[item] = () => RenderPage(page);
             bar.Items.Add(item);
+            if (page.Id == SettingsPageId) settings = item;
         }
 
-        if (ui.NativeAssembly.Length > 0 && plugin.Enabled) AddNativePages(bar, views, ui);
+        if (ui.NativeAssembly.Length > 0 && plugin.Enabled) AddNativePages(bar, views, ui, native);
+
+        // #<UNRV>
+        // Настройки всегда последние, даже если остальные вкладки добавляет сам плагин.
+        if (settings is not null)
+        {
+            bar.Items.Remove(settings);
+            bar.Items.Add(settings);
+        }
 
         bar.SelectionChanged += (_, _) =>
         {
@@ -154,12 +180,16 @@ public sealed class PluginPage : HubPage, IPluginUiHost
             _renderer = null;
             _host.Content = SafeView(views[item]);
         };
-        if (bar.Items.Count > 0) bar.SelectedItem = bar.Items[0];
+
+        // Своя страница плагина важнее общих настроек: с неё и открываем.
+        if (native.Count > 0) bar.SelectedItem = native[0];
+        else if (bar.Items.Count > 0) bar.SelectedItem = bar.Items[0];
         return bar;
     }
 
     /// <summary>Добавляет вкладки из нативной UI-сборки.</summary>
-    private void AddNativePages(SelectorBar bar, Dictionary<SelectorBarItem, Func<FrameworkElement>> views, UiResponse ui)
+    private void AddNativePages(SelectorBar bar, Dictionary<SelectorBarItem, Func<FrameworkElement>> views,
+        UiResponse ui, List<SelectorBarItem> native)
     {
         try
         {
@@ -168,6 +198,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
                 var item = new SelectorBarItem { Text = page.Title, Icon = new FontIcon { Glyph = Fluent.Glyph(page.Icon) } };
                 views[item] = () => page.CreateView(this);
                 bar.Items.Add(item);
+                native.Add(item);
             }
         }
         catch (Exception ex)
@@ -205,5 +236,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
     {
         /// <summary>Топик изменения состояния интерфейса.</summary>
         public const string UiStateTopic = "hub.ui.state";
+        /// <summary>Топик плагина: страницы надо запросить заново.</summary>
+        public const string PagesTopic = "ui.pages.changed";
     }
 }

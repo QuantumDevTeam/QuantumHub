@@ -3,17 +3,25 @@
   "id": "qh.system",
   "name": "System Specs",
   "version": "1.2.0",
-  "description": "Характеристики компьютера и его текущая загрузка: процессор, память, видеокарта.",
+  "description": "Computer specs and current load: processor, memory, graphics card.",
   "author": "QuantumDevTeam",
+  "icon": "icons:system/chip",
   // Ничего не грузится, пока кто-нибудь не спросит.
   "activation": "onDemand",
   "provides": [
     { "name": "system.specs", "version": "1.2.0" },
     { "name": "system.stats", "version": "1.0.0" }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "specs.get", "description": "The hardware of this computer.",
+      "returns": "{ machine, os, cpu, threads, ramGb, gpus }" },
+    { "method": "stats.get", "description": "The load right now.",
+      "returns": "{ cpuPercent, ramUsedGb, ramTotalGb, gpuPercent, vramUsedGb, vramTotalGb }" }
+  ],
   "locales": {
-    "en": {
-      "description": "Computer specs and current load: processor, memory, graphics card."
+    "ru": {
+      "description": "Характеристики компьютера и его текущая загрузка: процессор, память, видеокарта."
     }
   }
 }

@@ -9,6 +9,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using QuantumHub.Client;
+using QuantumHub.Contracts.Plugin;
 
 namespace QuantumHub.Notifier;
 
@@ -19,6 +21,8 @@ public sealed class NotificationOverlay
 
     private readonly Dictionary<string, NotificationWindow> _keyed = new();
     private readonly List<NotificationWindow> _open = [];
+    private double _marginRight;
+    private double _marginTop;
 
     /// <summary>Нажата кнопка: ключ окошка и id кнопки.</summary>
     public event Action<string, string>? ActionClicked;
@@ -44,24 +48,46 @@ public sealed class NotificationOverlay
             {
                 _open.Remove(created);
                 if (!string.IsNullOrEmpty(key)) _keyed.Remove(key);
-                Arrange(display);
+                Arrange();
             };
             _open.Add(window);
             if (!string.IsNullOrEmpty(key)) _keyed[key] = window;
         }
 
+        // Отступы берутся из последнего уведомления: окошко, закрывшееся позже, не должно вернуть старые.
+        _marginRight = display.MarginRight;
+        _marginTop = display.MarginTop;
         window.Update(display);
-        Arrange(display);
+        Arrange();
     }
 
-    private void Arrange(NotificationDisplay display)
+    // #<UNRV>
+    /// <summary>Программа записи запустилась или закрылась.</summary>
+    /// <param name="running">Работает ли она.</param>
+    public void SetObs(bool running)
+    {
+        foreach (var window in _open) window.SetObs(running);
+    }
+
+    // #<UNRV>
+    /// <summary>Ставит картинку в открытое окошко. Закрытое ради неё не возвращается.</summary>
+    /// <param name="key">Ключ окошка.</param>
+    /// <param name="image">Картинка в base64.</param>
+    public void SetImage(string key, string image)
+    {
+        if (!_keyed.TryGetValue(key, out var window)) return;
+        window.SetImage(image);
+        Arrange();
+    }
+
+    private void Arrange()
     {
         var area = SystemParameters.WorkArea;
-        var top = area.Top + display.MarginTop;
+        var top = area.Top + _marginTop;
         foreach (var window in _open)
         {
             window.UpdateLayout();
-            window.Left = area.Right - display.MarginRight - window.ActualWidth;
+            window.Left = area.Right - _marginRight - window.ActualWidth;
             window.Top = top;
             top += window.ActualHeight + Spacing;
         }
@@ -75,37 +101,47 @@ public sealed class NotificationWindow : Window
     private const int Transparent = 0x20;
     private const int ToolWindow = 0x80;
     private const int NoActivate = 0x8000000;
-    private const int Corner = 12;
+    private const int Corner = 14;
+    /// <summary>До скольких точек по стороне сжимается картинка, чтобы узнать её цвета.</summary>
+    private const int SampleSize = 10;
 
     private static readonly Duration FadeIn = TimeSpan.FromMilliseconds(250);
     private static readonly Duration FadeOut = TimeSpan.FromMilliseconds(300);
 
-    private readonly Image _image = new() { Width = 56, Height = 56, Stretch = Stretch.UniformToFill };
+    /// <summary>Картинка лежит в фоне: содержимое Border в WPF по скруглению не обрезается.</summary>
+    private readonly Border _image = new() { CornerRadius = new CornerRadius(8) };
     private readonly Border _picture;
     private readonly Border _badge;
+
     private readonly TextBlock _title = new()
     {
-        Foreground = Brushes.White,
         FontSize = 15,
         FontWeight = FontWeights.SemiBold,
         TextTrimming = TextTrimming.CharacterEllipsis,
         MaxWidth = 280,
     };
+
     private readonly TextBlock _subtitle = new()
     {
-        Foreground = new SolidColorBrush(Color.FromRgb(0xB4, 0xB4, 0xCC)),
         FontSize = 12.5,
         Margin = new Thickness(0, 3, 0, 0),
         TextTrimming = TextTrimming.CharacterEllipsis,
         MaxWidth = 280,
     };
+
     private readonly StackPanel _actions = new()
     {
         Orientation = Orientation.Horizontal,
         Margin = new Thickness(0, 10, 0, 0),
         Visibility = Visibility.Collapsed,
     };
+
     private readonly DispatcherTimer _hide = new();
+    private readonly Border _card;
+    private NotificationPalette _palette = NotificationPalette.Dark;
+    private NotificationDisplay? _display;
+    private string? _capture;
+    private bool _obsRunning;
 
     /// <summary>Нажата кнопка. Передаётся её id.</summary>
     public event Action<string>? ActionClicked;
@@ -141,9 +177,9 @@ public sealed class NotificationWindow : Window
         };
 
         var imageHost = new Grid();
-        imageHost.Children.Add(new Border { CornerRadius = new CornerRadius(8), Child = _image, ClipToBounds = true });
+        imageHost.Children.Add(_image);
         imageHost.Children.Add(_badge);
-        _picture = new Border { Width = 56, Height = 56, Margin = new Thickness(0, 0, 12, 0), Child = imageHost };
+        _picture = new Border { CornerRadius = new CornerRadius(8), Width = 56, Height = 56, Margin = new Thickness(0, 0, 12, 0), Child = imageHost };
 
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(_title);
@@ -154,22 +190,37 @@ public sealed class NotificationWindow : Window
         row.Children.Add(_picture);
         row.Children.Add(text);
 
-        Content = new Border
+        Content = _card = new Border
         {
             Margin = new Thickness(16),
             Padding = new Thickness(12),
             MinWidth = 240,
             CornerRadius = new CornerRadius(Corner),
-            Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x2E)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x77)),
             BorderThickness = new Thickness(1),
             Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 0, Opacity = 0.5 },
             Child = row,
         };
 
         _hide.Tick += (_, _) => Hide(true);
-        SourceInitialized += (_, _) => ApplyStyle();
+        SourceInitialized += (_, _) =>
+        {
+            ApplyStyle();
+            ApplyCapture();
+        };
     }
+
+    // #<UNRV>
+    /// <summary>Программа записи запустилась или закрылась.</summary>
+    /// <param name="running">Работает ли она.</param>
+    public void SetObs(bool running)
+    {
+        _obsRunning = running;
+        ApplyCapture();
+    }
+
+    // #<UNRV>
+    private void ApplyCapture() =>
+        WindowCapture.Hide(new WindowInteropHelper(this).Handle, _capture == CaptureGuard.Always || _capture == CaptureGuard.WithObs && _obsRunning);
 
     /// <summary>Щелчки сквозь окошко мешают только кнопкам, поэтому только с ними окошко их ловит. Фокус не забирает всё равно.</summary>
     private void ApplyStyle()
@@ -192,8 +243,10 @@ public sealed class NotificationWindow : Window
     /// <summary>Обычный Button забрал бы фокус и выглядел бы чужим, а здесь нужен только щелчок.</summary>
     private Border ActionButton(NotificationAction action)
     {
-        var normal = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x55));
-        var hover = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x77));
+        // Полупрозрачный цвет текста подходит к любому фону.
+        var text = _palette.Text;
+        var normal = new SolidColorBrush(Color.FromArgb(36, text.R, text.G, text.B));
+        var hover = new SolidColorBrush(Color.FromArgb(72, text.R, text.G, text.B));
         var button = new Border
         {
             Background = normal,
@@ -201,7 +254,7 @@ public sealed class NotificationWindow : Window
             Padding = new Thickness(10, 4, 10, 4),
             Margin = new Thickness(0, 0, 6, 0),
             Cursor = Cursors.Hand,
-            Child = new TextBlock { Text = action.Label, Foreground = Brushes.White, FontSize = 12.5 },
+            Child = new TextBlock { Text = action.Label, Foreground = new SolidColorBrush(text), FontSize = 12.5 },
         };
         button.MouseEnter += (_, _) => button.Background = hover;
         button.MouseLeave += (_, _) => button.Background = normal;
@@ -218,22 +271,82 @@ public sealed class NotificationWindow : Window
     public void Update(NotificationDisplay display)
     {
         var request = display.Request;
+        _display = display;
+        _capture = display.Capture;
+        SetObs(display.ObsRunning);
         _title.Text = request.Title;
         _subtitle.Text = request.Subtitle ?? string.Empty;
         _subtitle.Visibility = string.IsNullOrEmpty(request.Subtitle) ? Visibility.Collapsed : Visibility.Visible;
 
-        var image = Decode(request.ImageBase64);
-        _image.Source = image;
-        _picture.Visibility = image is null ? Visibility.Collapsed : Visibility.Visible;
+        ShowImage(display, Decode(request.ImageBase64), false);
         _badge.Visibility = request.Badge == "pause" ? Visibility.Visible : Visibility.Collapsed;
         ShowActions(request.Actions);
 
         if (!IsVisible) Show();
-        BeginAnimation(OpacityProperty, new DoubleAnimation(display.Opacity, FadeIn) { EasingFunction = new CubicEase() });
+        BeginAnimation(OpacityProperty,
+            new DoubleAnimation(display.Opacity, FadeIn) { EasingFunction = new CubicEase() });
 
         _hide.Stop();
         _hide.Interval = TimeSpan.FromMilliseconds(display.DurationMs);
         _hide.Start();
+    }
+
+    // #<UNRV>
+    /// <summary>Картинка пришла позже текста. Она появляется на своём месте, а окошко не показывается заново и дольше не висит.</summary>
+    /// <param name="base64">Картинка в base64.</param>
+    public void SetImage(string base64)
+    {
+        if (_display is not { } display || Decode(base64) is not { } image) return;
+        ShowImage(display, image, true);
+        ShowActions(display.Request.Actions);
+    }
+
+    // #<UNRV>
+    /// <summary>Ставит картинку и цвета под неё. Если картинка ещё придёт, держит для неё место.</summary>
+    private void ShowImage(NotificationDisplay display, BitmapSource? image, bool animate)
+    {
+        _image.Background = image is null ? null : new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+        _image.BeginAnimation(OpacityProperty, animate ? new DoubleAnimation(0, 1, FadeIn) : null);
+        _picture.Visibility = image is null && !display.Request.ImagePending ? Visibility.Collapsed : Visibility.Visible;
+        Paint(display.ColorMode switch
+        {
+            "custom" => NotificationPalette.FromHex(display.Color),
+            "picture" when image is not null => NotificationPalette.FromPixels(Sample(image)),
+            _ => NotificationPalette.Dark,
+        }, animate);
+    }
+
+    // #<UNRV>
+    /// <summary>Красит окошко.</summary>
+    private void Paint(NotificationPalette palette, bool animate)
+    {
+        _palette = palette;
+        _card.Background = Brush(_card.Background, palette.Back, animate);
+        _card.BorderBrush = Brush(_card.BorderBrush, palette.Border, animate);
+        _title.Foreground = Brush(_title.Foreground, palette.Text, animate);
+        _subtitle.Foreground = Brush(_subtitle.Foreground, palette.Secondary, animate);
+        _picture.Background = new SolidColorBrush(Color.FromArgb(24, palette.Text.R, palette.Text.G, palette.Text.B));
+    }
+
+    // #<UNRV>
+    /// <summary>Кисть нового цвета, при желании с плавным переходом от прежнего.</summary>
+    private static SolidColorBrush Brush(Brush? before, Color color, bool animate)
+    {
+        var brush = new SolidColorBrush(color);
+        if (animate && before is SolidColorBrush old) brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(old.Color, color, FadeIn));
+        return brush;
+    }
+
+    // #<UNRV>
+    /// <summary>Сжимает картинку до нескольких точек: отдельные детали не должны решать, какого она цвета.</summary>
+    private static byte[] Sample(BitmapSource image)
+    {
+        var small = new TransformedBitmap(image, new ScaleTransform((double)SampleSize / image.PixelWidth, (double)SampleSize / image.PixelHeight));
+        var plain = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
+        var stride = plain.PixelWidth * 4;
+        var pixels = new byte[stride * plain.PixelHeight];
+        plain.CopyPixels(pixels, stride, 0);
+        return pixels;
     }
 
     /// <summary>Плавно закрывает окошко раньше срока.</summary>
@@ -274,6 +387,9 @@ public sealed class NotificationWindow : Window
         }
     }
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(nint window, int index);
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetWindowLong(nint window, int index, int value);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+    private static extern int SetWindowLong(nint window, int index, int value);
 }

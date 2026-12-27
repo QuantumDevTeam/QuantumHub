@@ -47,3 +47,32 @@ public sealed record MicLevelsRequest(IReadOnlyList<string>? Ids);
 /// <param name="Peak">Текущий уровень от 0 до 1. Ноль, если микрофон не слушается.</param>
 /// <param name="Listening">Открыт ли поток записи, то есть настоящий ли уровень в <paramref name="Peak"/>.</param>
 public sealed record MicLevel(string Id, string Name, bool Bluetooth, bool IsDefault, double Peak, bool Listening);
+
+/// <summary>Ответ volume.get: громкость устройства вывода по умолчанию.</summary>
+/// <param name="Level">Громкость от 0 до 1.</param>
+/// <param name="Muted">Выключен ли звук.</param>
+/// <param name="Available">Удалось ли прочитать громкость: устройства может не быть.</param>
+public sealed record VolumeState(double Level, bool Muted, bool Available);
+
+// #<UNRV>
+/// <summary>Запрос playback.play. Нужно ровно одно из полей <paramref name="Path"/> и <paramref name="DataBase64"/>.</summary>
+/// <param name="Path">Полный путь к звуковому файлу.</param>
+/// <param name="DataBase64">Звуковой файл в base64, до 32 МБ.</param>
+/// <param name="Gain">Громкость этого звука от 0 до 1.</param>
+/// <param name="Loop">Повторять до остановки.</param>
+public sealed record PlayRequest(string? Path = null, string? DataBase64 = null, double Gain = 1, bool Loop = false);
+
+// #<UNRV>
+/// <summary>Ответ playback.play.</summary>
+/// <param name="Id">Id звука для playback.stop.</param>
+public sealed record PlayResponse(string Id);
+
+// #<UNRV>
+/// <summary>Запрос playback.stop.</summary>
+/// <param name="Id">Какой свой звук остановить. Пусто значит все свои.</param>
+public sealed record StopPlaybackRequest(string? Id = null);
+
+// #<UNRV>
+/// <summary>Запрос playback.gain.</summary>
+/// <param name="Gain">Общая громкость всех своих звуков от 0 до 1. Меняется и у тех, что уже играют.</param>
+public sealed record PlaybackGainRequest(double Gain);
