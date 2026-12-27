@@ -62,5 +62,18 @@
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Notifications/QuantumHub.Plugin.Notifications.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.PicoAntiSleep/QuantumHub.Plugin.PicoAntiSleep.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Mobile/QuantumHub.Plugin.Mobile.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileMusic/QuantumHub.Plugin.MobileMusic.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileAudio/QuantumHub.Plugin.MobileAudio.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileChatbox/QuantumHub.Plugin.MobileChatbox.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobilePresence/QuantumHub.Plugin.MobilePresence.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileVr/QuantumHub.Plugin.MobileVr.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileNotify/QuantumHub.Plugin.MobileNotify.csproj" />
+    <!-- Записи приложения без Android: проверяется, что телефон понимает всё, что шлёт ПК. -->
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Tiles/PanelTile.cs" Link="Linked/Phone/PanelTile.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Tiles/PanelOption.cs" Link="Linked/Phone/PanelOption.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Tiles/PanelModel.cs" Link="Linked/Phone/PanelModel.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Notices/PhoneNotice.cs" Link="Linked/Phone/PhoneNotice.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Notices/PhoneNoticeAction.cs" Link="Linked/Phone/PhoneNoticeAction.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Notices/PhoneNoticeMedia.cs" Link="Linked/Phone/PhoneNoticeMedia.cs" />
   </ItemGroup>
 </Project>

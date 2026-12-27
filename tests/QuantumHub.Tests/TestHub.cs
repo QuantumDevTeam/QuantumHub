@@ -64,11 +64,20 @@ public sealed class TestHub : IAsyncDisposable
 
     /// <summary>Id плагина File Types.</summary>
     public const string FileTypes = "qh.files";
+    /// <summary>Id плагина MobileMusic.</summary>
+    public const string MobileMusic = "qh.mobile.music";
+    /// <summary>Id плагина MobileNotify.</summary>
+    public const string MobileNotify = "qh.mobile.notify";
+    /// <summary>Id плагина MobileAudio.</summary>
+    public const string MobileAudio = "qh.mobile.audio";
 
     private static readonly Dictionary<string, string> Projects = new()
     {
         [Icons] = "QuantumHub.Plugin.Icons",
         [FileTypes] = "QuantumHub.Plugin.FileTypes",
+        [MobileMusic] = "QuantumHub.Plugin.MobileMusic",
+        [MobileNotify] = "QuantumHub.Plugin.MobileNotify",
+        [MobileAudio] = "QuantumHub.Plugin.MobileAudio",
         [Mobile] = "QuantumHub.Plugin.Mobile",
         [Uuid] = "QuantumHub.Plugin.UuidBackend",
         [Specs] = "QuantumHub.Plugin.SystemSpecs",
