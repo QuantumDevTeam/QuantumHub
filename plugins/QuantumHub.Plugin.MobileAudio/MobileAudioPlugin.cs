@@ -20,9 +20,10 @@ public sealed class MobileAudioPlugin : PhonePanelPlugin
     /// <inheritdoc/>
     protected override int Order => 30;
     /// <inheritdoc/>
-    protected override IReadOnlyList<string> Topics => ["audio.default.changed"];
+    protected override IReadOnlyList<string> Topics => ["audio.default.changed", "audio.volume.changed"];
     /// <summary>О громкости события нет: её меняют и колесом, и сами приложения.</summary>
-    protected override double RefreshSeconds => 2;
+    // О громкости приложений Windows отдельно не сообщает, поэтому открытый пульт её переспрашивает.
+    protected override double RefreshSeconds => 1;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<PanelTile>> BuildAsync(CancellationToken token)

@@ -35,6 +35,13 @@ public sealed class LinkService : Service
     private readonly LinkRetry _retry = new();
     private NetworkWatcher? _network;
 
+    // #<UNRV>
+    private const string ClosedAction = "com.quantumdevteam.quantumhub.LINK_CLOSED";
+    /// <summary>Уведомление службы уже показано, и система считает её работающей на виду.</summary>
+    private bool _foreground;
+    /// <summary>Пользователь смахнул уведомление о связи. До перезапуска службы оно не возвращается: связь от него не зависит.</summary>
+    private bool _closed;
+
     /// <summary>Работающая служба.</summary>
     public static LinkService? Current { get; private set; }
 
@@ -51,8 +58,18 @@ public sealed class LinkService : Service
     public static event Action<string, LinkPayload>? HubEvent;
 
     /// <summary>Запускает службу.</summary>
-    public static void Start(Context context) =>
-        context.StartForegroundService(new Intent(context, typeof(LinkService)));
+    public static void Start(Context context) => Run(context, new Intent(context, typeof(LinkService)));
+
+    // #<UNRV>
+    /// <summary>
+    /// Работающей службе просто передаёт команду. Повторный StartForegroundService заставил бы её заново показать уведомление о связи,
+    /// даже если его смахнули.
+    /// </summary>
+    private static void Run(Context context, Intent intent)
+    {
+        if (Current is { _foreground: true }) context.StartService(intent);
+        else context.StartForegroundService(intent);
+    }
 
     /// <summary>Останавливает службу.</summary>
     public static void Stop(Context context) =>
@@ -61,7 +78,7 @@ public sealed class LinkService : Service
     // #<UNRV>
     /// <summary>Рвёт связь, если она есть, и сразу подключается заново. Поднимает службу, если система её закрыла.</summary>
     public static void Reconnect(Context context) =>
-        context.StartForegroundService(new Intent(context, typeof(LinkService)).SetAction(ReconnectAction));
+        Run(context, new Intent(context, typeof(LinkService)).SetAction(ReconnectAction));
 
     // #<UNRV>
     private NoticeFeature Notices => _features.OfType<NoticeFeature>().First();
@@ -91,7 +108,13 @@ public sealed class LinkService : Service
             return StartCommandResult.NotSticky;
         }
 
-        UpdateForeground();
+        if (intent?.Action == ClosedAction && _foreground)
+        {
+            _closed = true;
+            return StartCommandResult.Sticky;
+        }
+
+        if (!_foreground) UpdateForeground();
         lock (Gate)
         {
             if (_cts is null)
@@ -179,7 +202,11 @@ public sealed class LinkService : Service
             .SetContentTitle("QuantumHub")!
             .SetContentText(Status.Length > 0 ? Status : Text.T("Связь с ПК", "Link to the PC"))!
             .SetSmallIcon(Resource.Drawable.ic_notification)!
+            // #<UNRV>
+            .SetGroup(ChannelId)!
             .SetOngoing(true)!
+            .SetOnlyAlertOnce(true)!
+            .SetDeleteIntent(PendingIntent.GetService(this, 0, new Intent(this, typeof(LinkService)).SetAction(ClosedAction), PendingIntentFlags.Immutable))!
             .SetContentIntent(PendingIntent.GetActivity(this, 0, new Intent(this, typeof(MainActivity)), PendingIntentFlags.Immutable))!
             .Build()!;
 
@@ -195,10 +222,14 @@ public sealed class LinkService : Service
         {
             StartForeground(NotificationId, notification);
         }
+
+        _foreground = true;
     }
 
     private void Shutdown()
     {
+        _foreground = false;
+        _closed = false;
         lock (Gate)
         {
             _cts?.Cancel();
@@ -309,7 +340,7 @@ public sealed class LinkService : Service
                 Connected = true;
                 _current = link;
                 _retry.Reset();
-                SetStatus(Text.T($"Подключено к {welcome.HubName}", $"Connected to {welcome.HubName}"));
+                SetStatus(Text.T($"Подключено к {welcome.HubName}", $"Connected to {welcome.HubName}"), log: true);
                 using (token.Register(() => _ = link.DisposeAsync()))
                     await link.Closed;
             }
@@ -343,7 +374,7 @@ public sealed class LinkService : Service
             }
 
             if (token.IsCancellationRequested) return;
-            SetStatus(_retry.HasNetwork ? problem : Text.T("Нет Wi-Fi. Подключусь сам, когда вернёшься в сеть.", "No Wi-Fi. Will connect when you are back on the network."));
+            SetStatus(_retry.HasNetwork ? problem : Text.T("Нет Wi-Fi. Подключусь сам, когда вернёшься в сеть.", "No Wi-Fi. Will connect when you are back on the network."), log: true);
             try
             {
                 await _retry.WaitAsync(token);
@@ -369,14 +400,17 @@ public sealed class LinkService : Service
     private void Forget(string status)
     {
         AppStore.SaveHub(this, null);
-        SetStatus(status);
+        SetStatus(status, log: true);
         Shutdown();
     }
 
-    private void SetStatus(string status)
+    /// <param name="status">Что показать.</param>
+    /// <param name="log">Записать в ленту. Промежуточные «подключаюсь» её только засоряли бы.</param>
+    private void SetStatus(string status, bool log = false)
     {
         Status = status;
-        if (Current == this && _cts is not null)
+        if (log) FeedActivity.Feed.Add(new FeedEntry(DateTimeOffset.Now, status));
+        if (Current == this && _cts is not null && !_closed)
         {
             try { UpdateForeground(); } catch (Java.Lang.Exception) { }
         }

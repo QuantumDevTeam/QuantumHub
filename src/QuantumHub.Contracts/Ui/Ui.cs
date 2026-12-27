@@ -87,6 +87,14 @@ public static class Ui
     public static UiNode IconPicker(string id) => Node("icon", id);
 
     // #<UNRV>
+    /// <summary>Кнопка выбора файла: открывает окно Windows. Полный путь приходит событием "changed".</summary>
+    /// <param name="id">Id узла.</param>
+    /// <param name="label">Надпись.</param>
+    /// <param name="extensions">Какие файлы показывать, например ".mp3". Без них — любые.</param>
+    public static UiNode FilePicker(string id, string label, params string[] extensions) =>
+        Node("file", id).Prop("label", label).Prop("extensions", string.Join(' ', extensions));
+
+    // #<UNRV>
     /// <summary>Состояние в одну строку: цветная точка, текст и кнопки справа. Меняет её <see cref="UiStateExtensions.SetStatus"/>.</summary>
     /// <param name="stateKey">Ключ строки.</param>
     /// <param name="actions">Кнопки справа.</param>
