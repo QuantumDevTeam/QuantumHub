@@ -40,10 +40,46 @@ internal static class FolderMenu
             if (await AskNameAsync(owner, name) is { } newName) Change(folders => PluginFolders.Rename(folders, name, newName));
         }));
         menu.Items.Add(IconMenu.ForFolder(owner, hub, name));
+        menu.Items.Add(Shift(Loc.T("Выше", "Move up"), "\uE74A", name, -1));
+        menu.Items.Add(Shift(Loc.T("Ниже", "Move down"), "\uE74B", name, 1));
+        menu.Items.Add(NestTo(name));
         menu.Items.Add(Item(Loc.T("Убрать папку, плагины оставить", "Remove the folder, keep the plugins"), "\uE74D", () => Change(folders => PluginFolders.Delete(folders, name))));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(NewFolder(owner));
+        menu.Items.Add(Item(Loc.T("Новая папка внутри…", "New folder inside…"), "\uE8F4", async () =>
+        {
+            if (await AskNameAsync(owner, null) is { } inner) Change(folders => PluginFolders.Nest(PluginFolders.Create(folders, inner), inner, name));
+        }));
         return menu;
+    }
+
+    // #<UNRV>
+    /// <summary>Сдвиг папки на одно место. У крайней папки пункт в её сторону выключен.</summary>
+    private static MenuFlyoutItem Shift(string text, string glyph, string name, int by)
+    {
+        var item = Item(text, glyph, () => Change(folders => PluginFolders.Shift(folders, name, by)));
+        item.IsEnabled = PluginFolders.Neighbour(GuiSettings.Current.PluginFolders, name, by) is not null;
+        return item;
+    }
+
+    // #<UNRV>
+    /// <summary>Подменю «Вложить в» для самой папки.</summary>
+    private static MenuFlyoutSubItem NestTo(string name)
+    {
+        var folders = GuiSettings.Current.PluginFolders;
+        var current = folders.FirstOrDefault(folder => folder.Name == name)?.Parent;
+        var menu = new MenuFlyoutSubItem { Text = Loc.T("Вложить в", "Put inside"), Icon = new FontIcon { Glyph = "\uE8DE" } };
+        menu.Items.Add(Place(Loc.T("Верхний уровень", "Top level"), string.Empty));
+        foreach (var folder in folders.Where(folder => !PluginFolders.IsInside(folders, folder.Name, name)))
+            menu.Items.Add(Place(PluginFolders.PathOf(folders, folder), folder.Name));
+        return menu;
+
+        RadioMenuFlyoutItem Place(string text, string parent)
+        {
+            var item = new RadioMenuFlyoutItem { Text = text, GroupName = "parent:" + name, IsChecked = parent == current };
+            item.Click += (_, _) => Change(all => PluginFolders.Nest(all, name, parent));
+            return item;
+        }
     }
 
     /// <summary>Подменю «В папку».</summary>
@@ -54,7 +90,7 @@ internal static class FolderMenu
         var folders = GuiSettings.Current.PluginFolders;
         var current = PluginFolders.FolderOf(folders, plugin)?.Name;
         var menu = new MenuFlyoutSubItem { Text = Loc.T("В папку", "Move to folder"), Icon = new FontIcon { Glyph = "\uE8DE" } };
-        foreach (var folder in folders) menu.Items.Add(Target(folder.Name, plugin, folder.Name, current));
+        foreach (var folder in folders) menu.Items.Add(Target(PluginFolders.PathOf(folders, folder), plugin, folder.Name, current));
         if (folders.Length > 0)
         {
             menu.Items.Add(Target(Loc.T("Без папки", "No folder"), plugin, null, current));

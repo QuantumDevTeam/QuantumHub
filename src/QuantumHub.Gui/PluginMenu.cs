@@ -18,6 +18,9 @@ internal sealed class PluginMenu
     /// <summary>Префикс тега пункта, ведущего на плагин.</summary>
     public const string TagPrefix = "plugin:";
 
+    /// <summary>Начало тега папки, дальше название внешней.</summary>
+    private const string FolderTag = "folder:";
+
     private readonly NavigationView _nav;
     private readonly NavigationViewItemHeader _header;
     private readonly HubConnection _hub;
@@ -67,15 +70,7 @@ internal sealed class PluginMenu
         var top = new List<object>();
         var used = new HashSet<(string?, string)>();
         _broken.Clear();
-        foreach (var folder in folders)
-        {
-            var inside = PluginFolders.Inside(folder, visible);
-            if (inside.Any(IsBroken)) _broken.Add(folder.Name);
-            var item = FolderItem(folder.Name);
-            ShowIcon(item, folder.Icon, string.Empty, FolderGlyph);
-            Sync(item.MenuItems, 0, inside.Select(plugin => PluginItem(folder.Name, plugin, used)).ToList());
-            top.Add(item);
-        }
+        foreach (var folder in PluginFolders.Children(folders, string.Empty)) top.Add(ShowFolder(folders, folder, visible, used));
 
         top.AddRange(PluginFolders.Loose(folders, visible).Select(plugin => PluginItem(null, plugin, used)));
         Sync(_nav.MenuItems, _nav.MenuItems.IndexOf(_header) + 1, top);
@@ -86,12 +81,31 @@ internal sealed class PluginMenu
         ApplyOpen();
     }
 
+    // #<UNRV>
+    /// <summary>Наполняет пункт папки: сначала вложенные папки, потом плагины.</summary>
+    private NavigationViewItem ShowFolder(PluginFolder[] folders, PluginFolder folder, IReadOnlyList<PluginInfo> visible, HashSet<(string?, string)> used)
+    {
+        var inner = PluginFolders.Children(folders, folder.Name);
+        var plugins = PluginFolders.Inside(folder, visible);
+        var item = FolderItem(folder);
+        var wanted = new List<object>();
+        foreach (var child in inner) wanted.Add(ShowFolder(folders, child, visible, used));
+        wanted.AddRange(plugins.Select(plugin => PluginItem(folder.Name, plugin, used)));
+
+        if (plugins.Any(IsBroken) || inner.Any(child => _broken.Contains(child.Name))) _broken.Add(folder.Name);
+        ShowIcon(item, folder.Icon, string.Empty, FolderGlyph);
+        Sync(item.MenuItems, 0, wanted);
+        return item;
+    }
+
     /// <summary>Хранилище иконок поменялось: при следующем показе они загрузятся заново.</summary>
     public void ForgetIcons() => _icons.Clear();
 
-    private NavigationViewItem FolderItem(string name)
+    private NavigationViewItem FolderItem(PluginFolder folder)
     {
-        if (_folders.TryGetValue(name, out var item))
+        var name = folder.Name;
+        // Переложенная папка это новый пункт, как и плагин: готовый между уровнями не переставить.
+        if (_folders.TryGetValue(name, out var item) && (string)item.Tag == FolderTag + folder.Parent)
         {
             item.ContextFlyout = FolderMenu.ForFolder(_nav, _hub, name);
             return item;
@@ -101,6 +115,7 @@ internal sealed class PluginMenu
         item = new NavigationViewItem
         {
             Content = name,
+            Tag = FolderTag + folder.Parent,
             Icon = new FontIcon { Glyph = FolderGlyph },
             SelectsOnInvoked = false,
             ContextFlyout = FolderMenu.ForFolder(_nav, _hub, name),
