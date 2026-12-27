@@ -17,6 +17,9 @@ public sealed record PresenceSnapshot(
 /// <summary>Одно изменение главного статуса.</summary>
 public sealed record PresenceChange(long UnixMs, string? StatusId, string? Label);
 
+/// <summary>Ручной статус в ответе manual.get.</summary>
+public sealed record ManualStatus(string Id, string Label, string Color, bool Active);
+
 /// <summary>Одно условие статуса.</summary>
 public sealed record StatusCondition(
     string Kind,

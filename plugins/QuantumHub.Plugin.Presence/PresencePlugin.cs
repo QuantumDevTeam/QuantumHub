@@ -1,8 +1,6 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Plugin;
-using QuantumHub.Contracts.Proto;
 using QuantumHub.Contracts.Ui;
 
 namespace QuantumHub.Plugin.Presence;
@@ -21,20 +19,6 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
     private const string Audio = "cap:audio.devices";
     private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(2);
 
-    private static readonly StatusDefinition[] DefaultStatuses =
-    [
-        new("deep-flow", "Deep Flow", "#3E9BFF", HoldSeconds: 30, Match: "all", Conditions:
-        [
-            new("process", Processes: ["rider64", "rider", "code", "devenv", "idea64"], ForSeconds: 300),
-            new("idle", Seconds: 120, Negate: true),
-        ]),
-        new("dnd", "Не беспокоить", "#E5484D", HoldSeconds: 15, Match: "all", Conditions:
-        [
-            new("volume", Number: 30, ForSeconds: 3),
-            new("sound"),
-        ]),
-    ];
-
     private readonly PresenceEngine _engine = new();
     private readonly SemaphoreSlim _publish = new(1, 1);
     private readonly Lock _inputGate = new();
@@ -43,7 +27,7 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
 
     private IPluginContext _context = null!;
     private CompanionProcess? _hud;
-    private List<StatusDefinition> _definitions = [];
+    private StatusStore _store = null!;
     private bool _enabled = true;
     private bool _needsSound;
     private bool _volumeAvailable;
@@ -63,25 +47,17 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
     public async Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
-        _definitions = LoadDefinitions();
+        _store = new StatusStore(context.Config, context.Logger.Warning);
+        _store.Load();
         _enabled = context.Config.Get("enabled", true);
-        _needsSound = NeedsSound(_definitions);
+        _needsSound = NeedsSound(_store.Statuses);
         _historyPath = Path.Combine(context.Paths.DataDir, "history.json");
         LoadHistory();
 
         context.Config.Changed += OnConfigChanged;
         context.Bus.Handle("presence.get", (_, _) =>
             ValueTask.FromResult(HubPayload.Json(_lastSnapshot ?? Snapshot())));
-        context.Bus.Handle("statuses.get", (_, _) =>
-            ValueTask.FromResult(HubPayload.Json(_definitions)));
-        context.Bus.Handle("statuses.set", (request, _) =>
-        {
-            var definitions = request.Payload.AsJson<StatusDefinition[]>();
-            Validate(definitions);
-            _definitions = definitions!.ToList();
-            SetDefinitionsConfigured(request.Payload.AsText());
-            return ValueTask.FromResult(HubPayload.Empty);
-        });
+        HandleStatuses(context.Bus);
         context.Bus.Handle("enabled.set", (request, _) =>
         {
             _enabled = request.Payload.AsJson<EnabledRequest>()?.Enabled ?? true;
@@ -128,6 +104,48 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         Evaluate(force: true);
     }
 
+    // #<UNRV>
+    /// <summary>Методы страницы «Статусы» и ручных статусов.</summary>
+    private void HandleStatuses(IHubBus bus)
+    {
+        bus.Handle("statuses.get", (_, _) => ValueTask.FromResult(HubPayload.Json(_store.Statuses)));
+        bus.Handle("statuses.set", (request, _) =>
+        {
+            // Пересчёт сделает OnConfigChanged.
+            _store.Save(request.Payload.AsJson<StatusDefinition[]>());
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
+        bus.Handle("statuses.draft.get", (_, _) => ValueTask.FromResult(HubPayload.Json(_store.GetDraft())));
+        bus.Handle("statuses.draft.set", (request, _) =>
+        {
+            _store.SetDraft(request.Payload.AsJson<StatusDefinition[]>());
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
+        bus.Handle("statuses.draft.clear", (_, _) =>
+        {
+            _store.ClearDraft();
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
+        bus.Handle("statuses.test", async (request, token) =>
+        {
+            var conditions = request.Payload.AsJson<StatusCondition[]>() ?? [];
+            // Обычно звук опрашивается, только если он нужен сохранённому статусу.
+            if (!_needsSound && conditions.Any(condition => condition.Kind == "sound")) await ReadSoundAsync(token);
+            var inputs = Inputs();
+            return HubPayload.Json(conditions.Select(condition => PresenceEngine.Holds(condition, inputs)).ToArray());
+        });
+        bus.Handle("manual.get", (_, _) => ValueTask.FromResult(HubPayload.Json(_store.Statuses
+            .Where(status => status is { Manual: true, Enabled: true })
+            .Select(status => new ManualStatus(status.Id, status.Label, status.Color, _store.ManualActive.Contains(status.Id)))
+            .ToArray())));
+        bus.Handle("manual.set", (request, _) =>
+        {
+            var manual = request.Payload.AsJson<ManualRequest>();
+            _store.SetManual(manual?.Id, manual?.Active ?? false);
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
+    }
+
     private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     private void OnWindow(HubEvent e)
@@ -159,24 +177,18 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         Evaluate();
     }
 
+    // #<UNRV>
     private void OnConfigChanged(string key)
     {
-        if (key == "statuses")
+        // Черновик ни на что не влияет, пока его не сохранят.
+        if (key == StatusStore.DraftKey) return;
+        if (key is StatusStore.StatusesKey or StatusStore.ManualKey)
         {
-            _definitions = LoadDefinitions();
-            _needsSound = NeedsSound(_definitions);
-            _engine.Reset();
+            _store.Load();
+            _needsSound = NeedsSound(_store.Statuses);
         }
 
         _enabled = _context.Config.Get("enabled", true);
-        Evaluate(force: true);
-    }
-
-    private void SetDefinitionsConfigured(string json)
-    {
-        _context.Config.Set("statuses", json);
-        _needsSound = NeedsSound(_definitions);
-        _engine.Reset();
         Evaluate(force: true);
     }
 
@@ -223,8 +235,11 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
 
     private async Task RefreshSoundAsync(CancellationToken token)
     {
-        if (!_needsSound) return;
+        if (_needsSound) await ReadSoundAsync(token);
+    }
 
+    private async Task ReadSoundAsync(CancellationToken token)
+    {
         var sessions = (await TryCallAsync(Audio, "sessions.list", token))?.AsJson<List<AudioSessionInfo>>();
         var playing = sessions?.Any(session => !session.Muted && session.Peak > 0.001) ?? false;
         lock (_inputGate) _soundPlaying = playing;
@@ -265,11 +280,16 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
 
     private PresenceSnapshot Snapshot()
     {
+        // Движок хранит состояние, поэтому считать на нём можно только по очереди.
+        lock (_inputGate) return _engine.Evaluate(_store.Statuses, Inputs(), _enabled, HudSettings());
+    }
+
+    private PresenceInputs Inputs()
+    {
         lock (_inputGate)
         {
-            var input = new PresenceInputs(_volume, _volumeAvailable, _muted, _soundPlaying,
-                _process, _idleSeconds, _vrActive, Now());
-            return _engine.Evaluate(_definitions, input, _enabled, HudSettings());
+            return new PresenceInputs(_volume, _volumeAvailable, _muted, _soundPlaying,
+                _process, _idleSeconds, _vrActive, Now(), _store.ManualActive);
         }
     }
 
@@ -319,27 +339,6 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
         SaveHistory();
     }
 
-    private List<StatusDefinition> LoadDefinitions()
-    {
-        var raw = _context.Config.Get("statuses", string.Empty) ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            var defaults = DefaultStatuses.ToList();
-            _context.Config.Set("statuses", HubPayload.Json(DefaultStatuses).AsText());
-            return defaults;
-        }
-
-        try
-        {
-            return (JsonSerializer.Deserialize<StatusDefinition[]>(raw, HubPayload.JsonOptions) ?? []).ToList();
-        }
-        catch (JsonException ex)
-        {
-            _context.Logger.Warning(Loc.T($"Не удалось прочитать статусы: {ex.Message}", $"Could not read the statuses: {ex.Message}"));
-            return DefaultStatuses.ToList();
-        }
-    }
-
     private void LoadHistory()
     {
         try
@@ -376,39 +375,4 @@ public sealed class PresencePlugin : IHubPlugin, IDependencyAware
     private static bool NeedsSound(IEnumerable<StatusDefinition> definitions) =>
         definitions.Any(definition => definition.Enabled && !definition.Manual
             && (definition.Conditions ?? []).Any(condition => condition.Kind == "sound"));
-
-    private static void Validate(StatusDefinition[]? definitions)
-    {
-        if (definitions is null)
-            throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Пустой список статусов.", "Empty status list."));
-
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var definition in definitions)
-        {
-            if (string.IsNullOrWhiteSpace(definition.Id) || !ids.Add(definition.Id))
-                throw new HubCallException(StatusCode.InvalidArgument, Loc.T($"Плохой id статуса: {definition.Id}.", $"Bad status id: {definition.Id}."));
-            if (string.IsNullOrWhiteSpace(definition.Label))
-                throw new HubCallException(StatusCode.InvalidArgument, Loc.T("У статуса должен быть текст.", "A status needs a label."));
-            if (!Regex.IsMatch(definition.Color ?? string.Empty, "^#[0-9A-Fa-f]{6}$"))
-                throw new HubCallException(StatusCode.InvalidArgument, Loc.T($"Плохой цвет: {definition.Color}.", $"Bad color: {definition.Color}."));
-            if (definition.Match is not ("all" or "any"))
-                throw new HubCallException(StatusCode.InvalidArgument, Loc.T("match должен быть all или any.", "match must be all or any."));
-            if (definition.HoldSeconds is < 0 or > 86_400)
-                throw new HubCallException(StatusCode.InvalidArgument, Loc.T("holdSeconds вне диапазона.", "holdSeconds is out of range."));
-
-            foreach (var condition in definition.Conditions ?? [])
-            {
-                if (condition.Kind is not ("volume" or "sound" or "process" or "idle" or "vr" or "manual"))
-                    throw new HubCallException(StatusCode.InvalidArgument, Loc.T($"Неизвестное условие: {condition.Kind}.", $"Unknown condition: {condition.Kind}."));
-                if (condition.Kind == "volume" && condition.Number is < 0 or > 100)
-                    throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Громкость должна быть от 0 до 100.", "Volume must be from 0 to 100."));
-                if (condition.Kind == "idle" && condition.Seconds is < 0)
-                    throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Простой не может быть отрицательным.", "Idle seconds cannot be negative."));
-                if (condition.ForSeconds is < 0)
-                    throw new HubCallException(StatusCode.InvalidArgument, Loc.T("forSeconds не может быть отрицательным.", "forSeconds cannot be negative."));
-                if (condition.Kind == "process" && condition.Processes is not { Count: > 0 })
-                    throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Условию process нужен хотя бы один процесс.", "A process condition needs at least one process."));
-            }
-        }
-    }
 }

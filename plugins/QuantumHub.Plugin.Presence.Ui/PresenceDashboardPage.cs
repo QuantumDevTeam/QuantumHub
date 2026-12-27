@@ -53,6 +53,9 @@ public sealed class PresenceDashboardPage : INativePluginPage
         previewCard.Children.Add(toggle);
         root.Children.Add(PresenceUi.Card(previewCard));
 
+        var manual = new ManualStatuses(host, ShowError);
+        root.Children.Add(manual.View);
+
         var historyCard = new StackPanel { Spacing = 8 };
         historyCard.Children.Add(new TextBlock
         {
@@ -84,7 +87,7 @@ public sealed class PresenceDashboardPage : INativePluginPage
                 return;
             }
 
-            since.Text = $"{PresenceUi.FormatSince(primary.SinceUnixMs)} · {primary.Label}";
+            since.Text = $"{StatusText.Elapsed(DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeMilliseconds(primary.SinceUnixMs))} · {primary.Label}";
         }
 
         async Task LoadHistoryAsync()
@@ -178,6 +181,7 @@ public sealed class PresenceDashboardPage : INativePluginPage
                     if (!loaded) return;
                     Apply(next);
                     _ = LoadHistoryAsync();
+                    _ = manual.RefreshAsync();
                 });
             });
 
@@ -202,6 +206,7 @@ public sealed class PresenceDashboardPage : INativePluginPage
             }
 
             await LoadHistoryAsync();
+            await manual.RefreshAsync();
         };
 
         root.Unloaded += (_, _) =>

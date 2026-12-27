@@ -1,7 +1,7 @@
 namespace QuantumHub.Plugin.Presence;
 
 /// <summary>Одно правило статуса.</summary>
-/// <param name="Kind">volume | sound | process | idle | vr | manual.</param>
+/// <param name="Kind">volume | sound | process | idle | vr.</param>
 /// <param name="Negate">Инвертировать условие.</param>
 /// <param name="Number">Порог громкости в процентах.</param>
 /// <param name="Seconds">Порог простоя в секундах.</param>
@@ -21,7 +21,7 @@ public sealed record StatusCondition(
 /// <param name="Color">Цвет точки, #RRGGBB.</param>
 /// <param name="Enabled">Включён ли статус.</param>
 /// <param name="Badge">Показывать вместе с главным, а не соревноваться за него.</param>
-/// <param name="Manual">Ручной статус: условия не проверяются.</param>
+/// <param name="Manual">Ручной статус: его включает человек, условия не проверяются.</param>
 /// <param name="HoldSeconds">Сколько держать после пропадания условия.</param>
 /// <param name="Match">all или any.</param>
 /// <param name="Conditions">Условия появления.</param>
@@ -56,6 +56,18 @@ public sealed record PresenceSnapshot(
 
 /// <summary>Одно изменение главного статуса для микроистории.</summary>
 public sealed record PresenceChange(long UnixMs, string? StatusId, string? Label);
+
+/// <summary>Ручной статус в ответе manual.get.</summary>
+/// <param name="Id">Id статуса.</param>
+/// <param name="Label">Текст.</param>
+/// <param name="Color">Цвет точки.</param>
+/// <param name="Active">Включён ли сейчас.</param>
+public sealed record ManualStatus(string Id, string Label, string Color, bool Active);
+
+/// <summary>Запрос manual.set.</summary>
+/// <param name="Id">Id ручного статуса.</param>
+/// <param name="Active">Включить или выключить.</param>
+public sealed record ManualRequest(string Id, bool Active);
 
 /// <summary>Запрос enabled.set.</summary>
 public sealed record EnabledRequest(bool Enabled);
