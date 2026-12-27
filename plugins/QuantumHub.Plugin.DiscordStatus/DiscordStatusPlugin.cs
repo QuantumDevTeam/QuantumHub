@@ -79,7 +79,7 @@ public sealed class DiscordStatusPlugin : IHubPlugin, IDependencyAware, IUiProvi
             if (options.ClientId.Length == 0)
             {
                 await _context.Bus.CallAsync(Presence, "app.unregister", HubPayload.Json(new { }), CallTimeout, token);
-                Show(Loc.T("Укажи Client ID своего приложения Discord в настройках", "Set the Client ID of your Discord application in the settings"));
+                Show(UiLevel.Warning, Loc.T("Укажи Client ID своего приложения Discord в настройках", "Set the Client ID of your Discord application in the settings"));
                 return;
             }
 
@@ -95,17 +95,17 @@ public sealed class DiscordStatusPlugin : IHubPlugin, IDependencyAware, IUiProvi
             if (activity is null)
             {
                 await _context.Bus.CallAsync(Presence, "app.clear", HubPayload.Json(new { }), CallTimeout, token);
-                Show(Loc.T("Напиши хотя бы одну строку статуса в настройках", "Write at least one status line in the settings"));
+                Show(UiLevel.Warning, Loc.T("Напиши хотя бы одну строку статуса в настройках", "Write at least one status line in the settings"));
                 return;
             }
 
             await _context.Bus.CallAsync(Presence, "app.update", HubPayload.Json(new JsonObject { ["activity"] = activity }), CallTimeout, token);
-            Show(Loc.T("Передан в Discord. Очередь и соединение видны в плагине Discord, вкладка «Приложения»",
+            Show(UiLevel.Ok, Loc.T("Передан в Discord. Очередь и соединение видны в плагине Discord, вкладка «Приложения»",
                 "Handed to Discord. The queue and the connection are on the Apps tab of the Discord plugin"));
         }
         catch (HubCallException ex)
         {
-            Show(ex.Message);
+            Show(UiLevel.Error, ex.Message);
             if (ex.Status != StatusCode.InvalidArgument) _context.Logger.Warning(ex.Message);
         }
         catch (OperationCanceledException)
@@ -118,13 +118,13 @@ public sealed class DiscordStatusPlugin : IHubPlugin, IDependencyAware, IUiProvi
         }
     }
 
-    private void Show(string status) => _context.Ui.Set("status", status);
+    private void Show(string level, string status) => _context.Ui.SetStatus("status", level, status);
 
     /// <inheritdoc/>
     public IEnumerable<UiPage> GetPages()
     {
         yield return Ui.Page("main", "Discord Status", "E8BD",
-            Ui.Card(Loc.T("Состояние", "Status"), null, Ui.BoundText("status")),
+            Ui.Status("status"),
             Ui.Text(Loc.T(
                 "Текст, картинки и позиция задаются на вкладке «Настройки». Включить, выключить и поставить своё время показа можно и в плагине Discord, если там несколько аппов.",
                 "Text, images and slot are set on the Settings tab. You can also turn it on and off and set its own time in the Discord plugin when there are several apps."),
