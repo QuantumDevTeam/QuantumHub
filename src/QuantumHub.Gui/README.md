@@ -17,6 +17,9 @@
 | `Services/HubConnection.cs` | Связь с хабом, поиск и запуск его exe |
 | `Services/PendingInstalls.cs` | Файлы плагинов, открытые из проводника |
 | `Services/GuiSettings.cs` | Настройки окна. Без WinUI, поэтому проверяется тестами |
+| `Services/PluginFolders.cs` | Папки плагинов: правила и раскладка. Без WinUI, хранятся в `GuiSettings`, хаб про них не знает |
+| `PluginMenu.cs`, `FolderMenu.cs` | Плагины и папки в меню слева, команды папок |
+| `Pages/PluginFolderCard.cs` | Папка на странице «Плагины» и перетаскивание |
 | `Services/WindowPlacement.cs` | Размер и место окна |
 | `Services/NativeUiLoader.cs` | Загрузка UI-DLL плагина |
 | `Services/TrayIcon.cs` | Значок и его меню на чистом WinAPI |
