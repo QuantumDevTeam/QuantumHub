@@ -171,7 +171,7 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
 
         PushState();
         ShowPlayers(sessions);
-        if (change != MusicChange.None || current?.State != previous?.State)
+        if (change != MusicChange.None || current?.State != previous?.State || _tracker.Seeked)
             _ = _context.Bus.PublishAsync(ChangedTopic, CurrentTrack() is { } track ? HubPayload.Json(track) : HubPayload.Empty);
 
         if (change is not (MusicChange.None or MusicChange.Stopped) && current is not null) await NotifyAsync(current, change);

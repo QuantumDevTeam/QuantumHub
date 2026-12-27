@@ -45,6 +45,7 @@ public sealed class SmtcMediaSource : IDisposable
             {
                 session.PlaybackInfoChanged += OnPlaybackChanged;
                 session.MediaPropertiesChanged += OnPropertiesChanged;
+                session.TimelinePropertiesChanged += OnTimelineChanged;
                 _hooked.Add(session);
             }
         }
@@ -56,6 +57,7 @@ public sealed class SmtcMediaSource : IDisposable
         {
             session.PlaybackInfoChanged -= OnPlaybackChanged;
             session.MediaPropertiesChanged -= OnPropertiesChanged;
+            session.TimelinePropertiesChanged -= OnTimelineChanged;
         }
 
         _hooked.Clear();
@@ -64,6 +66,9 @@ public sealed class SmtcMediaSource : IDisposable
     private void OnPlaybackChanged(SmtcSession sender, PlaybackInfoChangedEventArgs args) => Changed?.Invoke();
 
     private void OnPropertiesChanged(SmtcSession sender, MediaPropertiesChangedEventArgs args) => Changed?.Invoke();
+
+    // #<UNRV>
+    private void OnTimelineChanged(SmtcSession sender, TimelinePropertiesChangedEventArgs args) => Changed?.Invoke();
 
     /// <summary>Читает все сессии.</summary>
     public async Task<IReadOnlyList<MediaSession>> ReadAsync()

@@ -177,6 +177,7 @@ context.Bus.Handle(HubLink.RunMethod, async (request, _) =>
 | `icons:music/note` | хранилище плагина [Icons](../plugins/QuantumHub.Plugin.Icons/README.md): общий набор, иконки других плагинов, картинки пользователя |
 
 Поле `icons` кладёт картинки плагина в это же хранилище. На своей странице иконку показывает узел `icon`, а выбрать её даёт `Ui.IconPicker`.
+Файл выбирает `Ui.FilePicker`: он открывает окно Windows и присылает путь событием `changed`.
 
 ## Файлы и ссылки
 

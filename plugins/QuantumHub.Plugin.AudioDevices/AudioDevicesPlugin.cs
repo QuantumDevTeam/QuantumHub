@@ -32,11 +32,18 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
     /// <summary>Открыта ли страница плагина. Пока нет, читать приложения и устройства для неё незачем.</summary>
     private volatile bool _pageOpen;
 
+    // #<UNRV>
+    /// <summary>Событие: поменялась громкость ПК. Тело как у volume.get.</summary>
+    public const string VolumeTopic = "audio.volume.changed";
+    private static readonly TimeSpan VolumeDelay = TimeSpan.FromMilliseconds(100);
+    private int _volumePending;
+
     /// <inheritdoc/>
     public Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
         _volume = new MasterVolume();
+        _volume.Changed += OnVolumeChanged;
         _meters = new MicMeterPool(id => new WasapiMicMeter(id), TimeProvider.System, context.Logger.Warning);
         context.Bus.Handle("devices.list", (_, _) => ValueTask.FromResult(HubPayload.Json(_audio.List())));
         context.Bus.Handle("devices.current", (_, _) => ValueTask.FromResult(HubPayload.Json(_audio.Current())));
@@ -178,6 +185,21 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
         {
             // Плагин останавливается.
         }
+    }
+
+    // #<UNRV>
+    /// <summary>Ползунок в Windows сообщает о каждом шаге. Наружу уходит одно событие на все, что случились за <see cref="VolumeDelay"/>.</summary>
+    private void OnVolumeChanged()
+    {
+        if (Interlocked.Exchange(ref _volumePending, 1) == 0) _ = PublishVolumeAsync();
+    }
+
+    // #<UNRV>
+    private async Task PublishVolumeAsync()
+    {
+        await Task.Delay(VolumeDelay);
+        Interlocked.Exchange(ref _volumePending, 0);
+        await _context.Bus.PublishAsync(VolumeTopic, HubPayload.Json(_volume.Current));
     }
 
     private void CheckForChange()

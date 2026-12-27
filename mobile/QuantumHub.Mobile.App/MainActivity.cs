@@ -160,6 +160,10 @@ public sealed class MainActivity : Activity
             card.AddView(toggle);
         }
 
+        var events = Flat(Text.T("Последние события   ›", "Recent events   ›"), Muted);
+        events.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
+        events.Click += (_, _) => StartActivity(new Intent(this, typeof(FeedActivity)));
+        card.AddView(events);
         return card;
     }
 

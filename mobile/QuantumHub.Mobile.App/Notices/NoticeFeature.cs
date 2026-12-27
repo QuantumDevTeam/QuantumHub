@@ -4,6 +4,7 @@ using Android.App;
 using Android.Content;
 using Android.Graphics;
 using Android.Graphics.Drawables;
+using Android.OS;
 using QuantumHub.Mobile.Protocol;
 
 namespace QuantumHub.Mobile.App;
@@ -28,7 +29,7 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
     private const int MaxImage = 512;
 
     private readonly Lock _gate = new();
-    private readonly Dictionary<NoticeKey, PhoneNotice> _ongoing = [];
+    private readonly Dictionary<NoticeKey, ShownNotice> _ongoing = [];
     private readonly Dictionary<NoticeKey, MediaPlayerNotice> _players = [];
     /// <summary>Смахнутые пользователем.</summary>
     private readonly HashSet<NoticeKey> _closed = [];
@@ -73,8 +74,9 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
     {
         lock (_gate)
         {
-            foreach (var (key, notice) in _ongoing.ToList())
+            foreach (var (key, shown) in _ongoing.ToList())
             {
+                var notice = shown.Now;
                 if (Allowed(notice)) Post(key, notice);
                 else Cancel(key);
             }
@@ -109,11 +111,13 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
     {
         if (body.GetProperty("notice").Deserialize<PhoneNotice>(LinkJson.Options) is not { } notice) return;
         var key = new NoticeKey(body.GetProperty("owner").GetString() ?? string.Empty, notice.Id);
+        // Постоянные (плеер, ход работы) видно и так, а лента помнит то, что исчезает.
+        if (!notice.Ongoing) FeedActivity.Feed.Add(new FeedEntry(DateTimeOffset.Now, notice.Title, notice.Text, key.Tag));
         lock (_gate)
         {
             // Смахнутое постоянное не возвращается с каждым обновлением. Но музыку включили снова — значит, плеер опять нужен.
             if (!notice.Ongoing || (notice.Media is { Playing: true } && !WasPlaying(key))) _closed.Remove(key);
-            if (notice.Ongoing) _ongoing[key] = notice;
+            if (notice.Ongoing) _ongoing[key] = new ShownNotice(notice, SystemClock.ElapsedRealtime());
             else _ongoing.Remove(key);
             if (Allowed(notice) && !_closed.Contains(key)) Post(key, notice);
         }
@@ -124,7 +128,7 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
         lock (_gate) Remove(key);
     }
 
-    private bool WasPlaying(NoticeKey key) => _ongoing.TryGetValue(key, out var before) && before.Media is { Playing: true };
+    private bool WasPlaying(NoticeKey key) => _ongoing.TryGetValue(key, out var before) && before.Notice.Media is { Playing: true };
 
     private bool Allowed(PhoneNotice notice) => notice.Media is null ? AppStore.ShowNotices(service) : AppStore.ShowPlayer(service);
 
@@ -153,13 +157,16 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
         var builder = new Notification.Builder(service, channel)
             .SetSmallIcon(Resource.Drawable.ic_notification)!
             .SetColor(Look.Accent)!
+            // #<UNRV>
+            // У каждого своя группа: без неё Android складывает всё в одну пачку, и связь с ПК закрывает собой остальные.
+            .SetGroup(key.Tag)!
             .SetContentTitle(notice.Title)!
             .SetContentText(notice.Text)!
             .SetLargeIcon(image)!
             .SetOnlyAlertOnce(notice.Ongoing)!
             .SetOngoing(notice.Ongoing && notice.Media is not { Playing: false })!
             .SetAutoCancel(!notice.Ongoing)!
-            .SetContentIntent(PendingIntent.GetActivity(service, 0, new Intent(service, typeof(MainActivity)), PendingIntentFlags.Immutable))!
+            .SetContentIntent(notice.Ongoing ? PendingIntent.GetActivity(service, 0, new Intent(service, typeof(MainActivity)), PendingIntentFlags.Immutable) : FeedActivity.Open(service))!
             .SetDeleteIntent(Send(key, ClosedAction, string.Empty))!;
 
         if (notice.Media is { } media)
@@ -190,7 +197,8 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
         var intent = new Intent(service, typeof(LinkService)).SetAction(kind)
             .SetData(Android.Net.Uri.Parse($"notice:{Uri.EscapeDataString(key.Tag)}/{Uri.EscapeDataString(action)}"))
             .PutExtra(OwnerExtra, key.Owner).PutExtra(IdExtra, key.Id).PutExtra(ActionExtra, action);
-        return PendingIntent.GetForegroundService(service, 0, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+        // Не GetForegroundService: он заставил бы службу заново показать уведомление о связи, даже если его смахнули.
+        return PendingIntent.GetService(service, 0, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
     }
 
     private void Press(NoticeKey key, string action) => _ = Task.Run(async () =>

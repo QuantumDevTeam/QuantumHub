@@ -95,9 +95,16 @@ public sealed class MusicTracker
 {
     /// <summary>Пауза в самом конце трека: это смена трека, а не пользователь нажал на паузу.</summary>
     private const double EndOfTrackSec = 1.5;
+    // #<UNRV>
+    /// <summary>Плееры округляют время. Скачок меньше этого — ещё не перемотка.</summary>
+    private const double SeekSec = 2;
 
     /// <summary>Текущий трек или <see langword="null"/>, если плеера нет.</summary>
     public MediaSession? Current { get; private set; }
+
+    // #<UNRV>
+    /// <summary>Последнее обновление застало тот же трек в другом месте: его перемотали.</summary>
+    public bool Seeked { get; private set; }
 
     /// <summary>Обновляет состояние.</summary>
     /// <param name="sessions">Все приложения, сообщившие о себе системе.</param>
@@ -108,6 +115,8 @@ public sealed class MusicTracker
     {
         var next = Pick(sessions, apps);
         var previous = Current;
+        Seeked = next is not null && previous is not null && next.Title == previous.Title && next.Artist == previous.Artist
+                 && Math.Abs(next.PositionAt(now) - previous.PositionAt(now)) > SeekSec;
 
         if (next is null)
         {
