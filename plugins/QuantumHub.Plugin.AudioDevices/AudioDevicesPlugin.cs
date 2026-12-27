@@ -6,7 +6,7 @@ using QuantumHub.Contracts.Ui;
 namespace QuantumHub.Plugin.AudioDevices;
 
 /// <summary>
-/// Отдаёт звуковые устройства наружу как возможность audio.devices. Смену устройства замечает, кто бы её
+/// Отдаёт звуковые устройства и воспроизведение наружу как возможность audio.devices. Смену устройства замечает, кто бы её
 /// ни сделал: плагин, другая программа или сам пользователь.
 /// </summary>
 [HubPlugin]
@@ -18,6 +18,7 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
     private const int FadeStepMs = 20;
 
     private readonly WasapiAudioDevices _audio = new();
+    private readonly PlaybackService _playback = new();
     private readonly Lock _gate = new();
     private IPluginContext _context = null!;
     private MicMeterPool _meters = null!;
@@ -64,6 +65,8 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
             return ValueTask.FromResult(HubPayload.Json(MicLevels(ids ?? [])));
         });
 
+        _playback.Register(context.Bus);
+
         CheckForChange();
         _stop = new CancellationTokenSource();
         _loop = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
@@ -75,6 +78,7 @@ public sealed class AudioDevicesPlugin : IHubPlugin, IUiProvider
     {
         if (_stop is not null) await _stop.CancelAsync();
         if (_loop is not null) await _loop;
+        _playback.Dispose();
         _meters.Dispose();
         _volume.Dispose();
     }

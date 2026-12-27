@@ -4,25 +4,26 @@ using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.Contracts.Ui;
 
-namespace QuantumHub.Plugin.Sound;
+namespace QuantumHub.Plugin.AudioDevices;
 
 /// <summary>
 /// Проигрыватель на NAudio. Все звуки сводятся в один поток: они не мешают друг другу и звучат
 /// одновременно. Формат файла разбирает Media Foundation, поэтому подходят WAV, MP3, AAC/M4A, WMA
-/// и FLAC — те, для которых в Windows есть декодер.
+/// и FLAC — те, для которых в Windows есть декодер. У каждого владельца свои звуки и своя громкость.
 /// </summary>
 /// <remarks>
 /// Звуковой поток читает микшер, держа его внутренний замок, поэтому брать в нём <see cref="_gate"/> нельзя:
-/// <see cref="PlayAsync"/> берёт те же замки в обратном порядке. Всё, что следует за концом звука, делается вне его.
+/// <see cref="Play"/> берёт те же замки в обратном порядке. Всё, что следует за концом звука, делается вне его.
 /// </remarks>
-internal sealed class NaudioAudioOutput : IAudioOutput
+internal sealed class PlaybackMixer : IDisposable
 {
     private static readonly WaveFormat MixerFormat = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2);
 
     private readonly Lock _gate = new();
     private readonly MixingSampleProvider _mixer = new(MixerFormat) { ReadFully = true };
-    private readonly VolumeSampleProvider _master;
-    private readonly Dictionary<ISampleProvider, NaudioPlayback> _active = [];
+    private readonly Dictionary<ISampleProvider, Playback> _active = [];
+    /// <summary>Громкость владельцев. Кого здесь нет, у того она полная.</summary>
+    private readonly Dictionary<string, double> _gains = new(StringComparer.Ordinal);
     private readonly LimiterSampleProvider _limited;
     private readonly Func<ISampleProvider, IOutputDevice> _openDevice;
     private IOutputDevice? _device;
@@ -30,52 +31,57 @@ internal sealed class NaudioAudioOutput : IAudioOutput
     private long _nextId;
 
     /// <summary>Создаёт проигрыватель для устройства вывода по умолчанию.</summary>
-    public NaudioAudioOutput() : this(source => new WasapiOutputDevice(source))
+    public PlaybackMixer() : this(source => new WasapiOutputDevice(source))
     {
     }
 
     // #<UNRV>
     /// <summary>Создаёт проигрыватель.</summary>
     /// <param name="openDevice">Открывает устройство, которое сразу играет переданный звук.</param>
-    public NaudioAudioOutput(Func<ISampleProvider, IOutputDevice> openDevice)
+    public PlaybackMixer(Func<ISampleProvider, IOutputDevice> openDevice)
     {
         _openDevice = openDevice;
-        _master = new VolumeSampleProvider(_mixer);
-        // Ограничитель последний: общая громкость тоже влияет на то, есть ли что ограничивать.
-        _limited = new LimiterSampleProvider(_master);
+        _limited = new LimiterSampleProvider(_mixer);
         _mixer.MixerInputEnded += OnMixerInputEnded;
     }
 
-    /// <inheritdoc/>
-    public double MasterGain
+    // #<UNRV>
+    /// <summary>Задаёт громкость всех звуков владельца, в том числе уже играющих.</summary>
+    /// <param name="owner">Владелец.</param>
+    /// <param name="gain">Громкость от 0 до 1.</param>
+    public void SetGain(string owner, double gain)
     {
-        get => _master.Volume;
-        set => _master.Volume = (float)Math.Clamp(value, 0, 1);
+        lock (_gate)
+        {
+            if (gain >= 1) _gains.Remove(owner);
+            else _gains[owner] = gain;
+            foreach (var playback in _active.Values.Where(playback => playback.Owner == owner)) playback.SetOwnerGain(gain);
+        }
     }
 
-    /// <inheritdoc/>
-    public async ValueTask<IPlayback> PlayAsync(ISoundSource source, PlaybackSettings settings, CancellationToken token)
+    // #<UNRV>
+    /// <summary>Начинает воспроизведение и возвращает управление, не дожидаясь конца.</summary>
+    /// <param name="source">Что играть.</param>
+    /// <param name="settings">Владелец, громкость и повтор.</param>
+    /// <exception cref="HubCallException">Звук не читается или нет устройства.</exception>
+    public IPlayback Play(PlaybackSource source, PlaybackSettings settings)
     {
         ThrowIfDisposed();
-
-        var stream = await source.OpenAsync(token);
+        Stream? stream = null;
         WaveStream? reader = null;
-        var handedOver = false;
         try
         {
-            if (settings.Loop && !stream.CanSeek)
-                throw new HubCallException(StatusCode.InvalidArgument,
-                    Loc.T($"Повторять можно только звук, который умеет перематываться: {source.Name}.",
-                        $"Only a seekable sound can loop: {source.Name}."));
-
+            stream = source.Open();
             reader = new StreamMediaFoundationReader(stream);
-            var input = BuildInput(reader, settings);
-            var playback = new NaudioPlayback(this, $"snd-{Interlocked.Increment(ref _nextId)}", input, reader, stream);
+            var volume = BuildInput(reader, settings.Loop);
+            var input = new FillSampleProvider(volume);
+            var playback = new Playback(this, $"snd-{Interlocked.Increment(ref _nextId)}", settings, volume, input, reader, stream);
 
             lock (_gate)
             {
                 ThrowIfDisposed();
                 EnsureDevice();
+                playback.SetOwnerGain(_gains.GetValueOrDefault(settings.Owner, 1));
                 _active.Add(input, playback);
                 try
                 {
@@ -88,49 +94,34 @@ internal sealed class NaudioAudioOutput : IAudioOutput
                 }
             }
 
-            handedOver = true;
             return playback;
         }
         catch (Exception ex)
         {
-            if (!handedOver)
-            {
-                reader?.Dispose();
-                await stream.DisposeAsync();
-            }
-
-            if (ex is HubCallException or OperationCanceledException) throw;
+            reader?.Dispose();
+            stream?.Dispose();
+            if (ex is HubCallException) throw;
             throw new HubCallException(StatusCode.InvalidArgument,
                 Loc.T($"Не удалось прочитать {source.Name}: {ex.Message}", $"Could not read {source.Name}: {ex.Message}"));
         }
     }
 
-    /// <inheritdoc/>
-    public async ValueTask BeepAsync(BeepSettings settings, CancellationToken token)
-    {
-        try
-        {
-            // Console.Beep занимает системный динамик и не прерывается, поэтому уводим его с потока хаба.
-            await Task.Run(() => Console.Beep(settings.Frequency, settings.DurationMs), token);
-        }
-        catch (PlatformNotSupportedException)
-        {
-            throw new HubCallException(StatusCode.FailedPrecondition,
-                Loc.T("Системный бип на этой системе недоступен.", "The system beep is not available on this system."));
-        }
-    }
+    // #<UNRV>
+    /// <summary>Останавливает звук. Чужой или уже закончившийся id ничего не делает.</summary>
+    /// <param name="owner">Кто просит.</param>
+    /// <param name="id">Id звука.</param>
+    public void Stop(string owner, string id) =>
+        GetActive().FirstOrDefault(playback => playback.Owner == owner && playback.Id == id)?.Stop();
 
-    /// <inheritdoc/>
-    public void StopAll()
-    {
-        // По одному, а не весь микс разом: звук, который добавили в этот миг, должен играть дальше.
-        foreach (var playback in GetActive()) playback.Stop();
-    }
+    // #<UNRV>
+    /// <summary>Останавливает все звуки владельца.</summary>
+    /// <param name="owner">Чьи звуки.</param>
+    public void StopAll(string owner) => Stop(GetActive().Where(playback => playback.Owner == owner));
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        List<NaudioPlayback> active;
+        List<Playback> active;
         IOutputDevice? device;
         lock (_gate)
         {
@@ -151,10 +142,10 @@ internal sealed class NaudioAudioOutput : IAudioOutput
 
     // #<UNRV>
     /// <summary>Собирает цепочку до формата микшера: повтор, каналы, частота, громкость.</summary>
-    private static ISampleProvider BuildInput(WaveStream reader, PlaybackSettings settings)
+    private static VolumeSampleProvider BuildInput(WaveStream reader, bool loop)
     {
         var samples = reader.ToSampleProvider();
-        if (settings.Loop) samples = new LoopSampleProvider(samples, () => reader.Position = 0);
+        if (loop) samples = new LoopSampleProvider(samples, () => reader.Position = 0);
         if (samples.WaveFormat.Channels == 1)
             samples = new MonoToStereoSampleProvider(samples);
         else if (samples.WaveFormat.Channels != MixerFormat.Channels)
@@ -165,12 +156,12 @@ internal sealed class NaudioAudioOutput : IAudioOutput
         if (samples.WaveFormat.SampleRate != MixerFormat.SampleRate)
             samples = new WdlResamplingSampleProvider(samples, MixerFormat.SampleRate);
 
-        return new FillSampleProvider(new VolumeSampleProvider(samples) { Volume = (float)Math.Clamp(settings.Gain, 0, 1) });
+        return new VolumeSampleProvider(samples);
     }
 
     // #<UNRV>
     /// <summary>
-    /// Открывает устройство при первом звуке: без звуковой карты плагин всё равно должен загрузиться.
+    /// Открывает устройство при первом звуке: пока никто не играет, оно не занято.
     /// Вызывается под <see cref="_gate"/>.
     /// </summary>
     private void EnsureDevice()
@@ -216,7 +207,7 @@ internal sealed class NaudioAudioOutput : IAudioOutput
         }
 
         // Иначе эти звуки ждали бы нового устройства и зазвучали бы совсем не вовремя.
-        StopAll();
+        Stop(GetActive());
     }
 
     // #<UNRV>
@@ -227,7 +218,7 @@ internal sealed class NaudioAudioOutput : IAudioOutput
     /// <summary>Звук доиграл: забывает его и закрывает файл.</summary>
     private void Complete(ISampleProvider input)
     {
-        NaudioPlayback? playback;
+        Playback? playback;
         lock (_gate)
         {
             if (!_active.Remove(input, out playback)) return;
@@ -237,13 +228,19 @@ internal sealed class NaudioAudioOutput : IAudioOutput
     }
 
     /// <summary>Убирает звук из микшера, когда его останавливают снаружи.</summary>
-    private void Detach(NaudioPlayback playback)
+    private void Detach(Playback playback)
     {
         lock (_gate) _active.Remove(playback.Input);
         _mixer.RemoveMixerInput(playback.Input);
     }
 
-    private List<NaudioPlayback> GetActive()
+    /// <summary>По одному, а не весь микс разом: звук, который добавили в этот миг, должен играть дальше.</summary>
+    private static void Stop(IEnumerable<Playback> playbacks)
+    {
+        foreach (var playback in playbacks) playback.Stop();
+    }
+
+    private List<Playback> GetActive()
     {
         lock (_gate) return [.. _active.Values];
     }
@@ -251,9 +248,11 @@ internal sealed class NaudioAudioOutput : IAudioOutput
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     /// <summary>Звук, который уже играет в микшере.</summary>
-    private sealed class NaudioPlayback(
-        NaudioAudioOutput owner,
+    private sealed class Playback(
+        PlaybackMixer owner,
         string id,
+        PlaybackSettings settings,
+        VolumeSampleProvider volume,
         ISampleProvider input,
         WaveStream reader,
         Stream stream) : IPlayback
@@ -265,7 +264,12 @@ internal sealed class NaudioAudioOutput : IAudioOutput
 
         public bool IsPlaying => Volatile.Read(ref _stopped) == 0;
 
+        internal string Owner => settings.Owner;
+
         internal ISampleProvider Input => input;
+
+        /// <summary>Применяет громкость владельца поверх громкости самого звука.</summary>
+        internal void SetOwnerGain(double gain) => volume.Volume = (float)(settings.Gain * gain);
 
         public void Stop()
         {

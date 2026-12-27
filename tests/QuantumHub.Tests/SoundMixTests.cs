@@ -3,6 +3,7 @@ using System.Diagnostics;
 using NAudio.Wave;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Proto;
+using QuantumHub.Plugin.AudioDevices;
 using QuantumHub.Plugin.Sound;
 using Xunit;
 
@@ -17,17 +18,17 @@ public sealed class SoundMixTests
     public async Task Sounds_can_end_while_others_start()
     {
         FakeDevice? device = null;
-        using var output = new NaudioAudioOutput(source => device = new FakeDevice(source));
-        await PlayAsync(output, WavAudio.Tone(440, 20));
+        using var output = new PlaybackMixer(source => device = new FakeDevice(source));
+        Play(output, WavAudio.Tone(440, 20));
         using var stop = new CancellationTokenSource();
         var render = Task.Run(() =>
         {
             while (!stop.IsCancellationRequested) device!.Pull(480);
         });
 
-        var starts = Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+        var starts = Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
         {
-            for (var i = 0; i < 75; i++) await PlayAsync(output, WavAudio.Tone(660, 20));
+            for (var i = 0; i < 75; i++) Play(output, WavAudio.Tone(660, 20));
         })));
 
         await starts.WaitAsync(TimeSpan.FromSeconds(30));
@@ -36,11 +37,11 @@ public sealed class SoundMixTests
     }
 
     [Fact]
-    public async Task Loud_sounds_together_stay_below_the_limit()
+    public void Loud_sounds_together_stay_below_the_limit()
     {
         FakeDevice? device = null;
-        using var output = new NaudioAudioOutput(source => device = new FakeDevice(source));
-        foreach (var frequency in new[] { 440, 550, 660 }) await PlayAsync(output, WavAudio.Tone(frequency, 500, Rate, 0.8));
+        using var output = new PlaybackMixer(source => device = new FakeDevice(source));
+        foreach (var frequency in new[] { 440, 550, 660 }) Play(output, WavAudio.Tone(frequency, 500, Rate, 0.8));
 
         var samples = device!.Pull(Rate / 2);
 
@@ -48,11 +49,11 @@ public sealed class SoundMixTests
     }
 
     [Fact]
-    public async Task A_single_sound_keeps_its_level()
+    public void A_single_sound_keeps_its_level()
     {
         FakeDevice? device = null;
-        using var output = new NaudioAudioOutput(source => device = new FakeDevice(source));
-        await PlayAsync(output, WavAudio.Tone(1000, 500, Rate, 0.5));
+        using var output = new PlaybackMixer(source => device = new FakeDevice(source));
+        Play(output, WavAudio.Tone(1000, 500, Rate, 0.5));
 
         Assert.Equal(0.5f, device!.Pull(Rate / 2).Max(Math.Abs), 0.01f);
     }
@@ -61,11 +62,11 @@ public sealed class SoundMixTests
     [InlineData(44100, true)]
     [InlineData(48000, true)]
     [InlineData(44100, false)]
-    public async Task A_sound_does_not_click_where_it_repeats_or_ends(int sampleRate, bool loop)
+    public void A_sound_does_not_click_where_it_repeats_or_ends(int sampleRate, bool loop)
     {
         FakeDevice? device = null;
-        using var output = new NaudioAudioOutput(source => device = new FakeDevice(source));
-        await PlayAsync(output, WavAudio.Tone(1000, 300, sampleRate, 0.5), loop);
+        using var output = new PlaybackMixer(source => device = new FakeDevice(source));
+        Play(output, WavAudio.Tone(1000, 300, sampleRate, 0.5), loop);
 
         var samples = device!.Pull(Rate * 2);
 
@@ -77,12 +78,12 @@ public sealed class SoundMixTests
     }
 
     [Fact]
-    public async Task The_level_returns_after_a_loud_moment()
+    public void The_level_returns_after_a_loud_moment()
     {
         FakeDevice? device = null;
-        using var output = new NaudioAudioOutput(source => device = new FakeDevice(source));
-        await PlayAsync(output, WavAudio.Tone(1000, 3000, Rate, 0.5));
-        await PlayAsync(output, WavAudio.Tone(700, 200, Rate, 0.9));
+        using var output = new PlaybackMixer(source => device = new FakeDevice(source));
+        Play(output, WavAudio.Tone(1000, 3000, Rate, 0.5));
+        Play(output, WavAudio.Tone(700, 200, Rate, 0.9));
 
         var samples = device!.Pull(Rate * 5 / 2);
 
@@ -94,10 +95,10 @@ public sealed class SoundMixTests
     public async Task A_sound_that_fails_while_playing_does_not_stop_the_others()
     {
         FakeDevice? device = null;
-        using var output = new NaudioAudioOutput(source => device = new FakeDevice(source));
+        using var output = new PlaybackMixer(source => device = new FakeDevice(source));
         var stream = new BreakableStream(WavAudio.Tone(440, 5000));
-        var broken = await output.PlayAsync(new StreamSource(stream), new PlaybackSettings(1, false), CancellationToken.None);
-        var healthy = await PlayAsync(output, WavAudio.Tone(660, 5000));
+        var broken = output.Play(new PlaybackSource("stream", () => stream), new PlaybackSettings("test", 1, false));
+        var healthy = Play(output, WavAudio.Tone(660, 5000));
 
         stream.Broken = true;
         var samples = device!.Pull(Rate * 4);
@@ -111,8 +112,8 @@ public sealed class SoundMixTests
     public async Task A_playing_sound_moves_to_the_new_device()
     {
         var devices = new List<FakeDevice>();
-        using var output = new NaudioAudioOutput(source => Open(devices, source));
-        await PlayAsync(output, WavAudio.Tone(440, 5000));
+        using var output = new PlaybackMixer(source => Open(devices, source));
+        Play(output, WavAudio.Tone(440, 5000));
 
         devices[0].Lose();
 
@@ -125,15 +126,15 @@ public sealed class SoundMixTests
     public async Task Without_sounds_the_new_device_opens_with_the_next_one()
     {
         var devices = new List<FakeDevice>();
-        using var output = new NaudioAudioOutput(source => Open(devices, source));
-        var playback = await PlayAsync(output, WavAudio.Tone(440, 5000));
+        using var output = new PlaybackMixer(source => Open(devices, source));
+        var playback = Play(output, WavAudio.Tone(440, 5000));
         playback.Stop();
 
         devices[0].Lose();
         await WaitAsync(() => devices[0].Disposed);
         Assert.Single(devices);
 
-        await PlayAsync(output, WavAudio.Tone(440, 50));
+        Play(output, WavAudio.Tone(440, 50));
         Assert.Equal(2, devices.Count);
     }
 
@@ -141,15 +142,40 @@ public sealed class SoundMixTests
     public async Task Without_any_device_the_sound_stops_and_the_next_call_reports_it()
     {
         var devices = new List<FakeDevice>();
-        using var output = new NaudioAudioOutput(source =>
+        using var output = new PlaybackMixer(source =>
             devices.Count == 0 ? Open(devices, source) : throw new InvalidOperationException("no device"));
-        var playback = await PlayAsync(output, WavAudio.Tone(440, 5000));
+        var playback = Play(output, WavAudio.Tone(440, 5000));
 
         devices[0].Lose();
 
         await WaitAsync(() => !playback.IsPlaying);
-        var error = await Assert.ThrowsAsync<HubCallException>(async () => await PlayAsync(output, WavAudio.Tone(440, 50)));
+        var error = Assert.Throws<HubCallException>(() => Play(output, WavAudio.Tone(440, 50)));
         Assert.Equal(StatusCode.FailedPrecondition, error.Status);
+    }
+
+    // #<UNRV>
+    [Fact]
+    public void Each_owner_has_its_own_volume_and_stops_only_its_own_sounds()
+    {
+        FakeDevice? device = null;
+        using var output = new PlaybackMixer(source => device = new FakeDevice(source));
+        output.SetGain("quiet", 0.5);
+        var quiet = Play(output, WavAudio.Tone(1000, 5000, Rate, 0.8), owner: "quiet");
+        Assert.Equal(0.4f, device!.Pull(Rate / 2).Max(Math.Abs), 0.01f);
+
+        output.SetGain("quiet", 0.25);
+        // Ограничитель задерживает звук на 2 мс, и в них ещё прежняя громкость.
+        device.Pull(480);
+        Assert.Equal(0.2f, device.Pull(Rate / 2).Max(Math.Abs), 0.01f);
+
+        var other = Play(output, WavAudio.Tone(700, 5000, Rate, 0.1), owner: "other");
+        output.StopAll("other");
+        output.Stop("other", quiet.Id);
+        Assert.False(other.IsPlaying);
+        Assert.True(quiet.IsPlaying);
+
+        output.Stop("quiet", quiet.Id);
+        Assert.False(quiet.IsPlaying);
     }
 
     private static FakeDevice Open(List<FakeDevice> devices, ISampleProvider source)
@@ -159,8 +185,8 @@ public sealed class SoundMixTests
         return device;
     }
 
-    private static async Task<IPlayback> PlayAsync(NaudioAudioOutput output, byte[] wave, bool loop = false) =>
-        await output.PlayAsync(new DataSoundSource(wave), new PlaybackSettings(1, loop), CancellationToken.None);
+    private static IPlayback Play(PlaybackMixer output, byte[] wave, bool loop = false, string owner = "test") =>
+        output.Play(new PlaybackSource("wave", () => new MemoryStream(wave)), new PlaybackSettings(owner, 1, loop));
 
     private static async Task WaitAsync(Func<bool> condition)
     {
@@ -170,13 +196,6 @@ public sealed class SoundMixTests
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), "Timed out.");
             await Task.Delay(10);
         }
-    }
-
-    private sealed class StreamSource(Stream stream) : ISoundSource
-    {
-        public string Name => "stream";
-
-        public ValueTask<Stream> OpenAsync(CancellationToken token) => ValueTask.FromResult(stream);
     }
 
     /// <summary>Файл, который в какой-то момент перестаёт читаться, как на выдернутой флешке.</summary>

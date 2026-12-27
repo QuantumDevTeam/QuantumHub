@@ -7,10 +7,10 @@ namespace QuantumHub.Plugin.Sound;
 
 /// <summary>
 /// Библиотека звуков для остальных плагинов. Сама ничего не слушает: проигрывает то, о чём попросят,
-/// из файла или из данных в памяти, сводит несколько звуков сразу и умеет пищать системным динамиком.
+/// из файла или из данных в памяти, и умеет пищать системным динамиком. Играет и сводит звуки Audio Devices.
 /// </summary>
 [HubPlugin]
-public sealed class SoundPlugin : IHubPlugin, IUiProvider
+public sealed class SoundPlugin : IHubPlugin, IDependencyAware, IUiProvider
 {
     /// <summary>Возможность, которую предоставляет плагин: <c>cap:audio.sound</c>.</summary>
     public const string Capability = "audio.sound";
@@ -30,37 +30,45 @@ public sealed class SoundPlugin : IHubPlugin, IUiProvider
     /// <summary>Ключ настройки «проигрывать звуки».</summary>
     public const string EnabledSetting = "enabled";
 
-    private readonly Lock _gate = new();
-    private readonly IAudioOutput _output = new NaudioAudioOutput();
-    private readonly Dictionary<string, IPlayback> _playing = new(StringComparer.Ordinal);
+    private const string AudioDevices = "cap:audio.devices";
+
+    private readonly SemaphoreSlim _gainGate = new(1, 1);
     private IPluginContext _context = null!;
     private SoundSourceRegistry _sources = null!;
     private string? _lastSource;
 
     /// <inheritdoc/>
-    public Task StartAsync(IPluginContext context, CancellationToken token)
+    public async Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
         _sources = new SoundSourceRegistry()
             .Add(new FileSoundSourceProvider(context.Paths.DataDir))
             .Add(new DataSoundSourceProvider());
-        _output.MasterGain = MasterGain();
         context.Config.Changed += OnConfigChanged;
+        await SendMasterGainAsync(token);
 
         context.Bus.Handle(PlayMethod, HandlePlayAsync);
         context.Bus.Handle(StopMethod, HandleStopAsync);
         context.Bus.Handle(BeepMethod, HandleBeepAsync);
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
-    public Task StopAsync(CancellationToken token)
+    public async Task StopAsync(CancellationToken token)
     {
         _context.Config.Changed -= OnConfigChanged;
-        lock (_gate) _playing.Clear();
-        _output.Dispose();
-        return Task.CompletedTask;
+        try
+        {
+            await _context.Bus.CallAsync(AudioDevices, "playback.stop", token: token);
+        }
+        catch (HubCallException)
+        {
+            // Audio Devices уже остановлен, а с ним и звуки.
+        }
     }
+
+    // #<UNRV>
+    /// <summary>Audio Devices хранит громкость в памяти и после перезапуска её не помнит.</summary>
+    public Task OnDependencyRestartedAsync(string providerId, CancellationToken token) => SendMasterGainAsync(token);
 
     private async ValueTask<HubPayload> HandlePlayAsync(HubRequest request, CancellationToken token)
     {
@@ -81,34 +89,28 @@ public sealed class SoundPlugin : IHubPlugin, IUiProvider
                 Loc.T("Громкость звука должна быть числом.", "The sound volume must be a number."));
 
         var volume = Math.Clamp(play.Volume ?? 100d, 0, 100d);
-        var playback = await _output.PlayAsync(source, new PlaybackSettings(volume / 100, play.Loop), token);
-        Remember(playback, source.Name);
-        return HubPayload.Json(new PlaySoundResponse(playback.Id, source.Name, true, null));
+        var id = await PlayAsync(source, volume / 100, play.Loop, token);
+        return HubPayload.Json(new PlaySoundResponse(id, source.Name, true, null));
     }
 
-    private ValueTask<HubPayload> HandleStopAsync(HubRequest request, CancellationToken token)
+    // #<UNRV>
+    /// <summary>Чужой или уже закончившийся id — не ошибка: останавливать нечего.</summary>
+    private async ValueTask<HubPayload> HandleStopAsync(HubRequest request, CancellationToken token)
     {
-        var stop = request.Payload.IsEmpty
-            ? new StopSoundRequest()
-            : request.Payload.AsJson<StopSoundRequest>() ?? new StopSoundRequest();
+        var stop = request.Payload.IsEmpty ? null : request.Payload.AsJson<StopSoundRequest>();
+        await _context.Bus.CallAsync(AudioDevices, "playback.stop", HubPayload.Json(new { id = stop?.Id }), token: token);
+        return HubPayload.Empty;
+    }
 
-        if (string.IsNullOrEmpty(stop.Id))
-        {
-            lock (_gate) _playing.Clear();
-            _output.StopAll();
-            return ValueTask.FromResult(HubPayload.Empty);
-        }
-
-        IPlayback? playback;
-        lock (_gate)
-        {
-            PruneFinished();
-            _playing.Remove(stop.Id, out playback);
-        }
-
-        // Чужой или уже закончившийся id — не ошибка: останавливать нечего.
-        playback?.Stop();
-        return ValueTask.FromResult(HubPayload.Empty);
+    // #<UNRV>
+    /// <summary>Просит Audio Devices проиграть звук и возвращает его id.</summary>
+    private async Task<string> PlayAsync(SoundSource source, double gain, bool loop, CancellationToken token)
+    {
+        var answer = await _context.Bus.CallAsync(AudioDevices, "playback.play",
+            HubPayload.Json(new { path = source.Path, dataBase64 = source.DataBase64, gain, loop }), token: token);
+        _lastSource = source.Name;
+        _context.Ui.Set("last", source.Name);
+        return answer.AsJson<PlaybackStarted>()!.Id;
     }
 
     private async ValueTask<HubPayload> HandleBeepAsync(HubRequest request, CancellationToken token)
@@ -120,7 +122,7 @@ public sealed class SoundPlugin : IHubPlugin, IUiProvider
 
         if (_context.Config.Get(EnabledSetting, true))
         {
-            await _output.BeepAsync(new BeepSettings(beep.Frequency, beep.DurationMs), token);
+            await SystemBeep.PlayAsync(beep.Frequency, beep.DurationMs, token);
             _context.Ui.Set("last", Loc.T($"бип {beep.Frequency} Гц", $"beep {beep.Frequency} Hz"));
         }
 
@@ -147,32 +149,40 @@ public sealed class SoundPlugin : IHubPlugin, IUiProvider
 
     private void OnConfigChanged(string key)
     {
-        if (key == VolumeSetting) _output.MasterGain = MasterGain();
+        if (key == VolumeSetting) _ = ApplyVolumeAsync();
     }
 
-    private void Remember(IPlayback playback, string source)
+    // #<UNRV>
+    private async Task ApplyVolumeAsync()
     {
-        lock (_gate)
+        try
         {
-            PruneFinished();
-            _playing[playback.Id] = playback;
-            _lastSource = source;
+            await SendMasterGainAsync(CancellationToken.None);
         }
-
-        _context.Ui.Set("last", source);
+        catch (Exception ex)
+        {
+            _context.Logger.Warning(Loc.T($"Не удалось сменить громкость: {ex.Message}", $"Could not change the volume: {ex.Message}"));
+        }
     }
 
-    /// <summary>Убирает из словаря звуки, которые уже доиграли. Вызывается под <see cref="_gate"/>.</summary>
-    private void PruneFinished()
+    // #<UNRV>
+    /// <summary>По одному, и настройка читается перед самой отправкой: ползунок меняет её часто, а остаться должно последнее.</summary>
+    private async Task SendMasterGainAsync(CancellationToken token)
     {
-        foreach (var id in _playing.Where(pair => !pair.Value.IsPlaying).Select(pair => pair.Key).ToList())
-            _playing.Remove(id);
+        await _gainGate.WaitAsync(token);
+        try
+        {
+            await _context.Bus.CallAsync(AudioDevices, "playback.gain", HubPayload.Json(new { gain = MasterGain() }), token: token);
+        }
+        finally
+        {
+            _gainGate.Release();
+        }
     }
 
     /// <inheritdoc/>
     public IEnumerable<UiPage> GetPages()
     {
-        lock (_gate) PruneFinished();
         _context.Ui.Set("last", _lastSource ?? Loc.T("пока ничего", "nothing yet"));
         yield return Ui.Page("main", 
             Loc.T("Звук", "Sound"), "E767",
@@ -205,7 +215,7 @@ public sealed class SoundPlugin : IHubPlugin, IUiProvider
         try
         {
             if (!_context.Config.Get(EnabledSetting, true)) return;
-            await _output.BeepAsync(new BeepSettings(880, 200), CancellationToken.None);
+            await SystemBeep.PlayAsync(880, 200, CancellationToken.None);
             _context.Ui.Set("last", Loc.T("бип 880 Гц", "beep 880 Hz"));
         }
         catch (Exception ex)
@@ -219,10 +229,9 @@ public sealed class SoundPlugin : IHubPlugin, IUiProvider
         try
         {
             if (!_context.Config.Get(EnabledSetting, true)) return;
-            var source = new DataSoundSource(WavAudio.Tone(660, 600));
-            var playback = await _output.PlayAsync(source, new PlaybackSettings(Gain: 1, Loop: false),
-                CancellationToken.None);
-            Remember(playback, source.Name);
+            var tone = Convert.ToBase64String(WavAudio.Tone(660, 600));
+            var source = new SoundSource(Loc.T("проверочный сигнал", "test tone"), DataBase64: tone);
+            await PlayAsync(source, gain: 1, loop: false, CancellationToken.None);
         }
         catch (Exception ex)
         {
