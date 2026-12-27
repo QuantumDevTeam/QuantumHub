@@ -40,6 +40,51 @@ public sealed class IconTests
         Assert.Throws<InvalidDataException>(() => painter.Resize([0, 0, 1, 0, 9, 0, 1, 2], 48));
     }
 
+    [Fact]
+    public void Svg_keeps_its_colors_styles_and_transparency()
+    {
+        using var painter = new IconPainter();
+
+        // Красный квадрат слева, правая половина пустая. Цвет задан классом, как делают редакторы.
+        var styled = Pixels(painter.Resize("""
+            <?xml version="1.0"?><!-- editor --><svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20">
+            <style>/* x */ .a, .b { fill: #ff0000 }</style><rect class="b" width="10" height="20"/></svg>
+            """u8.ToArray(), 40));
+        Assert.Equal((255, 0, 0, 255), At(styled, 40, 10, 20));
+        Assert.Equal(0, At(styled, 40, 30, 20).A);
+
+        // Символ без своего цвета не должен стать чёрным.
+        var symbol = Pixels(painter.Resize("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path fill="currentColor" d="M0 0h10v10H0z"/></svg>"""u8.ToArray(), 16));
+        Assert.Equal((0x8A, 0x91, 0x9C, 255), At(symbol, 16, 8, 8));
+
+        // Широкая картинка вписывается, а не растягивается.
+        var wide = Pixels(painter.Resize("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10" fill="#00f"/></svg>"""u8.ToArray(), 40));
+        Assert.Equal((0, 0, 255, 255), At(wide, 40, 20, 20));
+        Assert.Equal(0, At(wide, 40, 20, 4).A);
+
+        // Полупрозрачный цвет не темнеет.
+        var half = At(Pixels(painter.Resize("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff" fill-opacity="0.5"/></svg>"""u8.ToArray(), 16)), 16, 8, 8);
+        Assert.InRange(half.A, 126, 129);
+        Assert.InRange(half.R, 250, 255);
+
+        Assert.Throws<InvalidDataException>(() => painter.Resize("<svg xmlns=\"http://www.w3.org/2000/svg\"><rect"u8.ToArray(), 48));
+        Assert.Throws<InvalidDataException>(() => painter.Resize("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"u8.ToArray(), 48));
+    }
+
+    private static byte[] Pixels(byte[] png)
+    {
+        var frame = System.Windows.Media.Imaging.BitmapFrame.Create(new MemoryStream(png));
+        var pixels = new byte[frame.PixelWidth * frame.PixelHeight * 4];
+        new System.Windows.Media.Imaging.FormatConvertedBitmap(frame, System.Windows.Media.PixelFormats.Bgra32, null, 0).CopyPixels(pixels, frame.PixelWidth * 4, 0);
+        return pixels;
+    }
+
+    private static (int R, int G, int B, int A) At(byte[] pixels, int side, int x, int y)
+    {
+        var i = (y * side + x) * 4;
+        return (pixels[i + 2], pixels[i + 1], pixels[i], pixels[i + 3]);
+    }
+
     [Theory]
     [InlineData("icons:music/note", "music", "note")]
     [InlineData("icons:my/Моя картинка", "my", "Моя картинка")]
