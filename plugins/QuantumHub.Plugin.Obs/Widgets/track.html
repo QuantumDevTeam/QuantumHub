@@ -7,7 +7,7 @@
 </head>
 <body>
   <div class="card" id="card">
-    <div class="picture" id="picture" hidden><img id="cover" alt=""><div class="pause"><i></i><i></i></div></div>
+    <div class="picture music"><img id="cover" alt=""><div class="pause"><i></i><i></i></div></div>
     <div class="text">
       <div class="title" id="title"></div>
       <div class="subtitle" id="artist"></div>
@@ -25,11 +25,19 @@
       el("title").textContent = track.title;
       el("artist").textContent = track.artist;
       el("artist").hidden = !track.artist;
-      if (track.cover) cover.src = "/cover?id=" + track.cover;
-      else { el("picture").hidden = true; paint(card, cover, "dark"); }
+      setCover(track.cover);
     }
-    cover.onload = () => { el("picture").hidden = false; paint(card, cover, look.colors); };
-    cover.onerror = () => { el("picture").hidden = true; paint(card, cover, "dark"); };
+
+    // Обложка приходит позже названия. Место под неё есть всегда, поэтому текст не сдвигается.
+    function setCover(id) {
+      if (cover.dataset.id === (id ?? "")) return;
+      cover.dataset.id = id ?? "";
+      cover.classList.remove("ready");
+      if (id) cover.src = "/cover?id=" + id;
+      else paint(card, cover, "dark");
+    }
+    cover.onload = () => { cover.classList.add("ready"); paint(card, cover, look.colors); };
+    cover.onerror = () => { cover.dataset.id = ""; paint(card, cover, "dark"); };
 
     function progress(track) {
       el("bar").hidden = !look.progress || !(track.duration > 0);
@@ -50,7 +58,7 @@
       const recolor = look && look.colors !== state.look.colors;
       look = state.look;
       applyLook(look);
-      if (recolor && track.cover) paint(card, cover, look.colors);
+      if (recolor && cover.classList.contains("ready")) paint(card, cover, look.colors);
 
       const id = [track.title, track.artist, track.cover].join("\n");
       const same = shown === null ? false : shown.split("\n").slice(0, 2).join("\n") === [track.title, track.artist].join("\n");

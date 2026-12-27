@@ -69,6 +69,17 @@ public sealed class NotificationOverlay
         foreach (var window in _open) window.SetObs(running);
     }
 
+    // #<UNRV>
+    /// <summary>Ставит картинку в открытое окошко. Закрытое ради неё не возвращается.</summary>
+    /// <param name="key">Ключ окошка.</param>
+    /// <param name="image">Картинка в base64.</param>
+    public void SetImage(string key, string image)
+    {
+        if (!_keyed.TryGetValue(key, out var window)) return;
+        window.SetImage(image);
+        Arrange();
+    }
+
     private void Arrange()
     {
         var area = SystemParameters.WorkArea;
@@ -128,6 +139,7 @@ public sealed class NotificationWindow : Window
     private readonly DispatcherTimer _hide = new();
     private readonly Border _card;
     private NotificationPalette _palette = NotificationPalette.Dark;
+    private NotificationDisplay? _display;
     private string? _capture;
     private bool _obsRunning;
 
@@ -167,7 +179,7 @@ public sealed class NotificationWindow : Window
         var imageHost = new Grid();
         imageHost.Children.Add(_image);
         imageHost.Children.Add(_badge);
-        _picture = new Border { Width = 56, Height = 56, Margin = new Thickness(0, 0, 12, 0), Child = imageHost };
+        _picture = new Border { CornerRadius = new CornerRadius(8), Width = 56, Height = 56, Margin = new Thickness(0, 0, 12, 0), Child = imageHost };
 
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(_title);
@@ -259,22 +271,15 @@ public sealed class NotificationWindow : Window
     public void Update(NotificationDisplay display)
     {
         var request = display.Request;
+        _display = display;
         _capture = display.Capture;
         SetObs(display.ObsRunning);
         _title.Text = request.Title;
         _subtitle.Text = request.Subtitle ?? string.Empty;
         _subtitle.Visibility = string.IsNullOrEmpty(request.Subtitle) ? Visibility.Collapsed : Visibility.Visible;
 
-        var image = Decode(request.ImageBase64);
-        _image.Background = image is null ? null : new ImageBrush(image) { Stretch = Stretch.UniformToFill };
-        _picture.Visibility = image is null ? Visibility.Collapsed : Visibility.Visible;
+        ShowImage(display, Decode(request.ImageBase64), false);
         _badge.Visibility = request.Badge == "pause" ? Visibility.Visible : Visibility.Collapsed;
-        Paint(display.ColorMode switch
-        {
-            "custom" => NotificationPalette.FromHex(display.Color),
-            "picture" when image is not null => NotificationPalette.FromPixels(Sample(image)),
-            _ => NotificationPalette.Dark,
-        });
         ShowActions(request.Actions);
 
         if (!IsVisible) Show();
@@ -287,14 +292,49 @@ public sealed class NotificationWindow : Window
     }
 
     // #<UNRV>
+    /// <summary>Картинка пришла позже текста. Она появляется на своём месте, а окошко не показывается заново и дольше не висит.</summary>
+    /// <param name="base64">Картинка в base64.</param>
+    public void SetImage(string base64)
+    {
+        if (_display is not { } display || Decode(base64) is not { } image) return;
+        ShowImage(display, image, true);
+        ShowActions(display.Request.Actions);
+    }
+
+    // #<UNRV>
+    /// <summary>Ставит картинку и цвета под неё. Если картинка ещё придёт, держит для неё место.</summary>
+    private void ShowImage(NotificationDisplay display, BitmapSource? image, bool animate)
+    {
+        _image.Background = image is null ? null : new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+        _image.BeginAnimation(OpacityProperty, animate ? new DoubleAnimation(0, 1, FadeIn) : null);
+        _picture.Visibility = image is null && !display.Request.ImagePending ? Visibility.Collapsed : Visibility.Visible;
+        Paint(display.ColorMode switch
+        {
+            "custom" => NotificationPalette.FromHex(display.Color),
+            "picture" when image is not null => NotificationPalette.FromPixels(Sample(image)),
+            _ => NotificationPalette.Dark,
+        }, animate);
+    }
+
+    // #<UNRV>
     /// <summary>Красит окошко.</summary>
-    private void Paint(NotificationPalette palette)
+    private void Paint(NotificationPalette palette, bool animate)
     {
         _palette = palette;
-        _card.Background = new SolidColorBrush(palette.Back);
-        _card.BorderBrush = new SolidColorBrush(palette.Border);
-        _title.Foreground = new SolidColorBrush(palette.Text);
-        _subtitle.Foreground = new SolidColorBrush(palette.Secondary);
+        _card.Background = Brush(_card.Background, palette.Back, animate);
+        _card.BorderBrush = Brush(_card.BorderBrush, palette.Border, animate);
+        _title.Foreground = Brush(_title.Foreground, palette.Text, animate);
+        _subtitle.Foreground = Brush(_subtitle.Foreground, palette.Secondary, animate);
+        _picture.Background = new SolidColorBrush(Color.FromArgb(24, palette.Text.R, palette.Text.G, palette.Text.B));
+    }
+
+    // #<UNRV>
+    /// <summary>Кисть нового цвета, при желании с плавным переходом от прежнего.</summary>
+    private static SolidColorBrush Brush(Brush? before, Color color, bool animate)
+    {
+        var brush = new SolidColorBrush(color);
+        if (animate && before is SolidColorBrush old) brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(old.Color, color, FadeIn));
+        return brush;
     }
 
     // #<UNRV>

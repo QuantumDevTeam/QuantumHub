@@ -14,6 +14,7 @@ namespace QuantumHub.Plugin.Notifications;
 /// <param name="Actions">Кнопки. Без них окошко пропускает щелчки сквозь себя, с ними ловит. Нужен <paramref name="Key"/>.</param>
 /// <param name="DurationSeconds">Сколько показывать вместо обычной настройки: кнопку надо успеть нажать.</param>
 /// <param name="Capture">Прятать ли от записи экрана: "never", "always" или "obs". Другое значение или пусто — как в настройках Notifications.</param>
+/// <param name="ImagePending">Картинка придёт позже через notify.image: место под неё занимается сразу.</param>
 public sealed record NotificationRequest(
     string? Key,
     string Title,
@@ -22,7 +23,8 @@ public sealed record NotificationRequest(
     string? Badge,
     IReadOnlyList<NotificationAction>? Actions = null,
     double? DurationSeconds = null,
-    string? Capture = null);
+    string? Capture = null,
+    bool ImagePending = false);
 
 /// <summary>Кнопка в окошке.</summary>
 /// <param name="Id">Что придёт в событии notify.action.</param>
@@ -83,6 +85,10 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
     /// <summary>Топик, по которому открытые окошки прячутся от записи или возвращаются. Тело: <see cref="ObsState"/> в JSON.</summary>
     public const string CaptureTopic = "notify.capture";
 
+    // #<UNRV>
+    /// <summary>Топик, по которому в открытом окошке появляется картинка. Тело: <see cref="NotificationImage"/> в JSON.</summary>
+    public const string ImageTopic = "notify.image";
+
     private const double MaxDurationSeconds = 120;
 
     private IPluginContext _context = null!;
@@ -121,6 +127,17 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
 
             Forget(hide.Key);
             await context.Bus.PublishAsync(HideTopic, HubPayload.Json(hide), token);
+            return HubPayload.Empty;
+        });
+
+        context.Bus.Handle("notify.image", async (request, token) =>
+        {
+            var image = request.Payload.AsJson<NotificationImage>();
+            if (string.IsNullOrEmpty(image?.Key) || string.IsNullOrEmpty(image.ImageBase64))
+                throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Нужны ключ окошка и картинка.", "A notification key and an image are required."));
+
+            if (_last is { } last && last.Request.Key == image.Key) _last = last with { Request = last.Request with { ImageBase64 = image.ImageBase64 } };
+            await context.Bus.PublishAsync(ImageTopic, HubPayload.Json(image), token);
             return HubPayload.Empty;
         });
 
