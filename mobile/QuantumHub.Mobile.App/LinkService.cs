@@ -122,6 +122,8 @@ public sealed class LinkService : Service
                 _cts = new CancellationTokenSource();
                 var token = _cts.Token;
                 _ = Task.Run(() => RunAsync(token));
+                // #<UNRV>
+                _ = Task.Run(() => FreezeWatch.RunAsync(this, token));
             }
         }
 
