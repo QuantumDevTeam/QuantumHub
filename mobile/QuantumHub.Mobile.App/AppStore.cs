@@ -70,7 +70,7 @@ internal static class AppStore
     public static void SetSetupShown(Context context) => Prefs(context).Edit()!.PutBoolean("setupShown", true)!.Commit();
 
     // #<UNRV>
-    /// <summary>Открывал ли пользователь автозапуск прошивки после последней заморозки.</summary>
+    /// <summary>Открывал ли пользователь автозапуск прошивки. Включён ли он, Android не говорит.</summary>
     public static bool AutoStartOpened(Context context) => Prefs(context).GetBoolean("autoStartOpened", false);
 
     // #<UNRV>

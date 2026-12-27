@@ -26,15 +26,23 @@ internal static class SetupSteps
             Text.T("Иначе система усыпит приложение вскоре после выключения экрана.", "Otherwise the system puts the app to sleep soon after the screen goes off."),
             true, () => IgnoresBattery(context), AskBattery));
 
+        var autoStartKnown = FirmwareScreens.AutoStart(context) is not null;
         if (FirmwareScreens.AutoStart(context) is { } autoStart)
             steps.Add(new SetupStep(Text.T("Автозапуск", "Auto-start"),
-                Text.T("Прошивка замораживает приложения сама. Включи QuantumHub в списке, а в недавних приложениях поставь на него замок.",
-                    "This phone freezes apps on its own. Turn QuantumHub on in the list and lock it in the recent apps."),
+                Text.T("Чтобы связь возвращалась после перезагрузки телефона. Включи QuantumHub в списке.",
+                    "Brings the link back after the phone restarts. Turn QuantumHub on in the list."),
                 true, () => AppStore.AutoStartOpened(context), activity =>
                 {
                     AppStore.SetAutoStartOpened(activity, true);
                     Open(activity, autoStart);
                 }));
+
+        // Прошивки с автозапуском замораживают и службу на переднем плане, но не приложение с виджетом на рабочем столе.
+        steps.Add(new SetupStep(Text.T("Виджет плеера ПК", "PC player widget"),
+            autoStartKnown
+                ? Text.T("Держит связь: приложения с виджетом на рабочем столе эта прошивка не замораживает.", "Keeps the link alive: this phone does not freeze apps that have a widget on the home screen.")
+                : Text.T("Трек с ПК и кнопки прямо на рабочем столе.", "The PC track and buttons right on the home screen."),
+            autoStartKnown, () => PlayerWidget.IsPlaced(context), PlayerWidget.Pin));
 
         steps.Add(Permission(context, Android.Manifest.Permission.Camera, false, Text.T("Камера", "Camera"),
             Text.T("Чтобы показывать камеру телефона на ПК.", "To show the phone camera on the PC.")));
