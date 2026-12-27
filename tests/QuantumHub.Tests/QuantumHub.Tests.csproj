@@ -75,6 +75,10 @@
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Feed/FeedEntry.cs" Link="Linked/Phone/FeedEntry.cs" />
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Feed/EventFeed.cs" Link="Linked/Phone/EventFeed.cs" />
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Tiles/PanelModel.cs" Link="Linked/Phone/PanelModel.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Widgets/WidgetButton.cs" Link="Linked/Phone/WidgetButton.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Widgets/WidgetCell.cs" Link="Linked/Phone/WidgetCell.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Widgets/WidgetCells.cs" Link="Linked/Phone/WidgetCells.cs" />
+    <Compile Include="../../mobile/QuantumHub.Mobile.App/Widgets/WidgetPanel.cs" Link="Linked/Phone/WidgetPanel.cs" />
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Notices/PhoneNotice.cs" Link="Linked/Phone/PhoneNotice.cs" />
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Notices/PhoneNoticeAction.cs" Link="Linked/Phone/PhoneNoticeAction.cs" />
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Notices/PhoneNoticeMedia.cs" Link="Linked/Phone/PhoneNoticeMedia.cs" />

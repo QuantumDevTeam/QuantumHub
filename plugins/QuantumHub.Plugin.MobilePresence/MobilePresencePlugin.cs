@@ -36,7 +36,7 @@ public sealed class MobilePresencePlugin : PhonePanelPlugin
         var tiles = new List<PanelTile>
         {
             new(string.Empty, Loc.T("Сейчас", "Now"), state.Primary?.Label ?? Loc.T("Без статуса", "No status"), badges.Length > 0 ? badges : null, state is { Enabled: true, Primary: not null } ? "accent" : "normal", Size: "full"),
-            new("enabled", Loc.T("Показывать статусы", "Show statuses"), state.Enabled ? Loc.T("Включено", "On") : Loc.T("Выключено", "Off"), Size: "full") { Kind = PanelKind.Toggle, Checked = state.Enabled },
+            new("enabled", Loc.T("Показывать статусы", "Show statuses"), state.Enabled ? Loc.T("Включено", "On") : Loc.T("Выключено", "Off"), Size: "full") { Kind = PanelKind.Toggle, Checked = state.Enabled, Widget = manual.Count > 0 ? false : null },
         };
         if (manual.Count > 0) tiles.Add(new PanelTile(string.Empty, Loc.T("Ручные статусы", "Manual statuses"), Size: "full") { Kind = PanelKind.Header });
         tiles.AddRange(manual.Select(status => new PanelTile(ManualPrefix + status.Id, status.Active ? Loc.T("Включён", "On") : Loc.T("Выключен", "Off"), status.Label, Tone: status.Active ? "accent" : "normal")));

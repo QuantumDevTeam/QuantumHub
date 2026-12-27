@@ -43,8 +43,8 @@ public sealed class MobileAudioPlugin : PhonePanelPlugin
         var tiles = new List<PanelTile>();
         if (state.Volume.Available)
         {
-            tiles.Add(Slider("volume", Loc.T("Громкость ПК", "PC volume"), state.Volume.Level));
-            tiles.Add(new PanelTile("sound", Loc.T("Звук ПК", "PC sound"), state.Volume.Muted ? Loc.T("Выключен", "Off") : Loc.T("Включён", "On"), Size: "full") { Kind = PanelKind.Toggle, Checked = !state.Volume.Muted });
+            tiles.Add(Slider("volume", Loc.T("Громкость ПК", "PC volume"), state.Volume.Level) with { Widget = true });
+            tiles.Add(new PanelTile("sound", Loc.T("Звук ПК", "PC sound"), state.Volume.Muted ? Loc.T("Выключен", "Off") : Loc.T("Включён", "On"), Size: "full") { Kind = PanelKind.Toggle, Checked = !state.Volume.Muted, Widget = true });
         }
 
         tiles.Add(Choice("output", Loc.T("Устройство вывода", "Output"), state.Devices.Playback, state.Current.Playback));

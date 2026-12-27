@@ -46,9 +46,10 @@ internal static class SetupSteps
                     Open(activity, powerSaving);
                 }));
 
-        steps.Add(new SetupStep(Text.T("Виджет плеера ПК", "PC player widget"),
-            Text.T("Трек с ПК и кнопки прямо на рабочем столе.", "The PC track and buttons right on the home screen."),
-            false, () => PlayerWidget.IsPlaced(context), PlayerWidget.Pin));
+        steps.Add(new SetupStep(Text.T("Виджет", "Widget"),
+            Text.T("Пульт любого плагина прямо на рабочем столе: музыка, Discord, звук.", "The remote of any plugin right on the home screen: music, Discord, sound."),
+            false, () => WidgetHost.Ids(context, typeof(PanelWidget)).Length > 0 || WidgetHost.Ids(context, typeof(PlayerWidget)).Length > 0,
+            activity => WidgetHost.Pin(activity, typeof(PanelWidget))));
 
         steps.Add(Permission(context, Android.Manifest.Permission.Camera, false, Text.T("Камера", "Camera"),
             Text.T("Чтобы показывать камеру телефона на ПК.", "To show the phone camera on the PC.")));
