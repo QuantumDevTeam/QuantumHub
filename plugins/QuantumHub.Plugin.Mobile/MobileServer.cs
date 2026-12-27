@@ -61,6 +61,10 @@ public sealed partial class MobileServer : IAsyncDisposable
     private UdpClient? _discovery;
     private int _anonymous;
 
+    // #<UNRV>
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(3);
+    private readonly ConcurrentDictionary<Task, bool> _running = new();
+
     /// <summary>Создаёт сервер. Слушать он начнёт в <see cref="Start"/>.</summary>
     /// <param name="options">Настройки.</param>
     /// <param name="identity">Id и сертификат хаба.</param>
@@ -110,14 +114,14 @@ public sealed partial class MobileServer : IAsyncDisposable
     {
         _listener = new TcpListener(_options.Address, _options.Port);
         _listener.Start();
-        _ = Task.Run(AcceptLoopAsync);
+        Run(AcceptLoopAsync);
 
         if (_options.DiscoveryPort is { } discoveryPort)
         {
             _discovery = new UdpClient(AddressFamily.InterNetwork);
             _discovery.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
             _discovery.Client.Bind(new IPEndPoint(_options.Address, discoveryPort));
-            _ = Task.Run(DiscoveryLoopAsync);
+            Run(DiscoveryLoopAsync);
         }
     }
 
@@ -138,6 +142,20 @@ public sealed partial class MobileServer : IAsyncDisposable
         _listener?.Stop();
         _discovery?.Dispose();
         foreach (var session in _sessions.Values) await session.Link.DisposeAsync();
+
+        // #<UNRV>
+        // Ждём конца всех соединений: прощальное событие, ушедшее уже после остановки, не дало бы хабу выгрузить плагин.
+        // Застрявшее или упавшее соединение остановку не отменяет.
+        await Task.WhenAll(_running.Keys).WaitAsync(StopTimeout).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    // #<UNRV>
+    /// <summary>Запускает фоновую работу, конца которой дождётся остановка.</summary>
+    private void Run(Func<Task> work)
+    {
+        var task = Task.Run(work);
+        _running[task] = true;
+        _ = task.ContinueWith(done => _running.TryRemove(done, out _), TaskContinuationOptions.ExecuteSynchronously);
     }
 
     private async Task AcceptLoopAsync()
@@ -154,7 +172,7 @@ public sealed partial class MobileServer : IAsyncDisposable
                 if (_cts.IsCancellationRequested) return;
                 continue;
             }
-            _ = Task.Run(() => ServeAsync(client));
+            Run(() => ServeAsync(client));
         }
     }
 
