@@ -105,7 +105,7 @@ public sealed class ActivityPlugin : IHubPlugin, IUiProvider
                 await Task.Delay(PollInterval, token);
                 foreach (var change in _processes.Poll(IsRunning))
                 {
-                    _context.Logger.Info($"{change.Name}: {(change.Running ? Loc.T("запущен", "running") : "закрыт")}");
+                    _context.Logger.Info($"{change.Name}: {(change.Running ? Loc.T("запущен", "running") : Loc.T("закрыт", "closed"))}");
                     _ = _context.Bus.PublishAsync(ProcessTopic, HubPayload.Json(change), token);
                 }
 
