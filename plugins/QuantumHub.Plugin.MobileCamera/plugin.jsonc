@@ -68,6 +68,19 @@
       "default": true
     }
   ],
+  "companions": ["companion/QuantumHub.MobileMirror.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "camera.open", "description": "Turns on the camera of a phone and shows it on this computer.",
+      "parameters": [
+        { "name": "device", "type": "string", "description": "id from mobile.devices of qh.mobile", "required": true },
+        { "name": "camera", "type": "string", "description": "back, front or a camera id" } ],
+      "ask": true },
+    { "method": "camera.close", "description": "Turns the camera off.",
+      "parameters": [
+        { "name": "device", "type": "string", "required": true } ] },
+    { "method": "camera.sessions", "description": "Cameras that are on now." }
+  ],
   "locales": {
     "en": {
       "folder": "Phone/Phone plugins",

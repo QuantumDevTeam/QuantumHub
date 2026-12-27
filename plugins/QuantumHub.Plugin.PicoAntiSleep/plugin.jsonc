@@ -46,6 +46,18 @@
       "default": ""
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "sleep.get", "description": "Whether the Pico headset is kept awake.",
+      "returns": "{ enabled, status }" },
+    { "method": "sleep.set", "description": "Keeps the Pico headset awake or lets it sleep.",
+      "parameters": [
+        { "name": "enabled", "type": "boolean", "required": true } ],
+      "returns": "{ enabled, status }" }
+  ],
+  "events": [
+    { "topic": "vr.pico.sleep.changed", "description": "The mode or its state changed, same body as sleep.get." }
+  ],
   "locales": {
     "en": {
       "description": "Keeps a Pico headset awake: sends it a signal over ADB and Wi-Fi once a minute.",

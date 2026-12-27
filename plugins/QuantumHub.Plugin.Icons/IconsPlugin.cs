@@ -77,8 +77,8 @@ public sealed class IconsPlugin : IHubPlugin, IUiProvider
         List<UiNode> nodes =
         [
             Ui.Text(Loc.T(
-                "Любую иконку отсюда можно поставить плагину или папке: правый щелчок по ним в меню слева, «Сменить иконку…». Картинки PNG, ICO и JPG добавляются там же.",
-                "Any icon from here can be used for a plugin or a folder: right-click it in the menu on the left, \"Change icon…\". PNG, ICO and JPG pictures are added there too.")),
+                "Любую иконку отсюда можно поставить плагину или папке: правый щелчок по ним в меню слева, «Сменить иконку…». Картинки PNG, SVG, ICO и JPG добавляются там же.",
+                "Any icon from here can be used for a plugin or a folder: right-click it in the menu on the left, \"Change icon…\". PNG, SVG, ICO and JPG pictures are added there too.")),
             Ui.Card(Loc.T("Всё хранилище", "The whole library"),
                 Loc.T("Нажми, чтобы посмотреть иконки или добавить свою.", "Click to look through the icons or add yours."),
                 Ui.IconPicker("browse").Prop("value", "icons:symbol/paint")),
@@ -155,7 +155,7 @@ public sealed class IconsPlugin : IHubPlugin, IUiProvider
         }
         catch (InvalidDataException)
         {
-            throw new HubCallException(StatusCode.InvalidArgument, Loc.T($"Не удалось прочитать картинку {Path.GetFileName(path)}. Подходят PNG, ICO, JPG, BMP и GIF.", $"Could not read the picture {Path.GetFileName(path)}. PNG, ICO, JPG, BMP and GIF work."));
+            throw new HubCallException(StatusCode.InvalidArgument, Loc.T($"Не удалось прочитать картинку {Path.GetFileName(path)}. Подходят PNG, SVG, ICO, JPG, BMP и GIF.", $"Could not read the picture {Path.GetFileName(path)}. PNG, SVG, ICO, JPG, BMP and GIF work."));
         }
     }
 

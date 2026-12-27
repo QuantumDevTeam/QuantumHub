@@ -20,6 +20,32 @@
       "max": 30
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "devices.list", "description": "All sound outputs and microphones.",
+      "returns": "{ playback: [ { id, name } ], recording: [ { id, name } ] }" },
+    { "method": "devices.current", "description": "The default output and microphone.",
+      "returns": "{ playback: { id, name }, recording: { id, name } }" },
+    { "method": "devices.set", "description": "Makes a device the default one for the whole system.",
+      "parameters": [
+        { "name": "id", "type": "string", "description": "from devices.list", "required": true } ] },
+    { "method": "volume.get", "description": "The system volume.",
+      "returns": "{ level: 0..1, muted, available }" },
+    { "method": "sessions.list", "description": "Programs that have sound, with their volume.",
+      "returns": "[ { process, volume: 0..1, peak, muted } ]" },
+    { "method": "sessions.volume", "description": "Sets the volume of one program.",
+      "parameters": [
+        { "name": "process", "type": "string", "description": "from sessions.list", "required": true },
+        { "name": "volume", "type": "number", "description": "0..1", "required": true },
+        { "name": "fadeMs", "type": "number", "description": "how long to change it" } ] },
+    { "method": "mics.levels", "description": "How loud each microphone is right now. The first call only starts listening, ask again in a second.",
+      "parameters": [
+        { "name": "ids", "type": "array", "description": "device ids, all without it" } ],
+      "returns": "[ { id, name, bluetooth, isDefault, peak: 0..1, listening } ]" }
+  ],
+  "events": [
+    { "topic": "audio.default.changed", "description": "The default output or microphone changed, same body as devices.current." }
+  ],
   "locales": {
     "en": {
       "folder": "Sound",

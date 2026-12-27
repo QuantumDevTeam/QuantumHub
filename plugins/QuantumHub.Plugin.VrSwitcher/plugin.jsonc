@@ -83,6 +83,17 @@
       "max": 10
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "session.get", "description": "Whether a VR session is on and where the sound goes.",
+      "returns": "{ active, preset, onHeadset, status }" },
+    { "method": "audio.target.set", "description": "Sends the sound to the headset or back to the desktop devices.",
+      "parameters": [
+        { "name": "target", "type": "string", "description": "headset or desktop", "required": true } ] }
+  ],
+  "events": [
+    { "topic": "vr.session.changed", "description": "A VR session started or ended, same body as session.get." }
+  ],
   "locales": {
     "en": {
       "description": "While SteamVR runs, switches headphones and microphone to the VR headset, then puts everything back.",

@@ -49,27 +49,16 @@ public sealed class IconPainter : IDisposable
     });
 
     /// <summary>Вписывает картинку в квадрат, не меняя пропорций.</summary>
-    /// <param name="data">Файл картинки: PNG, ICO, JPEG, BMP или GIF.</param>
+    /// <param name="data">Файл картинки: PNG, SVG, ICO, JPEG, BMP или GIF.</param>
     /// <param name="size">Сторона в пикселях.</param>
     /// <exception cref="InvalidDataException">Это не картинка.</exception>
     public byte[] Resize(byte[] data, int size)
     {
+        if (SvgFile.Is(data)) return FitPixels(SvgPainter.Draw(SvgFile.Prepare(data), size), size, size, PremultipliedArgb, size);
         if (IcoFile.Is(data))
         {
             var image = IcoFile.Largest(data);
-            if (IcoFile.Pixels(image) is { } raw)
-            {
-                var pin = GCHandle.Alloc(raw.Pixels, GCHandleType.Pinned);
-                try
-                {
-                    Check(GdipCreateBitmapFromScan0(raw.Width, raw.Height, raw.Width * 4, Argb, pin.AddrOfPinnedObject(), out var bitmap));
-                    return Fit(bitmap, size);
-                }
-                finally
-                {
-                    pin.Free();
-                }
-            }
+            if (IcoFile.Pixels(image) is { } raw) return FitPixels(raw.Pixels, raw.Width, raw.Height, Argb, size);
 
             // Внутри либо PNG, либо старая картинка с палитрой: её целиком разберёт сама GDI+.
             if (image.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47])) data = image;
@@ -90,6 +79,21 @@ public sealed class IconPainter : IDisposable
 
     /// <summary>Выключает GDI+.</summary>
     public void Dispose() => GdiplusShutdown(_token);
+
+    /// <summary>То же, что <see cref="Fit"/>, но из готовых точек.</summary>
+    private static byte[] FitPixels(byte[] pixels, int width, int height, int format, int size)
+    {
+        var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            Check(GdipCreateBitmapFromScan0(width, height, width * 4, format, pin.AddrOfPinnedObject(), out var bitmap));
+            return Fit(bitmap, size);
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
 
     /// <summary>Рисует картинку в центре квадрата и удаляет исходную.</summary>
     private static byte[] Fit(nint source, int size)

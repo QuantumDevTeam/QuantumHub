@@ -31,6 +31,22 @@
       "default": true
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "sound.play", "description": "Plays a sound file on the default output.",
+      "parameters": [
+        { "name": "source", "type": "object", "description": "{ \"kind\": \"file\", \"path\": \"C:\\\\full\\\\path.mp3\" }", "required": true },
+        { "name": "volume", "type": "number", "description": "percent of the plugin volume, 100 by default" },
+        { "name": "loop", "type": "boolean" } ],
+      "returns": "{ id, source, played, reason }" },
+    { "method": "sound.stop", "description": "Stops one sound or all of them.",
+      "parameters": [
+        { "name": "id", "type": "string", "description": "from sound.play, all without it" } ] },
+    { "method": "sound.beep", "description": "A short beep.",
+      "parameters": [
+        { "name": "frequency", "type": "number", "description": "Hz" },
+        { "name": "durationMs", "type": "number" } ] }
+  ],
   "locales": {
     "en": {
       "folder": "Sound",
