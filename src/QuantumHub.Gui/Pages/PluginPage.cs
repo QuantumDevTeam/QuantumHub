@@ -13,6 +13,9 @@ namespace QuantumHub.Gui.Pages;
 /// <summary>Страница одного плагина. Заголовок принадлежит GUI, вкладки — плагину: декларативные или нативные.</summary>
 public sealed class PluginPage : HubPage, IPluginUiHost
 {
+    /// <summary>Id вкладки, которую хаб строит из настроек манифеста.</summary>
+    private const string SettingsPageId = "settings";
+
     private readonly string _pluginId;
     /// <summary>Здесь показывается содержимое вкладки.</summary>
     private readonly ContentControl _host = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch };
@@ -57,11 +60,15 @@ public sealed class PluginPage : HubPage, IPluginUiHost
         _shownState = plugin.State;
         var ui = await Hub.TryCallAsync<UiResponse>("hub.ui.get", new UiRequest { PluginId = _pluginId }) ?? new UiResponse();
 
+        // #<UNRV>
+        // Дальше ждать нельзя: страницу могут перестраивать дважды подряд, и содержимое попало бы в колонку два раза.
+        var header = await HeaderAsync(plugin);
+
         _column.Children.Clear();
         _renderer = null;
         _state.Clear();
         foreach (var (key, value) in ui.State) _state[key] = value;
-        _column.Children.Add(await HeaderAsync(plugin));
+        _column.Children.Add(header);
         if (plugin.State != PluginState.Running) _column.Children.Add(NotRunningBar(plugin));
         _column.Children.Add(Tabs(plugin, ui));
         _column.Children.Add(_host);
@@ -147,15 +154,25 @@ public sealed class PluginPage : HubPage, IPluginUiHost
         var bar = new SelectorBar();
         var views = new Dictionary<SelectorBarItem, Func<FrameworkElement>>();
         var native = new List<SelectorBarItem>();
+        SelectorBarItem? settings = null;
 
         foreach (var page in ui.Pages)
         {
             var item = new SelectorBarItem { Text = page.Title, Icon = new FontIcon { Glyph = Fluent.Glyph(page.Icon) } };
             views[item] = () => RenderPage(page);
             bar.Items.Add(item);
+            if (page.Id == SettingsPageId) settings = item;
         }
 
         if (ui.NativeAssembly.Length > 0 && plugin.Enabled) AddNativePages(bar, views, ui, native);
+
+        // #<UNRV>
+        // Настройки всегда последние, даже если остальные вкладки добавляет сам плагин.
+        if (settings is not null)
+        {
+            bar.Items.Remove(settings);
+            bar.Items.Add(settings);
+        }
 
         bar.SelectionChanged += (_, _) =>
         {
