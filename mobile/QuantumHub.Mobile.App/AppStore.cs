@@ -61,6 +61,23 @@ internal static class AppStore
     public static void SaveNotices(Context context, bool player, bool notices) =>
         Prefs(context).Edit()!.PutBoolean("showPlayer", player)!.PutBoolean("showNotices", notices)!.Commit();
 
+    // #<UNRV>
+    /// <summary>Показывали ли уже экран разрешений.</summary>
+    public static bool SetupShown(Context context) => Prefs(context).GetBoolean("setupShown", false);
+
+    // #<UNRV>
+    /// <summary>Экран разрешений показан: сам он больше не откроется.</summary>
+    public static void SetSetupShown(Context context) => Prefs(context).Edit()!.PutBoolean("setupShown", true)!.Commit();
+
+    // #<UNRV>
+    /// <summary>Открывал ли пользователь автозапуск прошивки после последней заморозки.</summary>
+    public static bool AutoStartOpened(Context context) => Prefs(context).GetBoolean("autoStartOpened", false);
+
+    // #<UNRV>
+    /// <summary>Запоминает, открыт ли автозапуск.</summary>
+    public static void SetAutoStartOpened(Context context, bool opened) =>
+        Prefs(context).Edit()!.PutBoolean("autoStartOpened", opened)!.Commit();
+
     /// <summary>Что телефон сообщает о себе хабу.</summary>
     public static DeviceInfo Device(Context context)
     {

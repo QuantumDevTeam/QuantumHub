@@ -7,7 +7,7 @@
     <RootNamespace>QuantumHub.Mobile.App</RootNamespace>
     <ApplicationId>com.quantumdevteam.quantumhub</ApplicationId>
     <ApplicationTitle>QuantumHub</ApplicationTitle>
-    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationVersion>3</ApplicationVersion>
     <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
     <!-- JSON идёт через рефлексию, а полный тримминг выкинул бы свойства записей. -->
     <TrimMode>partial</TrimMode>

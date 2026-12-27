@@ -19,4 +19,10 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
   <uses-feature android:name="android.hardware.camera.any" android:required="false" />
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <!-- Без этого Android 11+ скрывает, что у прошивки есть экран автозапуска. -->
+  <queries>
+    <package android:name="com.transsion.phonemaster" />
+    <package android:name="com.miui.securitycenter" />
+    <package android:name="com.huawei.systemmanager" />
+  </queries>
 </manifest>
