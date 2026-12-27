@@ -8,6 +8,8 @@ public sealed record PluginFolder
     public string Name { get; init; } = string.Empty;
     /// <summary>Id плагинов. Удалённый плагин остаётся в списке: если его поставят снова, он вернётся в свою папку.</summary>
     public string[] Plugins { get; init; } = [];
+    /// <summary>Иконка из хранилища. Пусто значит обычная папка.</summary>
+    public string Icon { get; init; } = string.Empty;
     /// <summary>Раскрыта ли папка.</summary>
     public bool Open { get; init; } = true;
 }

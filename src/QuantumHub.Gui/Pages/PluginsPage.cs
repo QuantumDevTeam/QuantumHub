@@ -27,6 +27,8 @@ public sealed class PluginsPage : HubPage
     private PluginList _plugins = new();
     /// <summary>Как плагины разложены на странице сейчас.</summary>
     private PluginFolder[] _shown = [];
+    /// <summary>С какими выбранными иконками показаны плагины.</summary>
+    private IReadOnlyDictionary<string, string> _shownIcons = GuiSettings.Current.PluginIcons;
 
     /// <summary>Создаёт страницу.</summary>
     /// <param name="hub">Связь с хабом.</param>
@@ -51,8 +53,16 @@ public sealed class PluginsPage : HubPage
         AllowDrop = true;
         DragOver += OnDragOver;
         Drop += OnDrop;
-        Loaded += (_, _) => GuiSettings.Changed += OnSettingsChanged;
-        Unloaded += (_, _) => GuiSettings.Changed -= OnSettingsChanged;
+        Loaded += (_, _) =>
+        {
+            GuiSettings.Changed += OnSettingsChanged;
+            PluginIcons.Changed += ShowPlugins;
+        };
+        Unloaded += (_, _) =>
+        {
+            GuiSettings.Changed -= OnSettingsChanged;
+            PluginIcons.Changed -= ShowPlugins;
+        };
     }
 
     /// <summary>Файл несут над страницей.</summary>
@@ -96,8 +106,8 @@ public sealed class PluginsPage : HubPage
     private void OnSettingsChanged()
     {
         var folders = GuiSettings.Current.PluginFolders;
-        var same = folders.Length == _shown.Length &&
-            folders.Zip(_shown).All(pair => pair.First.Name == pair.Second.Name && pair.First.Plugins.SequenceEqual(pair.Second.Plugins));
+        var same = ReferenceEquals(GuiSettings.Current.PluginIcons, _shownIcons) && folders.Length == _shown.Length &&
+            folders.Zip(_shown).All(pair => pair.First.Name == pair.Second.Name && pair.First.Icon == pair.Second.Icon && pair.First.Plugins.SequenceEqual(pair.Second.Plugins));
         if (!same)
         {
             ShowPlugins();
@@ -112,12 +122,13 @@ public sealed class PluginsPage : HubPage
     private void ShowPlugins()
     {
         _shown = GuiSettings.Current.PluginFolders;
+        _shownIcons = GuiSettings.Current.PluginIcons;
         _foldersButton.Flyout = FolderMenu.ForList(this, _plugins.Plugins.Select(plugin => plugin.Manifest.Id).ToList());
         _folders.Clear();
         _list.Children.Clear();
         foreach (var folder in _shown)
         {
-            var card = new PluginFolderCard(folder, PluginFolders.Inside(folder, _plugins.Plugins).Select(Row).ToList());
+            var card = new PluginFolderCard(Hub, folder, PluginFolders.Inside(folder, _plugins.Plugins).Select(Row).ToList());
             _folders.Add(card);
             _list.Children.Add(card.View);
         }
@@ -167,6 +178,7 @@ public sealed class PluginsPage : HubPage
         var remove = new MenuFlyoutItem { Text = Loc.T("Удалить", "Remove"), Icon = new FontIcon { Glyph = "" } };
         remove.Click += async (_, _) => await UninstallAsync(manifest);
         menu.Items.Add(FolderMenu.MoveTo(this, manifest.Id));
+        menu.Items.Add(IconMenu.ForPlugin(this, Hub, manifest));
         menu.Items.Add(restart);
         menu.Items.Add(remove);
         more.Flyout = menu;
@@ -175,7 +187,7 @@ public sealed class PluginsPage : HubPage
         toggle.Toggled += async (_, _) =>
             await RunAsync("hub.plugins.enable", new SetEnabledRequest { Id = manifest.Id, Enabled = toggle.IsOn });
 
-        var card = Fluent.Card(Fluent.Columns((text, Fluent.Star), (open, Fluent.Auto), (more, Fluent.Auto), (toggle, Fluent.Auto)));
+        var card = Fluent.Card(Fluent.Columns((new HubIcon(Hub, PluginIcons.Of(manifest), manifest.Id, "\uEA86", 32), Fluent.Auto), (text, Fluent.Star), (open, Fluent.Auto), (more, Fluent.Auto), (toggle, Fluent.Auto)));
         PluginFolderCard.MakeDraggable(card, manifest.Id);
         return card;
     }
