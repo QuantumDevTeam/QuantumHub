@@ -4,7 +4,7 @@
   "name": "Notifications",
   "version": "1.3.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Небольшие всплывающие окошки поверх экрана. Ими может пользоваться любой плагин.",
+  "description": "Small popups over the screen. Any plugin can use them.",
   "author": "QuantumDevTeam",
   "icon": "icons:symbol/bell",
   "service": { "assembly": "QuantumHub.Plugin.Notifications.dll" },
@@ -15,64 +15,64 @@
   "settings": [
     {
       "key": "durationSeconds",
-      "group": "Показ",
+      "group": "Display",
       "type": "number",
-      "title": "Показывать, секунд",
+      "title": "Show for, seconds",
       "default": 3,
       "min": 1,
       "max": 15
     },
     {
       "key": "capture",
-      "group": "Показ",
+      "group": "Display",
       "type": "choice",
-      "title": "Прятать от записи",
-      "description": "Окошки на экране видны, а в записи, на снимках и в демонстрации экрана их нет. «Пока запущен OBS» работает с плагином OBS. У плагинов бывает своя такая настройка.",
+      "title": "Hide from recording",
+      "description": "A popup: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin. Plugins can have their own setting.",
       "options": [ "never", "always", "obs" ],
-      "optionLabels": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "optionLabels": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
       "default": "obs"
     },
     {
       "key": "opacity",
-      "group": "Показ",
+      "group": "Display",
       "type": "number",
-      "title": "Непрозрачность, %",
+      "title": "Opacity, %",
       "default": 85,
       "min": 30,
       "max": 100
     },
     {
       "key": "colorMode",
-      "group": "Цвет",
+      "group": "Color",
       "type": "choice",
-      "title": "Цвет окошка",
-      "description": "По картинке: фон и рамка подстраиваются, например, под обложку трека. Без картинки окошко тёмное.",
+      "title": "Popup color",
+      "description": "From the picture: the background and the border follow it, for example the track cover. Without a picture the popup is dark.",
       "options": ["dark", "picture", "custom"],
-      "optionLabels": { "dark": "Тёмный", "picture": "По картинке", "custom": "Свой" },
+      "optionLabels": { "dark": "Dark", "picture": "From the picture", "custom": "Custom" },
       "default": "picture"
     },
     {
       "key": "color",
-      "group": "Цвет",
+      "group": "Color",
       "type": "string",
-      "title": "Свой цвет",
-      "description": "Например #1E90FF. Текст сам станет светлым или тёмным.",
+      "title": "Custom color",
+      "description": "For example #1E90FF. The text turns light or dark by itself.",
       "default": "#181B1F"
     },
     {
       "key": "marginRight",
-      "group": "Положение",
+      "group": "Position",
       "type": "number",
-      "title": "Отступ справа",
+      "title": "Right margin",
       "default": 20,
       "min": 0,
       "max": 400
     },
     {
       "key": "marginTop",
-      "group": "Положение",
+      "group": "Position",
       "type": "number",
-      "title": "Отступ сверху",
+      "title": "Top margin",
       "default": 20,
       "min": 0,
       "max": 400
@@ -98,39 +98,39 @@
     { "topic": "notify.action", "description": "The user pressed a button: { key, action }. Start watching before notify.show." }
   ],
   "locales": {
-    "en": {
-      "description": "Small popups over the screen. Any plugin can use them.",
+    "ru": {
+      "description": "Небольшие всплывающие окошки поверх экрана. Ими может пользоваться любой плагин.",
       "groups": {
-        "Показ": "Display",
-        "Цвет": "Color",
-        "Положение": "Position"
+        "Display": "Показ",
+        "Color": "Цвет",
+        "Position": "Положение"
       },
       "settings": {
         "durationSeconds": {
-          "title": "Show for, seconds"
+          "title": "Показывать, секунд"
         },
         "capture": {
-          "title": "Hide from recording",
-          "description": "A popup: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin. Plugins can have their own setting.",
-          "options": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+          "title": "Прятать от записи",
+          "description": "Окошки на экране видны, а в записи, на снимках и в демонстрации экрана их нет. «Пока запущен OBS» работает с плагином OBS. У плагинов бывает своя такая настройка.",
+          "options": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
         },
         "opacity": {
-          "title": "Opacity, %"
+          "title": "Непрозрачность, %"
         },
         "colorMode": {
-          "title": "Popup color",
-          "description": "From the picture: the background and the border follow it, for example the track cover. Without a picture the popup is dark.",
-          "options": { "dark": "Dark", "picture": "From the picture", "custom": "Custom" }
+          "title": "Цвет окошка",
+          "description": "По картинке: фон и рамка подстраиваются, например, под обложку трека. Без картинки окошко тёмное.",
+          "options": { "dark": "Тёмный", "picture": "По картинке", "custom": "Свой" }
         },
         "color": {
-          "title": "Custom color",
-          "description": "For example #1E90FF. The text turns light or dark by itself."
+          "title": "Свой цвет",
+          "description": "Например #1E90FF. Текст сам станет светлым или тёмным."
         },
         "marginRight": {
-          "title": "Right margin"
+          "title": "Отступ справа"
         },
         "marginTop": {
-          "title": "Top margin"
+          "title": "Отступ сверху"
         }
       }
     }

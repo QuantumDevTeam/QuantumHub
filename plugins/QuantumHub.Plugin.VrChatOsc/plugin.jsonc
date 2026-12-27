@@ -4,7 +4,7 @@
   "name": "VRChat OSC",
   "version": "1.0.1",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Связь с VRChat по OSC: чат, параметры аватара, трекеры и приём сообщений из игры. Им пользуются другие плагины.",
+  "description": "Link to VRChat over OSC: chat, avatar parameters, trackers and messages from the game. Other plugins use it.",
   "author": "QuantumDevTeam",
   "icon": "icons:system/network",
   "folder": "VR",
@@ -14,33 +14,33 @@
     {
       "key": "host",
       "type": "string",
-      "group": "Отправка",
-      "title": "Адрес VRChat",
-      "description": "Если игра на другом компьютере, укажи его адрес.",
+      "group": "Sending",
+      "title": "VRChat address",
+      "description": "If the game runs on another computer, set its address.",
       "default": "127.0.0.1"
     },
     {
       "key": "sendPort",
       "type": "number",
-      "group": "Отправка",
-      "title": "Порт отправки",
-      "description": "В VRChat по умолчанию 9000.",
+      "group": "Sending",
+      "title": "Send port",
+      "description": "VRChat uses 9000 by default.",
       "default": 9000
     },
     {
       "key": "receive",
       "type": "bool",
-      "group": "Приём",
-      "title": "Принимать сообщения из игры",
-      "description": "Параметры аватара и смена аватара. Порт может слушать только одна программа.",
+      "group": "Receiving",
+      "title": "Receive messages from the game",
+      "description": "Avatar parameters and avatar changes. Only one program can listen on the port.",
       "default": true
     },
     {
       "key": "receivePort",
       "type": "number",
-      "group": "Приём",
-      "title": "Порт приёма",
-      "description": "В VRChat по умолчанию 9001.",
+      "group": "Receiving",
+      "title": "Receive port",
+      "description": "VRChat uses 9001 by default.",
       "default": 9001
     }
   ],
@@ -65,28 +65,28 @@
       "ask": true }
   ],
   "locales": {
-    "en": {
-      "description": "Link to VRChat over OSC: chat, avatar parameters, trackers and messages from the game. Other plugins use it.",
+    "ru": {
+      "description": "Связь с VRChat по OSC: чат, параметры аватара, трекеры и приём сообщений из игры. Им пользуются другие плагины.",
       "groups": {
-        "Отправка": "Sending",
-        "Приём": "Receiving"
+        "Sending": "Отправка",
+        "Receiving": "Приём"
       },
       "settings": {
         "host": {
-          "title": "VRChat address",
-          "description": "If the game runs on another computer, set its address."
+          "title": "Адрес VRChat",
+          "description": "Если игра на другом компьютере, укажи его адрес."
         },
         "sendPort": {
-          "title": "Send port",
-          "description": "VRChat uses 9000 by default."
+          "title": "Порт отправки",
+          "description": "В VRChat по умолчанию 9000."
         },
         "receive": {
-          "title": "Receive messages from the game",
-          "description": "Avatar parameters and avatar changes. Only one program can listen on the port."
+          "title": "Принимать сообщения из игры",
+          "description": "Параметры аватара и смена аватара. Порт может слушать только одна программа."
         },
         "receivePort": {
-          "title": "Receive port",
-          "description": "VRChat uses 9001 by default."
+          "title": "Порт приёма",
+          "description": "В VRChat по умолчанию 9001."
         }
       }
     }
