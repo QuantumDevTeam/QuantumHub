@@ -4,6 +4,7 @@ using Android.Content;
 using Android.Graphics;
 using Android.Media;
 using Android.Media.Session;
+using Android.OS;
 
 namespace QuantumHub.Mobile.App;
 
@@ -20,7 +21,8 @@ internal sealed class MediaPlayerNotice : IDisposable
     public MediaPlayerNotice(Context context, Action<string> pressed)
     {
         _session = new MediaSession(context, "QuantumHub");
-        _session.SetCallback(new Callback(pressed));
+        // Уведомления приходят из сетевого потока, а своей очереди сообщений у него нет.
+        _session.SetCallback(new Callback(pressed), new Handler(Looper.MainLooper!));
     }
 
     /// <summary>Обновляет сессию и вид уведомления.</summary>
