@@ -1,6 +1,6 @@
 # Что за проекты
 
-В решении 37 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
+В решении 40 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
 ему нужно**. Хабу незачем знать про WinUI, GUI незачем уметь загружать плагины, а внешнему плагину
 незачем тянуть всё ядро.
 
@@ -104,6 +104,7 @@ flowchart TD
 | Плагин | Что делает | Предоставляет | Нужно ему |
 |---|---|---|---|
 | [User Activity](../plugins/QuantumHub.Plugin.Activity/README.md) | Окно в фокусе, процессы, простой, запущен ли VR | `user.activity` | |
+| [Presence](../plugins/QuantumHub.Plugin.Presence/README.md) | DND, Deep Flow и свои статусы, строка над панелью задач | `user.presence` | `user.activity`, `audio.devices`* |
 | [System Specs](../plugins/QuantumHub.Plugin.SystemSpecs/README.md) | Характеристики и загрузка компьютера | `system.specs`, `system.stats` | |
 | [Audio Devices](../plugins/QuantumHub.Plugin.AudioDevices/README.md) | Устройства, приложения со звуком, громкость, уровни микрофонов | `audio.devices` | |
 | [Sound](../plugins/QuantumHub.Plugin.Sound/README.md) | Проигрывает звуки по просьбе других плагинов: несколько сразу, из файла или памяти | `audio.sound` | |
@@ -135,6 +136,8 @@ flowchart BT
     Switcher["VR Switcher"] --> Audio["Audio Devices"]
     Switcher --> Activity
     Pico["Pico Sleep Mode"] --> Switcher
+    Presence --> Activity
+    Presence -.-> Audio
     Music -.-> Audio
     Music -.-> Notify["Notifications"]
     Mic["Mic Switcher"] --> Audio
@@ -145,6 +148,7 @@ flowchart BT
 Сплошная стрелка — обязательная зависимость, пунктирная — необязательная.
 
 Нативная страница [User Activity UI](../plugins/QuantumHub.Plugin.Activity.Ui/README.md) показывает, как плагин рисует свой интерфейс на WinUI.
+Так же сделан редактор статусов [Presence UI](../plugins/QuantumHub.Plugin.Presence.Ui/README.md).
 
 ### Внешние части плагинов
 
@@ -154,6 +158,7 @@ flowchart BT
 | Проект | Чья часть | Что это |
 |---|---|---|
 | [QuantumHub.Notifier](../companions/QuantumHub.Notifier/README.md) | Notifications | Всплывающие окошки |
+| [QuantumHub.PresenceHud](../companions/QuantumHub.PresenceHud/README.md) | Presence | Строка статусов над панелью задач |
 | [QuantumHub.VrChatPanel](../companions/QuantumHub.VrChatPanel/README.md) | VRChat Chatbox | Мини-окно для статуса и сообщений |
 | [QuantumHub.VrDashboard](../companions/QuantumHub.VrDashboard/README.md) | SteamVR Dashboard | Панель в меню SteamVR |
 | [QuantumHub.MobileMirror](../mobile/README.md#общее-окно) | Mobile Screen, Mobile Camera | Окна с экраном и камерой телефона |

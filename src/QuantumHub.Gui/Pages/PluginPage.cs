@@ -138,6 +138,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
     {
         var bar = new SelectorBar();
         var views = new Dictionary<SelectorBarItem, Func<FrameworkElement>>();
+        var native = new List<SelectorBarItem>();
 
         foreach (var page in ui.Pages)
         {
@@ -146,7 +147,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
             bar.Items.Add(item);
         }
 
-        if (ui.NativeAssembly.Length > 0 && plugin.Enabled) AddNativePages(bar, views, ui);
+        if (ui.NativeAssembly.Length > 0 && plugin.Enabled) AddNativePages(bar, views, ui, native);
 
         bar.SelectionChanged += (_, _) =>
         {
@@ -154,12 +155,16 @@ public sealed class PluginPage : HubPage, IPluginUiHost
             _renderer = null;
             _host.Content = SafeView(views[item]);
         };
-        if (bar.Items.Count > 0) bar.SelectedItem = bar.Items[0];
+
+        // Своя страница плагина важнее общих настроек: с неё и открываем.
+        if (native.Count > 0) bar.SelectedItem = native[0];
+        else if (bar.Items.Count > 0) bar.SelectedItem = bar.Items[0];
         return bar;
     }
 
     /// <summary>Добавляет вкладки из нативной UI-сборки.</summary>
-    private void AddNativePages(SelectorBar bar, Dictionary<SelectorBarItem, Func<FrameworkElement>> views, UiResponse ui)
+    private void AddNativePages(SelectorBar bar, Dictionary<SelectorBarItem, Func<FrameworkElement>> views,
+        UiResponse ui, List<SelectorBarItem> native)
     {
         try
         {
@@ -168,6 +173,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
                 var item = new SelectorBarItem { Text = page.Title, Icon = new FontIcon { Glyph = Fluent.Glyph(page.Icon) } };
                 views[item] = () => page.CreateView(this);
                 bar.Items.Add(item);
+                native.Add(item);
             }
         }
         catch (Exception ex)

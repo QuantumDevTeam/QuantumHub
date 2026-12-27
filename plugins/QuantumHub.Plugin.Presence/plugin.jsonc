@@ -1,0 +1,64 @@
+// Состояние пользователя: DND, Deep Flow и свои статусы. Строка над панелью задач — отдельный компаньон.
+{
+  "id": "qh.presence",
+  "name": "Presence",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Состояние пользователя: DND, Deep Flow и свои статусы. Показывает строку над панелью задач.",
+  "author": "QuantumDevTeam",
+  "service": { "assembly": "QuantumHub.Plugin.Presence.dll" },
+  "ui": { "assembly": "QuantumHub.Plugin.Presence.Ui.dll" },
+  "provides": [ { "name": "user.presence", "version": "1.0.0" } ],
+  "dependencies": [
+    { "id": "qh.activity", "version": ">=1.0.0" },
+    { "capability": "audio.devices", "optional": true, "when": "lazy" }
+  ],
+  "settings": [
+    {
+      "key": "marginRight",
+      "group": "Строка",
+      "type": "number",
+      "title": "Отступ справа",
+      "default": 20,
+      "min": 0,
+      "max": 400
+    },
+    {
+      "key": "marginBottom",
+      "group": "Строка",
+      "type": "number",
+      "title": "Отступ от панели задач",
+      "default": 8,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "maxBadges",
+      "group": "Строка",
+      "type": "number",
+      "title": "Сколько бейджей показывать",
+      "default": 3,
+      "min": 0,
+      "max": 8
+    },
+    {
+      "key": "hideInFullscreen",
+      "group": "Строка",
+      "type": "bool",
+      "title": "Скрывать в полноэкранных приложениях",
+      "default": true
+    }
+  ],
+  "locales": {
+    "en": {
+      "description": "The user's state: DND, Deep Flow and custom statuses. Shows a row above the taskbar.",
+      "groups": { "Строка": "Row" },
+      "settings": {
+        "marginRight": { "title": "Right margin" },
+        "marginBottom": { "title": "Margin above the taskbar" },
+        "maxBadges": { "title": "Badges to show" },
+        "hideInFullscreen": { "title": "Hide in fullscreen apps" }
+      }
+    }
+  }
+}
