@@ -1,93 +1,34 @@
+// #<UNRV>
 using System.Text.Json;
 using QuantumHub.Contracts.Bus;
+using QuantumHub.Contracts.Mobile;
 using QuantumHub.Contracts.Plugin;
-using QuantumHub.Contracts.Proto;
 using QuantumHub.Contracts.Ui;
 
 namespace QuantumHub.Plugin.MobileDiscord;
-
-/// <summary>Плитка пульта. Формат общий для всех пультов qh.mobile.</summary>
-/// <param name="Id">Что придёт в panel.press. Пусто — плитка только показывает.</param>
-/// <param name="Caption">Мелкая подпись сверху.</param>
-/// <param name="Value">Крупное значение.</param>
-/// <param name="Detail">Ещё строки мелко, через перевод строки.</param>
-/// <param name="Tone">normal, accent (включено) или danger (выключено то, что обычно включено).</param>
-/// <param name="Enabled">Можно ли нажать.</param>
-/// <param name="Size">half — половина ширины, full — вся.</param>
-public sealed record PanelTile(string Id, string Caption, string Value, string? Detail = null, string Tone = "normal", bool Enabled = true, string Size = "half");
-
-/// <summary>Пульт целиком: ответ panel.get.</summary>
-/// <param name="Title">Заголовок.</param>
-/// <param name="Tiles">Плитки по порядку.</param>
-public sealed record PanelModel(string Title, IReadOnlyList<PanelTile> Tiles);
 
 /// <summary>
 /// Пульт Discord на телефоне: то же, что вкладка Discord в панели SteamVR. Апп для двух плагинов сразу: состояние и
 /// команды берёт у <c>discord.remote</c>, а показывает через пульты <c>mobile.link</c>. Сам с Discord не говорит.
 /// </summary>
 [HubPlugin]
-public sealed class MobileDiscordPlugin : IHubPlugin, IDependencyAware
+public sealed class MobileDiscordPlugin : PhonePanelPlugin
 {
     private const string Remote = "cap:discord.remote";
-    private const string Link = "cap:mobile.link";
-    private const string PanelId = "discord";
-
-    private IPluginContext _context = null!;
 
     /// <inheritdoc/>
-    public async Task StartAsync(IPluginContext context, CancellationToken token)
-    {
-        _context = context;
-        context.Bus.Handle("panel.get", async (_, t) => HubPayload.Json(await BuildAsync(t)));
-        context.Bus.Handle("panel.press", async (request, t) =>
-        {
-            var press = request.Payload.AsJson<JsonElement>();
-            var tile = press.TryGetProperty("tile", out var value) ? value.GetString() : null;
-            return HubPayload.Json(new { message = await PressAsync(tile, t) });
-        });
-
-        // Discord поменялся — телефон перерисует пульт, если он открыт.
-        await context.Bus.SubscribeAsync("discord.remote.changed", e =>
-        {
-            _ = context.Bus.PublishAsync("mobile.panel.changed", HubPayload.Json(new { id = PanelId }));
-        }, token);
-        await RegisterAsync(token);
-    }
+    protected override string PanelId => "discord";
+    /// <inheritdoc/>
+    protected override string Title => "Discord";
+    /// <inheritdoc/>
+    protected override int Order => 10;
+    /// <inheritdoc/>
+    protected override IReadOnlyList<string> Topics => ["discord.remote.changed"];
 
     /// <inheritdoc/>
-    public Task StopAsync(CancellationToken token) => Task.CompletedTask;
-
-    /// <summary>Ядро телефона перезапустилось и забыло пульты: регистрируемся снова.</summary>
-    public async Task OnDependencyRestartedAsync(string providerId, CancellationToken token)
+    protected override async Task<IReadOnlyList<PanelTile>> BuildAsync(CancellationToken token)
     {
-        if (providerId == "qh.mobile") await RegisterAsync(token);
-    }
-
-    private async Task RegisterAsync(CancellationToken token)
-    {
-        try
-        {
-            await _context.Bus.CallAsync(Link, "panels.register",
-                HubPayload.Json(new { id = PanelId, title = "Discord", icon = "", order = 10 }), token: token);
-        }
-        catch (HubCallException ex)
-        {
-            _context.Logger.Warning(ex.Message);
-        }
-    }
-
-    private async Task<PanelModel> BuildAsync(CancellationToken token)
-    {
-        JsonElement state;
-        try
-        {
-            state = (await _context.Bus.CallAsync(Remote, "remote.state", timeout: TimeSpan.FromSeconds(5), token: token)).AsJson<JsonElement>();
-        }
-        catch (HubCallException ex)
-        {
-            return new PanelModel("Discord", [new PanelTile(string.Empty, "Discord", Loc.T("Пульт недоступен", "Remote unavailable"), ex.Message, "danger", false, "full")]);
-        }
-
+        var state = await ReadAsync<JsonElement>(Remote, "remote.state", token);
         var connected = Bool(state, "connected");
         var authorized = Bool(state, "authorized");
         var tiles = new List<PanelTile>();
@@ -96,13 +37,13 @@ public sealed class MobileDiscordPlugin : IHubPlugin, IDependencyAware
         {
             tiles.Add(new PanelTile("reconnect", "Discord", Loc.T("Не запущен", "Not running"),
                 Loc.T("Запусти Discord на ПК. Нажми, чтобы переподключиться.", "Start Discord on the PC. Tap to reconnect."), "danger", true, "full"));
-            return new PanelModel("Discord", tiles);
+            return tiles;
         }
         if (!authorized)
         {
             tiles.Add(new PanelTile("authorize", "Discord", Loc.T("Нужна авторизация", "Authorization needed"),
                 Loc.T("Нажми: окно разрешения откроется в Discord на ПК.", "Tap: the permission window opens in Discord on the PC."), "accent", true, "full"));
-            return new PanelModel("Discord", tiles);
+            return tiles;
         }
 
         var ping = state.TryGetProperty("pingMs", out var p) && p.ValueKind == JsonValueKind.Number ? $" · {p.GetInt32()} ms" : string.Empty;
@@ -137,7 +78,7 @@ public sealed class MobileDiscordPlugin : IHubPlugin, IDependencyAware
             tiles.Add(new PanelTile(string.Empty, Loc.T("Канал", "Channel"), Loc.T("Не в голосовом канале", "Not in a voice channel"), Size: "full"));
         }
 
-        return new PanelModel("Discord", tiles);
+        return tiles;
     }
 
     private static string Member(JsonElement member)
@@ -147,9 +88,10 @@ public sealed class MobileDiscordPlugin : IHubPlugin, IDependencyAware
         return (marks + name).Trim();
     }
 
-    private async Task<string?> PressAsync(string? tile, CancellationToken token)
+    /// <inheritdoc/>
+    protected override async Task<string?> PressAsync(PanelPress press, CancellationToken token)
     {
-        var (method, body) = tile switch
+        var (method, body) = press.Tile switch
         {
             "mute" => ("voice.mute", (object?)new { }),
             "deafen" => ("voice.deafen", new { }),
@@ -162,22 +104,15 @@ public sealed class MobileDiscordPlugin : IHubPlugin, IDependencyAware
         };
         if (method is null) return null;
 
-        try
+        var reply = await Context.Bus.CallAsync(Remote, method, body is null ? HubPayload.Empty : HubPayload.Json(body), TimeSpan.FromSeconds(10), token);
+        var outcome = reply.IsEmpty ? null : reply.AsJson<JsonElement>().TryGetProperty("outcome", out var o) ? o.GetString() : null;
+        PanelChanged();
+        return outcome switch
         {
-            var reply = await _context.Bus.CallAsync(Remote, method, body is null ? HubPayload.Empty : HubPayload.Json(body), TimeSpan.FromSeconds(10), token);
-            var outcome = reply.IsEmpty ? null : reply.AsJson<JsonElement>().TryGetProperty("outcome", out var o) ? o.GetString() : null;
-            await _context.Bus.PublishAsync("mobile.panel.changed", HubPayload.Json(new { id = PanelId }), token);
-            return outcome switch
-            {
-                "nothing" => Loc.T("Делать было нечего", "Nothing to do"),
-                "rejoined" => Loc.T("Перезашёл в канал", "Rejoined the channel"),
-                _ => null,
-            };
-        }
-        catch (HubCallException ex)
-        {
-            return ex.Message;
-        }
+            "nothing" => Loc.T("Делать было нечего", "Nothing to do"),
+            "rejoined" => Loc.T("Перезашёл в канал", "Rejoined the channel"),
+            _ => null,
+        };
     }
 
     private static bool Bool(JsonElement element, string name) =>

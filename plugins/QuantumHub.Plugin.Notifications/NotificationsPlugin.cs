@@ -45,6 +45,7 @@ public sealed record NotificationHide(string Key);
 /// <param name="SentUnixMs">Когда отправлено. Старое при запуске внешней части показывать незачем.</param>
 /// <param name="ColorMode">Откуда цвет: "dark", "picture" (по картинке) или "custom".</param>
 /// <param name="Color">Свой цвет фона вида "#1E90FF".</param>
+/// <param name="Source">Какой плагин попросил показать.</param>
 public sealed record NotificationDisplay(
     NotificationRequest Request,
     int DurationMs,
@@ -53,7 +54,8 @@ public sealed record NotificationDisplay(
     double MarginTop,
     long SentUnixMs,
     string ColorMode,
-    string Color);
+    string Color,
+    string Source);
 
 /// <summary>
 /// Уведомления для всех плагинов. Хаб — фоновый процесс без окон, поэтому сам показ лежит на внешней части:
@@ -96,7 +98,7 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
             if (notification.Actions is { Count: > 0 } && string.IsNullOrEmpty(notification.Key))
                 throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Окошку с кнопками нужен ключ.", "A notification with buttons needs a key."));
 
-            Show(notification);
+            Show(notification, request.Source);
             return ValueTask.FromResult(HubPayload.Empty);
         });
 
@@ -140,7 +142,7 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
         if (_last?.Request.Key == key) _last = null;
     }
 
-    private void Show(NotificationRequest request)
+    private void Show(NotificationRequest request, string source)
     {
         var config = _context.Config;
         var seconds = Math.Clamp(request.DurationSeconds ?? config.Get("durationSeconds", 3d), 1, MaxDurationSeconds);
@@ -151,7 +153,8 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
             config.Get("marginTop", 20d),
             DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             config.Get("colorMode", "picture")!,
-            config.Get("color", string.Empty)!);
+            config.Get("color", string.Empty)!,
+            source);
 
         _last = display;
         _overlay.Ensure();
@@ -169,6 +172,6 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
     /// <inheritdoc/>
     public void OnUiEvent(UiEvent uiEvent)
     {
-        if (uiEvent.NodeId == "test") Show(new NotificationRequest("test", "QuantumHub", Loc.T("Так выглядит уведомление", "This is how a notification looks"), null, null));
+        if (uiEvent.NodeId == "test") Show(new NotificationRequest("test", "QuantumHub", Loc.T("Так выглядит уведомление", "This is how a notification looks"), null, null), _context.Manifest.Id);
     }
 }
