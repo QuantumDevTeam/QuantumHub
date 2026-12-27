@@ -22,9 +22,9 @@ internal interface IPhoneFeature
 
 internal static class Features
 {
-    public static readonly string[] All = ["device.info", ScreenFeature.FeatureName, CameraFeature.FeatureName];
+    public static readonly string[] All = ["device.info", ScreenFeature.FeatureName, CameraFeature.FeatureName, NoticeFeature.FeatureName];
 
-    public static IPhoneFeature[] Create(LinkService service) => [new DeviceInfoFeature(service), new ScreenFeature(service), new CameraFeature(service)];
+    public static IPhoneFeature[] Create(LinkService service) => [new DeviceInfoFeature(service), new ScreenFeature(service), new CameraFeature(service), new NoticeFeature(service)];
 }
 
 /// <summary>device.info: батарея и прочее о телефоне. Ещё и простая проверка, что связь работает.</summary>

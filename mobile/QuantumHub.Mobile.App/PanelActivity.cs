@@ -3,7 +3,6 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.Graphics;
-using Android.Graphics.Drawables;
 using Android.OS;
 using Android.Views;
 using Android.Widget;
@@ -12,48 +11,45 @@ using Orientation = Android.Widget.Orientation;
 
 namespace QuantumHub.Mobile.App;
 
-/// <summary>Плитка пульта, как её прислал плагин на ПК.</summary>
-internal sealed record PanelTile(string Id, string Caption, string Value, string? Detail, string Tone = "normal", bool Enabled = true, string Size = "half");
-
-/// <summary>Пульт целиком.</summary>
-internal sealed record PanelModel(string Title, List<PanelTile> Tiles);
-
 /// <summary>
 /// Пульт плагина с ПК: плитки как на панели SteamVR. Что на плитках и что делает нажатие, решает плагин; телефон только
 /// рисует и пересылает нажатия. Пульт перерисовывается, когда плагин сообщает, что он поменялся.
 /// </summary>
 [Activity(Exported = false, Theme = "@android:style/Theme.DeviceDefault.NoActionBar",
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize)]
-public sealed class PanelActivity : Activity
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize, WindowSoftInputMode = SoftInput.AdjustResize)]
+public sealed class PanelActivity : Activity, ITileHost
 {
     public const string OwnerExtra = "owner";
     public const string IdExtra = "id";
     public const string TitleExtra = "title";
-
-    private static readonly Color Back = Color.Rgb(0x16, 0x17, 0x1C);
-    private static readonly Color TileColor = Color.Rgb(0x23, 0x26, 0x2E);
-    private static readonly Color AccentColor = Color.Rgb(0x2B, 0x5B, 0xE6);
-    private static readonly Color DangerColor = Color.Rgb(0xB0, 0x3A, 0x48);
-    private static readonly Color Caption = Color.Rgb(0xA8, 0xAB, 0xB5);
 
     private string _owner = string.Empty;
     private string _id = string.Empty;
     private LinearLayout _tiles = null!;
     private TextView _title = null!;
     private TextView _error = null!;
-    private int _loading;
+    private readonly Handler _refresh = new(Looper.MainLooper!);
+    private readonly List<TileView> _views = [];
+    private string _layout = string.Empty;
+    // Нажатия уходят по одному: иначе старое значение ползунка могло бы обогнать новое.
+    private readonly SemaphoreSlim _pressing = new(1, 1);
+    private bool _loading;
+    private bool _again;
+
+    /// <inheritdoc/>
+    public Context Context => this;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
         _owner = Intent?.GetStringExtra(OwnerExtra) ?? string.Empty;
         _id = Intent?.GetStringExtra(IdExtra) ?? string.Empty;
-        Window?.SetStatusBarColor(Back);
-        Window?.SetNavigationBarColor(Back);
+        Window?.SetStatusBarColor(Look.Back);
+        Window?.SetNavigationBarColor(Look.Back);
 
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetPadding(Dp(16), Dp(40), Dp(16), Dp(16));
-        root.SetBackgroundColor(Back);
+        root.SetBackgroundColor(Look.Back);
 
         var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         header.SetGravity(GravityFlags.CenterVertical);
@@ -69,7 +65,7 @@ public sealed class PanelActivity : Activity
         root.AddView(header);
 
         _error = new TextView(this) { TextSize = 14, Visibility = ViewStates.Gone };
-        _error.SetTextColor(DangerColor);
+        _error.SetTextColor(Look.Danger);
         _error.SetPadding(0, Dp(12), 0, 0);
         root.AddView(_error);
 
@@ -78,7 +74,7 @@ public sealed class PanelActivity : Activity
         root.AddView(_tiles);
 
         var scroll = new ScrollView(this) { FillViewport = true };
-        scroll.SetBackgroundColor(Back);
+        scroll.SetBackgroundColor(Look.Back);
         scroll.AddView(root);
         SetContentView(scroll);
     }
@@ -93,6 +89,8 @@ public sealed class PanelActivity : Activity
     protected override void OnPause()
     {
         LinkService.HubEvent -= OnHubEvent;
+        _refresh.RemoveCallbacksAndMessages(null);
+        foreach (var view in _views) view.Stop();
         base.OnPause();
     }
 
@@ -105,102 +103,145 @@ public sealed class PanelActivity : Activity
             RunOnUiThread(() => _ = LoadAsync());
     }
 
+    // #<UNRV>
+    /// <summary>Загружает пульт. Если во время загрузки что-то ещё поменялось, повторяет её один раз, сколько бы событий ни пришло.</summary>
     private async Task LoadAsync()
     {
-        // Несколько «поменялся» подряд — одна загрузка.
-        if (Interlocked.Exchange(ref _loading, 1) == 1) return;
+        _again = true;
+        if (_loading) return;
+        _loading = true;
         try
         {
-            var service = LinkService.Current ?? throw new LinkException(Protocol.Proto.LinkStatus.LinkError, Text.T("Нет связи с ПК", "No link to the PC"));
-            var reply = await Task.Run(() => service.CallHubAsync("panel.get", new { owner = _owner, id = _id }));
-            var panel = reply.AsJson<PanelModel>();
-            if (panel is null) return;
+            while (_again)
+            {
+                _again = false;
+                await LoadOnceAsync();
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // #<UNRV>
+    private async Task LoadOnceAsync()
+    {
+        _refresh.RemoveCallbacksAndMessages(null);
+        try
+        {
+            var reply = await CallAsync("panel.get", new { owner = _owner, id = _id });
+            if (reply.AsJson<PanelModel>() is not { } panel) return;
             _error.Visibility = ViewStates.Gone;
             if (panel.Title.Length > 0) _title.Text = panel.Title;
             Render(panel.Tiles);
+            if (panel.RefreshSeconds > 0 && HasWindowFocus) _refresh.PostDelayed(() => _ = LoadAsync(), (long)(Math.Max(1, panel.RefreshSeconds) * 1000));
         }
         catch (LinkException ex)
         {
             _error.Text = ex.Message;
             _error.Visibility = ViewStates.Visible;
         }
-        finally
-        {
-            Interlocked.Exchange(ref _loading, 0);
-        }
     }
 
-    /// <summary>Половинные плитки встают парами, целые — по одной в строку.</summary>
+    // #<UNRV>
+    /// <summary>Вернулись из списка выбора или шторки: обновление по времени пора продолжить.</summary>
+    public override void OnWindowFocusChanged(bool hasFocus)
+    {
+        base.OnWindowFocusChanged(hasFocus);
+        if (hasFocus && !IsFinishing) _ = LoadAsync();
+    }
+
+    private static Task<LinkPayload> CallAsync(string method, object body)
+    {
+        var service = LinkService.Current ?? throw new LinkException(Protocol.Proto.LinkStatus.LinkError, Text.T("Нет связи с ПК", "No link to the PC"));
+        return Task.Run(() => service.CallHubAsync(method, body));
+    }
+
+    // #<UNRV>
+    /// <summary>Плитки пересоздаются, только если поменялся их набор. Иначе каждая обновляется на своём месте.</summary>
     private void Render(List<PanelTile> tiles)
     {
+        var layout = string.Join('\n', tiles.Select(tile => $"{tile.Id}|{tile.Kind}|{tile.Size}"));
+        if (layout != _layout)
+        {
+            _layout = layout;
+            Build(tiles);
+        }
+
+        for (var i = 0; i < tiles.Count; i++) _views[i].Update(tiles[i]);
+    }
+
+    // #<UNRV>
+    /// <summary>Половинные плитки встают парами, целые — по одной в строку.</summary>
+    private void Build(List<PanelTile> tiles)
+    {
+        foreach (var view in _views) view.Stop();
+        _views.Clear();
         _tiles.RemoveAllViews();
         LinearLayout? row = null;
         foreach (var tile in tiles)
         {
-            if (tile.Size == "full" || row is null || row.ChildCount >= 2)
+            var full = tile.Size == "full";
+            if (full || row is null || row.ChildCount >= 2)
             {
                 row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
                 _tiles.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(10) });
             }
-            var view = Tile(tile);
-            row.AddView(view, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1)
+
+            var view = TileView.Create(this, tile.Kind);
+            _views.Add(view);
+            row.AddView(view.Box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1)
             {
-                RightMargin = tile.Size == "full" ? 0 : Dp(5),
-                LeftMargin = tile.Size == "full" || row.ChildCount == 0 ? 0 : Dp(5),
+                RightMargin = full || row.ChildCount == 1 ? 0 : Dp(5),
+                LeftMargin = full || row.ChildCount == 0 ? 0 : Dp(5),
             });
-            if (tile.Size == "full") row = null;
+            if (full) row = null;
         }
 
         // Одинокая половинка в конце не должна растягиваться на всю ширину.
-        if (row is { ChildCount: 1 } && tiles.Count > 0 && tiles[^1].Size != "full")
-            row.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1) { LeftMargin = Dp(5) });
+        if (row is { ChildCount: 1 }) row.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1) { LeftMargin = Dp(5) });
     }
 
-    private View Tile(PanelTile tile)
+    // #<UNRV>
+    /// <inheritdoc/>
+    public void Press(string tile, string? value = null) => _ = PressAsync(tile, value);
+
+    // #<UNRV>
+    /// <inheritdoc/>
+    public void LoadImage(ImageView view, string? name)
     {
-        var box = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        box.SetPadding(Dp(16), Dp(14), Dp(16), Dp(16));
-        box.SetMinimumHeight(Dp(tile.Size == "full" ? 72 : 104));
-        var color = tile.Tone switch { "accent" => AccentColor, "danger" => DangerColor, _ => TileColor };
-        var shape = new GradientDrawable();
-        shape.SetColor(color);
-        shape.SetCornerRadius(Dp(16));
-        box.Background = new RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(Color.Argb(0x40, 255, 255, 255)), shape, null);
-        box.Alpha = tile.Enabled ? 1f : 0.5f;
-
-        var caption = new TextView(this) { Text = tile.Caption, TextSize = 13 };
-        caption.SetTextColor(tile.Tone == "normal" ? Caption : Color.Argb(0xD0, 255, 255, 255));
-        box.AddView(caption);
-
-        var value = new TextView(this) { Text = tile.Value, TextSize = tile.Size == "full" ? 19 : 22 };
-        value.SetTextColor(Color.White);
-        value.Typeface = Typeface.Create("sans-serif-medium", TypefaceStyle.Normal);
-        value.SetPadding(0, Dp(4), 0, 0);
-        box.AddView(value);
-
-        if (!string.IsNullOrEmpty(tile.Detail))
+        // Имя остаётся на элементе: пока картинка шла, плитка могла получить уже другую.
+        if (view.Tag?.ToString() == name) return;
+        view.Tag = name;
+        if (string.IsNullOrEmpty(name))
         {
-            var detail = new TextView(this) { Text = tile.Detail, TextSize = 14 };
-            detail.SetTextColor(Color.Argb(0xE0, 0xE6, 0xE8, 0xEE));
-            detail.SetPadding(0, Dp(6), 0, 0);
-            detail.SetLineSpacing(Dp(2), 1);
-            box.AddView(detail);
+            view.SetImageBitmap(null);
+            view.Visibility = ViewStates.Gone;
+            return;
         }
 
-        if (tile.Enabled && tile.Id.Length > 0)
-        {
-            box.Clickable = true;
-            box.Click += async (_, _) => await PressAsync(tile);
-        }
-        return box;
+        _ = SetImageAsync(view, name);
     }
 
-    private async Task PressAsync(PanelTile tile)
+    // #<UNRV>
+    private async Task SetImageAsync(ImageView view, string name)
     {
+        var bitmap = await PanelImages.LoadAsync(_owner, _id, name);
+        if (view.Tag?.ToString() != name) return;
+        // Не вышло: в следующий раз надо попробовать снова.
+        if (bitmap is null) view.Tag = null;
+        view.SetImageBitmap(bitmap);
+        view.Visibility = bitmap is null ? ViewStates.Gone : ViewStates.Visible;
+    }
+
+    // #<UNRV>
+    private async Task PressAsync(string tile, string? value)
+    {
+        await _pressing.WaitAsync();
         try
         {
-            var service = LinkService.Current ?? throw new LinkException(Protocol.Proto.LinkStatus.LinkError, Text.T("Нет связи с ПК", "No link to the PC"));
-            var reply = await Task.Run(() => service.CallHubAsync("panel.press", new { owner = _owner, id = _id, tile = tile.Id }));
+            var reply = await CallAsync("panel.press", new { owner = _owner, id = _id, tile, value });
             if (!reply.IsEmpty && reply.AsJson<JsonElement>().TryGetProperty("message", out var message) && message.GetString() is { Length: > 0 } text)
                 Toast.MakeText(this, text, ToastLength.Short)!.Show();
         }
@@ -208,8 +249,13 @@ public sealed class PanelActivity : Activity
         {
             Toast.MakeText(this, ex.Message, ToastLength.Long)!.Show();
         }
+        finally
+        {
+            _pressing.Release();
+        }
+
         await LoadAsync();
     }
 
-    private int Dp(int value) => (int)(value * Resources!.DisplayMetrics!.Density);
+    private int Dp(int value) => Look.Dp(this, value);
 }
