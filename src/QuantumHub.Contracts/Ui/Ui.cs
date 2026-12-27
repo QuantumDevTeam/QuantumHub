@@ -86,6 +86,53 @@ public static class Ui
     /// <param name="id">Id узла.</param>
     public static UiNode IconPicker(string id) => Node("icon", id);
 
+    // #<UNRV>
+    /// <summary>Состояние в одну строку: цветная точка, текст и кнопки справа. Меняет её <see cref="UiStateExtensions.SetStatus"/>.</summary>
+    /// <param name="stateKey">Ключ строки.</param>
+    /// <param name="actions">Кнопки справа.</param>
+    public static UiNode Status(string stateKey, params UiNode[] actions) =>
+        Node("status").Bind("text", stateKey).Bind("detail", stateKey + ".detail").Bind("level", stateKey + ".level").With(actions);
+
+    // #<UNRV>
+    /// <summary>Список строк <see cref="UiItem"/> в одной карточке. Меняет его <see cref="UiStateExtensions.SetItems"/>.</summary>
+    /// <param name="id">Id узла, с ним приходят нажатия и сдвиги ползунков.</param>
+    /// <param name="stateKey">Ключ списка.</param>
+    /// <param name="empty">Что написать, когда строк нет.</param>
+    public static UiNode Items(string id, string stateKey, string empty) =>
+        Node("items", id).Prop("empty", empty).Bind("items", stateKey);
+
+    // #<UNRV>
+    /// <summary>
+    /// Карточка трека. Ключи состояния начинаются с <paramref name="stateKey"/>: title, subtitle, detail, state ("playing" или "paused"),
+    /// position, duration и cover. Новое значение cover значит, что обложку пора загрузить заново.
+    /// </summary>
+    /// <param name="id">Id узла. Кнопки приходят событием "click" со значением "previous", "toggle" или "next".</param>
+    /// <param name="stateKey">Начало ключей, например "track" даёт "track.title".</param>
+    /// <param name="coverMethod">Метод плагина, который отдаёт файл обложки.</param>
+    public static UiNode Media(string id, string stateKey, string coverMethod)
+    {
+        var node = Node("media", id).Prop("source", coverMethod);
+        foreach (var part in new[] { "title", "subtitle", "detail", "state", "position", "duration", "cover" }) node.Bind(part, $"{stateKey}.{part}");
+        return node;
+    }
+
+    // #<UNRV>
+    /// <summary>Облачко с текстом над именем игрока, как в VRChat.</summary>
+    /// <param name="stateKey">Ключ текста.</param>
+    /// <param name="name">Имя под облачком.</param>
+    /// <param name="empty">Что показать, пока текста нет.</param>
+    public static UiNode Bubble(string stateKey, string name, string empty) =>
+        Node("bubble").Prop("name", name).Prop("empty", empty).Bind("text", stateKey);
+
+    // #<UNRV>
+    /// <summary>Выбор одного варианта кнопками в ряд. Выбор приходит событием "changed".</summary>
+    /// <param name="id">Id узла.</param>
+    /// <param name="options">Значения и подписи.</param>
+    public static UiNode Segments(string id, params (string Value, string Label)[] options) =>
+        Node("choice", id).Prop("style", "segments")
+            .Prop("options", string.Join('\n', options.Select(option => option.Value)))
+            .Prop("labels", string.Join('\n', options.Select(option => option.Label)));
+
     /// <summary>Информационная полоса.</summary>
     /// <param name="title">Заголовок.</param>
     /// <param name="message">Текст.</param>
