@@ -11,6 +11,55 @@ public sealed class PluginFolderTests : IDisposable
     private readonly string _root = Directory.CreateTempSubdirectory("qh-folders-").FullName;
 
     [Fact]
+    public void Folders_are_reordered_within_their_level()
+    {
+        var folders = PluginFolders.Nest(Named("A", "B", "C", "In"), "In", "A");
+
+        Assert.Equal(["B", "A", "C"], Level(PluginFolders.Shift(folders, "A", 1), ""));
+        Assert.Equal(["A", "C", "B"], Level(PluginFolders.Shift(folders, "C", -1), ""));
+        Assert.Equal(["A", "B", "C"], Level(PluginFolders.Shift(folders, "A", -1), ""));
+        Assert.Equal(["C", "A", "B"], Level(PluginFolders.Place(folders, "C", "A"), ""));
+        Assert.Equal(["C", "In"], Level(PluginFolders.Place(folders, "C", "In"), "A"));
+        Assert.Null(PluginFolders.Neighbour(folders, "In", 1));
+    }
+
+    [Fact]
+    public void A_folder_cannot_lie_inside_itself()
+    {
+        var folders = PluginFolders.Nest(Named("A", "B"), "B", "A");
+
+        Assert.Equal(["A"], Level(PluginFolders.Nest(folders, "A", "B"), ""));
+        Assert.Equal(["A"], Level(PluginFolders.Place(folders, "A", "B"), ""));
+        // Такое может быть только в испорченном файле.
+        var loop = PluginFolders.Normalize([new PluginFolder { Name = "A", Parent = "B" }, new PluginFolder { Name = "B", Parent = "A" }, new PluginFolder { Name = "C", Parent = "gone" }]);
+        Assert.Equal(["A", "C"], Level(loop, ""));
+        Assert.Equal(["B"], Level(loop, "A"));
+    }
+
+    [Fact]
+    public void Nested_folders_survive_renaming_and_deleting_the_outer_one()
+    {
+        var folders = PluginFolders.Nest(Named("A", "B"), "B", "A");
+
+        Assert.Equal("Z / B", PluginFolders.PathOf(PluginFolders.Rename(folders, "A", "Z"), PluginFolders.Rename(folders, "A", "Z")[1]));
+        Assert.Equal(["B"], Level(PluginFolders.Delete(folders, "A"), ""));
+    }
+
+    [Fact]
+    public void Phone_plugins_are_arranged_into_an_inner_folder()
+    {
+        var folders = PluginFolders.Arrange([], ["qh.mobile", "qh.mobile.screen", "qh.mobile.discord"]);
+
+        var inner = PluginFolders.FolderOf(folders, "qh.mobile.screen")!;
+        Assert.Equal(inner, PluginFolders.FolderOf(folders, "qh.mobile.discord"));
+        Assert.Equal(PluginFolders.FolderOf(folders, "qh.mobile")!.Name, inner.Parent);
+    }
+
+    private static PluginFolder[] Named(params string[] names) => [.. names.Select(name => new PluginFolder { Name = name })];
+
+    private static IEnumerable<string> Level(IReadOnlyList<PluginFolder> folders, string parent) => PluginFolders.Children(folders, parent).Select(folder => folder.Name);
+
+    [Fact]
     public void A_plugin_lies_in_one_folder_only()
     {
         var folders = PluginFolders.Create(PluginFolders.Create([], "A"), "B");
@@ -80,7 +129,8 @@ public sealed class PluginFolderTests : IDisposable
         Assert.Equal(["qh.mobile.discord"], PluginFolders.FolderOf(folders, "qh.mobile.discord")!.Plugins);
         Assert.Equal(["qh.vr.dashboard", "qh.vrchat.osc"], folders.Single(folder => folder.Name == "VR").Plugins);
         Assert.Null(PluginFolders.FolderOf(folders, "qh.presence"));
-        Assert.Equal(4, folders.Length);
+        // Пятая — «Плагины» внутри «Телефона».
+        Assert.Equal(5, folders.Length);
     }
 
     [Fact]

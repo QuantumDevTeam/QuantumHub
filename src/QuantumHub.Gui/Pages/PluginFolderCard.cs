@@ -13,13 +13,20 @@ internal sealed class PluginFolderCard
     /// <summary>Формат данных перетаскивания: по нему плагин отличается от файла из проводника.</summary>
     private const string DragFormat = "QuantumHub.PluginId";
 
+    /// <summary>То же для папки, которую переставляют.</summary>
+    private const string FolderFormat = "QuantumHub.PluginFolder";
+
+    /// <summary>Высота верхнего края, где папка встаёт перед другой.</summary>
+    private const double BeforeZone = 20;
+
     private readonly Expander _expander;
 
     /// <summary>Создаёт папку.</summary>
     /// <param name="hub">Связь с хабом.</param>
     /// <param name="folder">Папка.</param>
-    /// <param name="cards">Карточки её плагинов.</param>
-    public PluginFolderCard(HubConnection hub, PluginFolder folder, IReadOnlyList<UIElement> cards)
+    /// <param name="cards">Вложенные папки и карточки её плагинов.</param>
+    /// <param name="total">Сколько в ней плагинов вместе с вложенными папками.</param>
+    public PluginFolderCard(HubConnection hub, PluginFolder folder, IReadOnlyList<UIElement> cards, int total)
     {
         Name = folder.Name;
         var content = new StackPanel { Spacing = 8 };
@@ -27,7 +34,7 @@ internal sealed class PluginFolderCard
         if (cards.Count == 0) content.Children.Add(Fluent.Caption(Loc.T("Пусто. Перетащи сюда плагин.", "Empty. Drag a plugin here.")));
 
         var name = Fluent.Text(folder.Name, "BodyStrongTextBlockStyle");
-        var count = Fluent.Caption(cards.Count.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        var count = Fluent.Caption(total.ToString(System.Globalization.CultureInfo.CurrentCulture));
         count.VerticalAlignment = VerticalAlignment.Center;
         _expander = new Expander
         {
@@ -47,6 +54,38 @@ internal sealed class PluginFolderCard
         _expander.Expanding += (_, _) => Remember(true);
         _expander.Collapsed += (_, _) => Remember(false);
         AcceptPlugins(_expander, folder.Name);
+        MakeMovable(header, _expander, folder.Name);
+    }
+
+    // #<UNRV>
+    /// <summary>Папку можно взять за заголовок и бросить на другую: у верхнего края встанет перед ней, ниже — ляжет внутрь.</summary>
+    private static void MakeMovable(UIElement header, UIElement target, string name)
+    {
+        header.CanDrag = true;
+        header.DragStarting += (_, args) =>
+        {
+            args.Data.SetData(FolderFormat, name);
+            args.Data.RequestedOperation = DataPackageOperation.Move;
+        };
+        target.DragOver += (_, args) =>
+        {
+            if (!args.DataView.Contains(FolderFormat)) return;
+            args.Handled = true;
+            args.AcceptedOperation = DataPackageOperation.Move;
+            args.DragUIOverride.Caption = IsBefore(args)
+                ? Loc.T($"Перед «{name}»", $"Before \"{name}\"")
+                : Loc.T($"Внутрь «{name}»", $"Into \"{name}\"");
+        };
+        target.Drop += async (_, args) =>
+        {
+            if (!args.DataView.Contains(FolderFormat)) return;
+            args.Handled = true;
+            var before = IsBefore(args);
+            if (await args.DataView.GetDataAsync(FolderFormat) is string moved)
+                FolderMenu.Change(folders => before ? PluginFolders.Place(folders, moved, name) : PluginFolders.Nest(folders, moved, name));
+        };
+
+        bool IsBefore(DragEventArgs args) => args.GetPosition(target).Y < BeforeZone;
     }
 
     /// <summary>Название папки.</summary>
