@@ -42,6 +42,44 @@ public class ActivityTests
         Assert.True(tracker.Update(TimeSpan.Zero, threshold));
     }
 
+    // #<UNRV>
+    [Fact]
+    public void Reports_the_first_new_title_at_once_and_holds_back_the_next()
+    {
+        var tracker = new TitleTracker(TimeSpan.FromMilliseconds(500));
+        tracker.Reset("a");
+
+        Assert.Null(tracker.Check("a", TimeSpan.Zero));
+        Assert.Equal(TimeSpan.Zero, tracker.Check("b", TimeSpan.Zero));
+        Assert.Equal(TimeSpan.FromMilliseconds(400), tracker.Check("c", TimeSpan.FromMilliseconds(100)));
+        Assert.Equal(TimeSpan.Zero, tracker.Check("c", TimeSpan.FromMilliseconds(500)));
+    }
+
+    // #<UNRV>
+    [Fact]
+    public void A_title_that_came_back_is_not_reported()
+    {
+        var tracker = new TitleTracker(TimeSpan.FromMilliseconds(500));
+        tracker.Reset("a");
+        tracker.Check("b", TimeSpan.Zero);
+
+        Assert.NotNull(tracker.Check("c", TimeSpan.FromMilliseconds(100)));
+        Assert.Null(tracker.Check("b", TimeSpan.FromMilliseconds(600)));
+    }
+
+    // #<UNRV>
+    [Fact]
+    public void Another_window_does_not_wait_for_the_pause_of_the_previous_one()
+    {
+        var tracker = new TitleTracker(TimeSpan.FromMilliseconds(500));
+        tracker.Reset("a");
+        tracker.Check("b", TimeSpan.Zero);
+
+        tracker.Reset("other");
+
+        Assert.Equal(TimeSpan.Zero, tracker.Check("new", TimeSpan.FromMilliseconds(10)));
+    }
+
     [Theory]
     [InlineData(75ul, 100ul, 25)]
     [InlineData(100ul, 100ul, 0)]
