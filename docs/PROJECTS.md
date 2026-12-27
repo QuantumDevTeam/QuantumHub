@@ -108,6 +108,8 @@ flowchart TD
 | [System Specs](../plugins/QuantumHub.Plugin.SystemSpecs/README.md) | Характеристики и загрузка компьютера | `system.specs`, `system.stats` | |
 | [Audio Devices](../plugins/QuantumHub.Plugin.AudioDevices/README.md) | Устройства, приложения со звуком, громкость, уровни микрофонов, воспроизведение | `audio.devices` | |
 | [Sound](../plugins/QuantumHub.Plugin.Sound/README.md) | Проигрывает звуки по просьбе других плагинов: несколько сразу, из файла или памяти | `audio.sound` | `audio.devices` |
+| [Icons](../plugins/QuantumHub.Plugin.Icons/README.md) | Хранилище иконок: общий набор, иконки плагинов и картинки пользователя | `ui.icons` | |
+| [File Types](../plugins/QuantumHub.Plugin.FileTypes/README.md) | Файлы и ссылки плагинов в Windows | | `ui.icons`* |
 | [Mic Switcher](../plugins/QuantumHub.Plugin.MicSwitcher/README.md) | Переключает на микрофон, где появился голос | `audio.micswitch` | `audio.devices`, `ui.notifications`*, `vr.session`* |
 | [Notifications](../plugins/QuantumHub.Plugin.Notifications/README.md) | Всплывающие окошки с кнопками для всех | `ui.notifications` | |
 | [Music](../plugins/QuantumHub.Plugin.Music/README.md) | Трек, уведомления, приглушение | `media.player` | `audio.devices`*, `ui.notifications`* |
@@ -158,6 +160,7 @@ flowchart BT
 | Проект | Чья часть | Что это |
 |---|---|---|
 | [QuantumHub.Notifier](../companions/QuantumHub.Notifier/README.md) | Notifications | Всплывающие окошки |
+| [QuantumHub.Opener](../companions/QuantumHub.Opener/README.md) | File Types | Отдаёт плагину файл или ссылку, открытые в Windows |
 | [QuantumHub.PresenceHud](../companions/QuantumHub.PresenceHud/README.md) | Presence | Строка статусов над панелью задач |
 | [QuantumHub.VrChatPanel](../companions/QuantumHub.VrChatPanel/README.md) | VRChat Chatbox | Мини-окно для статуса и сообщений |
 | [QuantumHub.VrDashboard](../companions/QuantumHub.VrDashboard/README.md) | SteamVR Dashboard | Панель в меню SteamVR |

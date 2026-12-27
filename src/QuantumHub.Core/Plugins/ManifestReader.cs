@@ -19,7 +19,7 @@ public static partial class ManifestReader
 
     /// <summary>Id попадает в имена файлов, так что проверка заодно исключает трюки с путями вроде "../".</summary>
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
-    private static partial Regex ValidId();
+    internal static partial Regex ValidId();
 
     /// <summary>Разбирает и проверяет манифест.</summary>
     /// <param name="jsonc">Текст манифеста.</param>
@@ -52,6 +52,7 @@ public static partial class ManifestReader
         }
 
         CheckTray(manifest);
+        ManifestAssociations.Check(manifest);
         return manifest;
     }
 

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Окон у программы нет, а без WPF она стартует быстрее. -->
+    <UseWPF>false</UseWPF>
+  </PropertyGroup>
+
+  <!-- Её запускает проводник, а не хаб, поэтому .NET из папки программы она ищет сама: plugins\qh.files\companion. -->
+  <PropertyGroup Condition="'$(QhPrivateRuntime)' == 'true'">
+    <AppHostDotNetSearch>AppRelative;Global</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>..\..\..\dotnet</AppHostRelativeDotNet>
+  </PropertyGroup>
+</Project>

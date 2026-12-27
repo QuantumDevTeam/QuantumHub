@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Связь с VRChat по OSC: чат, параметры аватара, трекеры и приём сообщений из игры. Им пользуются другие плагины.",
   "author": "QuantumDevTeam",
+  "icon": "icons:system/network",
   "service": { "assembly": "QuantumHub.Plugin.VrChatOsc.dll" },
   "provides": [ { "name": "vrchat.osc", "version": "1.0.0" } ],
   "settings": [

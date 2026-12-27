@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Небольшие всплывающие окошки поверх экрана. Ими может пользоваться любой плагин.",
   "author": "QuantumDevTeam",
+  "icon": "icons:symbol/bell",
   "service": { "assembly": "QuantumHub.Plugin.Notifications.dll" },
   "provides": [ { "name": "ui.notifications", "version": "1.1.0" } ],
   "settings": [

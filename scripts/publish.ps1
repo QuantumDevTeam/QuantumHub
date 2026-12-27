@@ -72,12 +72,15 @@ $plugins = @{
     'qh.vr.dashboard'        = 'plugins\QuantumHub.Plugin.VrDashboard\QuantumHub.Plugin.VrDashboard.csproj'
     'qh.vrchat.osc'          = 'plugins\QuantumHub.Plugin.VrChatOsc\QuantumHub.Plugin.VrChatOsc.csproj'
     'qh.vrchat.chatbox'      = 'plugins\QuantumHub.Plugin.Chatbox\QuantumHub.Plugin.Chatbox.csproj'
+    'qh.icons'               = 'plugins\QuantumHub.Plugin.Icons\QuantumHub.Plugin.Icons.csproj'
+    'qh.files'               = 'plugins\QuantumHub.Plugin.FileTypes\QuantumHub.Plugin.FileTypes.csproj'
     'qh.mobile'              = 'plugins\QuantumHub.Plugin.Mobile\QuantumHub.Plugin.Mobile.csproj'
     'qh.mobile.screen'       = 'plugins\QuantumHub.Plugin.MobileScreen\QuantumHub.Plugin.MobileScreen.csproj'
     'qh.mobile.camera'       = 'plugins\QuantumHub.Plugin.MobileCamera\QuantumHub.Plugin.MobileCamera.csproj'
     'qh.mobile.discord'      = 'plugins\QuantumHub.Plugin.MobileDiscord\QuantumHub.Plugin.MobileDiscord.csproj'
 }
 $companions = @{
+    'qh.files'          = 'companions\QuantumHub.Opener\QuantumHub.Opener.csproj'
     'qh.ui.notify'      = 'companions\QuantumHub.Notifier\QuantumHub.Notifier.csproj'
     'qh.presence'       = 'companions\QuantumHub.PresenceHud\QuantumHub.PresenceHud.csproj'
     'qh.vrchat.chatbox' = 'companions\QuantumHub.VrChatPanel\QuantumHub.VrChatPanel.csproj'
@@ -98,7 +101,11 @@ foreach ($id in $plugins.Keys) {
     Get-ChildItem (Join-Path $destination '*') -Include 'QuantumHub.Contracts.*', 'Google.Protobuf.*' -File | Remove-Item -Force
 
     # Внешняя часть плагина: у неё свои копии сборок, это отдельное приложение.
-    if ($companions.ContainsKey($id)) { Publish $companions[$id] (Join-Path $destination 'companion') }
+    if ($companions.ContainsKey($id)) {
+        # The opener is started by Windows, not by the hub, so it has to find the private .NET by itself.
+        if ($id -eq 'qh.files') { PublishApp $companions[$id] (Join-Path $destination 'companion') }
+        else { Publish $companions[$id] (Join-Path $destination 'companion') }
+    }
 
     if ($id -eq 'qh.activity' -and -not $NoGui) {
         # The GUI half: only its own DLL, since WinUI and the contracts come from the GUI.

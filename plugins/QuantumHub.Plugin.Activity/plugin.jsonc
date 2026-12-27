@@ -7,7 +7,7 @@
   "description": "Знает, какое окно в фокусе, какие программы запущены и занят ли пользователь. Даёт это другим плагинам.",
   "author": "QuantumDevTeam",
   // Миниатюра лежит внутри DLL.
-  "icon": "embedded:icon.png",
+  "icon": "icons:system/laptop",
   "service": { "assembly": "QuantumHub.Plugin.Activity.dll" },
   "ui": { "assembly": "QuantumHub.Plugin.Activity.Ui.dll" },
   "provides": [ { "name": "user.activity", "version": "1.1.0" } ],

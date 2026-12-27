@@ -131,7 +131,7 @@ powershell -ExecutionPolicy Bypass -File scripts/docs.ps1 -Serve
 | `src/QuantumHub.Cli` | Командная строка `quantumhub` |
 | `src/QuantumHub.Ui.Contracts` | Контракт нативного UI плагина |
 | `src/QuantumHub.Setup` | Установщик и деинсталлятор |
-| `plugins/` | Плагины: активность, звук, музыка, уведомления, Discord, телефон, VR, VRChat, характеристики |
+| `plugins/` | Плагины: активность, звук, музыка, иконки, типы файлов, уведомления, Discord, телефон, VR, VRChat, характеристики |
 | `companions/` | Внешние части плагинов: окна, которые хаб сам показать не может |
 | `mobile/` | Приложение для Android и его протокол связи с хабом |
 | `samples/` | Внешние плагины-примеры на C# и Python |

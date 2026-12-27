@@ -64,6 +64,7 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
         "infobar" => RenderInfoBar(node),
         "progress" => RenderProgress(node),
         "live" => RenderLive(node),
+        "icon" => RenderIcon(node),
         "separator" => new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Background = Fluent.Resource("DividerStrokeColorDefaultBrush") },
         // Плагин новее этого GUI: говорим об этом, а не роняем всю страницу.
         _ => new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Warning, Title = Loc.T($"Неизвестный элемент: {node.Type}", $"Unknown element: {node.Type}") },
@@ -368,6 +369,23 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
             Send(node, "closed");
         };
         return marker;
+    }
+
+    // #<UNRV>
+    /// <summary>Иконка. С id это кнопка, которая открывает хранилище.</summary>
+    private FrameworkElement RenderIcon(UiNode node)
+    {
+        var picture = new ContentControl();
+        Bind(node, "value", value => picture.Content = new HubIcon(hub, value, pluginId, "\uEB9F", 32));
+        if (node.Id.Length == 0) return picture;
+
+        var button = new Button { Content = picture, Padding = new Thickness(6) };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Loc.T("Сменить иконку", "Change icon"));
+        button.Click += async (_, _) =>
+        {
+            if (await IconPicker.AskAsync(button, hub, Prop(node, "reset") is { Length: > 0 } reset ? reset : null) is { } icon) Send(node, "changed", icon);
+        };
+        return button;
     }
 
     /// <summary>Информационная полоса.</summary>
