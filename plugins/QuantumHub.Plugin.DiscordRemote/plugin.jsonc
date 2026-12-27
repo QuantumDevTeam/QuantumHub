@@ -19,6 +19,11 @@
     { "action": "stream-stop", "title": "Выключить свою демку", "description": "Останавливает твою демонстрацию экрана. Может перезайти в канал." },
     { "action": "stream-leave", "title": "Перестать смотреть демку", "description": "Закрывает чужую демонстрацию экрана перезаходом в канал." }
   ],
+  "tray": [
+    { "type": "button", "id": "mute", "title": "Микрофон: включить или выключить" },
+    { "type": "button", "id": "deafen", "title": "Звук: включить или выключить" },
+    { "type": "button", "id": "leave", "title": "Выйти из канала" }
+  ],
   "settings": [
     {
       "key": "clientId",
@@ -80,6 +85,7 @@
         "stream-leave": { "title": "Stop watching a stream", "description": "Closes someone else's screen share by rejoining the channel." }
       },
       "groups": { "Приложение Discord": "Discord application", "Демка": "Stream", "Уведомления": "Notifications"},
+      "tray": { "mute": "Toggle the microphone", "deafen": "Toggle the sound", "leave": "Leave the channel" },
       "settings": {
         "clientId": {
           "title": "Client ID",

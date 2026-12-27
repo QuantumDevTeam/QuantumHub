@@ -82,3 +82,7 @@ quantumhub://run/qh.discord.remote/stream-leave
 На настоящем Discord пульт ещё не проверялся. Демка устроена по опыту проектов, которые с ней уже работали:
 [system-bridge](https://github.com/timmo001/system-bridge/pull/4419), [LoupixDeck.Plugin.Discord](https://github.com/RadiatorTwo/LoupixDeck.Plugin.Discord)
 и справочник [Discord Userdoccers](https://docs.discord.food/topics/rpc).
+
+## Меню в трее
+
+Микрофон, звук и выход из канала доступны из меню значка QuantumHub.
