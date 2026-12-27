@@ -57,6 +57,9 @@ public sealed class MainActivity : Activity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        // #<UNRV>
+        // Заголовок у экрана свой, а системный на новых Android ложится поверх него.
+        RequestWindowFeature(WindowFeatures.NoTitle);
         LinkService.CreateChannels(this);
         SetContentView(BuildLayout());
 
@@ -202,7 +205,9 @@ public sealed class MainActivity : Activity
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetPadding(Dp(20), Dp(48), Dp(20), Dp(24));
 
-        root.AddView(new TextView(this) { Text = "QuantumHub", TextSize = 30, Typeface = Typeface.Create("sans-serif-medium", TypefaceStyle.Normal) });
+        var title = Label("QuantumHub", 30, null);
+        title.Typeface = Typeface.Create("sans-serif-medium", TypefaceStyle.Normal);
+        root.AddView(title);
         var subtitle = Label(Text.T("Телефон для твоего ПК", "Your phone, for your PC"), 15, Muted);
         subtitle.SetPadding(0, Dp(2), 0, Dp(20));
         root.AddView(subtitle);
@@ -466,7 +471,9 @@ public sealed class MainActivity : Activity
     private TextView Label(string text, float size, Color? color)
     {
         var label = new TextView(this) { Text = text, TextSize = size };
-        if (color is { } c) label.SetTextColor(c);
+        // #<UNRV>
+        // Цвет темы брать нельзя: Android подмешивает в него цвета обоев, и на своей карточке текст теряется.
+        label.SetTextColor(color ?? (Dark ? Color.White : Color.Rgb(0x1C, 0x1C, 0x22)));
         return label;
     }
 
