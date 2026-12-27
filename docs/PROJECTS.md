@@ -1,6 +1,6 @@
 # Что за проекты
 
-В решении 36 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
+В решении 37 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
 ему нужно**. Хабу незачем знать про WinUI, GUI незачем уметь загружать плагины, а внешнему плагину
 незачем тянуть всё ядро.
 
@@ -106,6 +106,7 @@ flowchart TD
 | [User Activity](../plugins/QuantumHub.Plugin.Activity/README.md) | Окно в фокусе, процессы, простой, запущен ли VR | `user.activity` | |
 | [System Specs](../plugins/QuantumHub.Plugin.SystemSpecs/README.md) | Характеристики и загрузка компьютера | `system.specs`, `system.stats` | |
 | [Audio Devices](../plugins/QuantumHub.Plugin.AudioDevices/README.md) | Устройства, приложения со звуком, громкость, уровни микрофонов | `audio.devices` | |
+| [Sound](../plugins/QuantumHub.Plugin.Sound/README.md) | Проигрывает звуки по просьбе других плагинов: несколько сразу, из файла или памяти | `audio.sound` | |
 | [Mic Switcher](../plugins/QuantumHub.Plugin.MicSwitcher/README.md) | Переключает на микрофон, где появился голос | `audio.micswitch` | `audio.devices`, `ui.notifications`*, `vr.session`* |
 | [Notifications](../plugins/QuantumHub.Plugin.Notifications/README.md) | Всплывающие окошки с кнопками для всех | `ui.notifications` | |
 | [Music](../plugins/QuantumHub.Plugin.Music/README.md) | Трек, уведомления, приглушение | `media.player` | `audio.devices`*, `ui.notifications`* |
