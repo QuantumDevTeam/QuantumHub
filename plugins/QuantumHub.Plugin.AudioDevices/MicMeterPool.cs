@@ -29,6 +29,7 @@ public sealed class MicMeterPool(Func<string, IMicMeter> open, TimeProvider cloc
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Entry> _open = [];
     private readonly Dictionary<string, DateTimeOffset> _retryAt = [];
+    private readonly HashSet<string> _failed = [];
 
     private sealed class Entry(IMicMeter meter, DateTimeOffset asked)
     {
@@ -97,12 +98,14 @@ public sealed class MicMeterPool(Func<string, IMicMeter> open, TimeProvider cloc
             entry = new Entry(open(id), now);
             _open[id] = entry;
             _retryAt.Remove(id);
+            _failed.Remove(id);
             return entry;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _retryAt[id] = now + RetryDelay;
-            warn(Loc.T($"Не удалось открыть микрофон {id}: {ex.Message}", $"Could not open the microphone {id}: {ex.Message}"));
+            // Пробуем снова каждые несколько секунд, но в журнал пишем один раз.
+            if (_failed.Add(id)) warn(Loc.T($"Не удалось открыть микрофон {id}: {ex.Message}", $"Could not open the microphone {id}: {ex.Message}"));
             return null;
         }
     }

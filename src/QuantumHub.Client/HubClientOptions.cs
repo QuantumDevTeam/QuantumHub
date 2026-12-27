@@ -1,3 +1,4 @@
+using System.Reflection;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.ProtoMemProtocol;
 
@@ -11,8 +12,9 @@ public sealed class HubClientOptions
 
     /// <summary>Имя для показа в GUI. По умолчанию равно <see cref="ClientId"/>.</summary>
     public string? DisplayName { get; init; }
-    /// <summary>Версия клиента.</summary>
-    public string Version { get; init; } = "0.0.0";
+    // #<UNRV>
+    /// <summary>Версия клиента. По умолчанию версия программы.</summary>
+    public string Version { get; init; } = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
 
     /// <summary>"plugin" для плагина, "gui" для админки.</summary>
     public string Role { get; init; } = "plugin";

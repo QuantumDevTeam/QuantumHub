@@ -148,7 +148,7 @@ public sealed class IpcServer(Hub hub, HubOptions options) : IDisposable
             await FrameCodec.WriteMessageAsync(stream, Envelopes.Response(request, HubPayload.Proto(response)), timeout.Token);
             session.Start();
 
-            hub.Log.Info(Loc.T($"Подключился {hello.ClientId} {hello.Version} через {channel.Transport}", $"Connected: {hello.ClientId} {hello.Version} over {channel.Transport}"));
+            LogSession(hello.ClientId, Loc.T($"Подключился {hello.ClientId} {hello.Version} через {channel.Transport}", $"Connected: {hello.ClientId} {hello.Version} over {channel.Transport}"));
             hub.Router.Publish(Hub.ConfigOwner, Hub.SessionConnectedTopic, HubPayload.Proto(session.ToInfo()));
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException or EndOfStreamException
@@ -234,8 +234,16 @@ public sealed class IpcServer(Hub hub, HubOptions options) : IDisposable
         hub.Router.Unregister(session.Address, session);
         hub.Router.Unregister(session.Id, session);
         hub.Router.UnsubscribeAll(session);
-        hub.Log.Info(Loc.T($"Отключился {session.Id}", $"Disconnected: {session.Id}"));
+        LogSession(session.Id, Loc.T($"Отключился {session.Id}", $"Disconnected: {session.Id}"));
         hub.Router.Publish(Hub.ConfigOwner, Hub.SessionDisconnectedTopic, HubPayload.Proto(session.ToInfo()));
+    }
+
+    // #<UNRV>
+    /// <summary>Номер процесса в конце имени значит разовый вызов, например из командной строки. В обычном журнале они только мешают.</summary>
+    private void LogSession(string id, string message)
+    {
+        if (int.TryParse(id.AsSpan(id.LastIndexOf('.') + 1), out _)) hub.Log.Write("debug", "hub", message);
+        else hub.Log.Info(message);
     }
 
     /// <summary>Записывает подключение в историю.</summary>
