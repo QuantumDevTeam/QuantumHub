@@ -28,6 +28,9 @@ public sealed class PluginManager(Hub hub)
     /// <summary>Сколько ждать остановки плагина.</summary>
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
 
+    // #<UNRV>
+    private static readonly TimeSpan UnloadTimeout = TimeSpan.FromSeconds(2);
+
     /// <summary>Защищает <see cref="_entries"/> и поля записей.</summary>
     private readonly object _gate = new();
     /// <summary>Все известные плагины.</summary>
@@ -52,6 +55,9 @@ public sealed class PluginManager(Hub hub)
         public Task? StartTask { get; set; }
         /// <summary>Запущенный плагин.</summary>
         public LoadedPlugin? Loaded { get; set; }
+        // #<UNRV>
+        /// <summary>Прежние загрузки плагина: пока хоть одна жива, его файлы заняты.</summary>
+        public List<WeakReference> Unloading { get; } = [];
         /// <summary>Идёт перезапуск. Вызовы, пришедшие в этот момент, ждут его конца, а не получают ошибку.</summary>
         public TaskCompletionSource? Restart { get; set; }
         public PluginManifest Manifest => Package.Manifest;
@@ -398,7 +404,8 @@ public sealed class PluginManager(Hub hub)
             hub.Log.Warning(Loc.T($"{entry.Manifest.Id} остановился с ошибкой: {ex.Message}", $"{entry.Manifest.Id} did not stop cleanly: {ex.Message}"));
         }
 
-        loaded.Unload();
+        entry.Unloading.RemoveAll(context => !context.IsAlive);
+        if (loaded.Unload() is { } context) entry.Unloading.Add(context);
     }
 
     /// <summary>Отмечает неудачный запуск, разрешая повторить его.</summary>
@@ -531,7 +538,7 @@ public sealed class PluginManager(Hub hub)
             if (incoming is not null && TryGetEntry(incoming, out var previous))
             {
                 await StopCoreAsync(previous, PluginState.Stopped);
-                await WaitForUnloadAsync();
+                await WaitForUnloadAsync(previous);
                 replaced = previous;
             }
 
@@ -586,7 +593,7 @@ public sealed class PluginManager(Hub hub)
         {
             var entry = GetEntry(id);
             await StopCoreAsync(entry, PluginState.Stopped);
-            await WaitForUnloadAsync();
+            await WaitForUnloadAsync(entry);
 
             lock (_gate) _entries.Remove(id);
 
@@ -651,11 +658,18 @@ public sealed class PluginManager(Hub hub)
         foreach (var id in ids) await TryStartAsync(id);
     }
 
-    /// <summary>Даёт среде выполнения время отпустить файлы плагина после выгрузки.</summary>
-    private static async Task WaitForUnloadAsync()
+    // #<UNRV>
+    /// <summary>Ждёт, пока среда выполнения отпустит файлы плагина после выгрузки.</summary>
+    /// <remarks>
+    /// Кеш JSON сбрасывается на каждом шаге: обработчик, который ещё выполнялся при остановке, мог снова занести туда типы плагина.
+    /// Плагин, который не выгружается вовсе, дольше <see cref="UnloadTimeout"/> не задержит.
+    /// </remarks>
+    private static async Task WaitForUnloadAsync(Entry entry)
     {
-        for (var i = 0; i < 5; i++)
+        var until = DateTimeOffset.UtcNow + UnloadTimeout;
+        while (entry.Unloading.Exists(context => context.IsAlive) && DateTimeOffset.UtcNow < until)
         {
+            HubPayload.ResetJsonCache();
             GC.Collect();
             GC.WaitForPendingFinalizers();
             await Task.Delay(20);

@@ -16,7 +16,7 @@ internal sealed class PhoneNotices(IHubBus bus, Func<IEnumerable<DeviceSession>>
     public const string PressedTopic = "mobile.notice.pressed";
 
     private readonly Lock _gate = new();
-    private readonly Dictionary<(string Owner, string Id), PhoneNotice> _ongoing = [];
+    private readonly Dictionary<(string Owner, string Id), Shown> _ongoing = [];
 
     /// <summary>Методы шины для плагинов.</summary>
     public async Task AttachAsync(CancellationToken token)
@@ -28,7 +28,7 @@ internal sealed class PhoneNotices(IHubBus bus, Func<IEnumerable<DeviceSession>>
                 throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Нужны id и заголовок уведомления.", "A notice id and a title are required."));
             lock (_gate)
             {
-                if (notice.Ongoing) _ongoing[(request.Source, notice.Id)] = notice;
+                if (notice.Ongoing) _ongoing[(request.Source, notice.Id)] = new Shown(notice, DateTimeOffset.UtcNow);
                 else _ongoing.Remove((request.Source, notice.Id));
             }
 
@@ -67,10 +67,11 @@ internal sealed class PhoneNotices(IHubBus bus, Func<IEnumerable<DeviceSession>>
     /// <param name="session">Телефон.</param>
     public void Restore(DeviceSession session)
     {
-        KeyValuePair<(string Owner, string Id), PhoneNotice>[] all;
+        KeyValuePair<(string Owner, string Id), Shown>[] all;
         lock (_gate) all = [.. _ongoing];
-        foreach (var (key, notice) in all)
+        foreach (var (key, shown) in all)
         {
+            var notice = shown.At(DateTimeOffset.UtcNow);
             if (Fits(notice.Device, session)) TrySend(session, "notice.show", new { owner = key.Owner, notice });
         }
     }
@@ -106,4 +107,16 @@ internal sealed class PhoneNotices(IHubBus bus, Func<IEnumerable<DeviceSession>>
     }
 
     private sealed record NoticeRef(string? Id);
+
+    /// <summary>Уведомление и когда плагин его прислал: пока телефона не было, трек играл дальше.</summary>
+    private sealed record Shown(PhoneNotice Notice, DateTimeOffset Since)
+    {
+        /// <summary>То же уведомление, но время трека на указанный момент.</summary>
+        public PhoneNotice At(DateTimeOffset now)
+        {
+            if (Notice.Media is not { Playing: true } media) return Notice;
+            var position = media.PositionSec + (now - Since).TotalSeconds;
+            return Notice with { Media = media with { PositionSec = media.DurationSec > 0 ? Math.Min(position, media.DurationSec) : position } };
+        }
+    }
 }
