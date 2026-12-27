@@ -17,7 +17,9 @@ $bytes = New-Object byte[] 24
 $random = [Security.Cryptography.RandomNumberGenerator]::Create()
 $random.GetBytes($bytes)
 $random.Dispose()
-[IO.File]::WriteAllText($password, [BitConverter]::ToString($bytes).Replace('-', ''))
+$text = [BitConverter]::ToString($bytes).Replace('-', '')
+# Две строки: apksigner читает из одного файла сначала пароль хранилища, потом пароль ключа.
+[IO.File]::WriteAllText($password, "$text`n$text`n")
 
 # keytool пишет ход работы в stderr, а PowerShell 5.1 принял бы это за ошибку.
 $ErrorActionPreference = 'Continue'
