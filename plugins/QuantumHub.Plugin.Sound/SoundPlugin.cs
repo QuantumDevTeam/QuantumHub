@@ -10,7 +10,7 @@ namespace QuantumHub.Plugin.Sound;
 /// из файла или из данных в памяти, и умеет пищать системным динамиком. Играет и сводит звуки Audio Devices.
 /// </summary>
 [HubPlugin]
-public sealed class SoundPlugin : IHubPlugin, IUiProvider
+public sealed class SoundPlugin : IHubPlugin, IDependencyAware, IUiProvider
 {
     /// <summary>Возможность, которую предоставляет плагин: <c>cap:audio.sound</c>.</summary>
     public const string Capability = "audio.sound";
@@ -65,6 +65,10 @@ public sealed class SoundPlugin : IHubPlugin, IUiProvider
             // Audio Devices уже остановлен, а с ним и звуки.
         }
     }
+
+    // #<UNRV>
+    /// <summary>Audio Devices хранит громкость в памяти и после перезапуска её не помнит.</summary>
+    public Task OnDependencyRestartedAsync(string providerId, CancellationToken token) => SendMasterGainAsync(token);
 
     private async ValueTask<HubPayload> HandlePlayAsync(HubRequest request, CancellationToken token)
     {
