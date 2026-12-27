@@ -300,6 +300,8 @@ Ui.Button("start", Loc.T("Включить", "Turn on"));
 | `infobar` | `title`, `message`, `severity` | |
 | `progress` | `value` | без значения крутится бесконечно |
 | `icon` | `value`, `reset` | картинка плагина или имя из хранилища. С `id` её можно сменить: событие `changed` с новым именем, пустая строка значит «как было» |
+| `copy` | `text` | текст и кнопка «Копировать» |
+| `web` | `url`, `height` | страница, которую отдаёт сам плагин. Только `http://localhost` |
 | `separator` | | |
 
 У `choice` со свойством `style`: `segments` все варианты видны сразу, кнопками в ряд. Любой узел прячет привязка `visible` со
@@ -347,6 +349,19 @@ public void OnUiEvent(UiEvent uiEvent)
 подключается к хабу через `HubClient` и получает имя экземпляра в аргументе `--instance`. Пример: `companions/QuantumHub.VrChatPanel`.
 
 Если нужно только сообщить что-то пользователю, своё окно не нужно: вызови `cap:ui.notifications`.
+
+Окно, которому не место в записи экрана, прячется через `CaptureGuard`. Режим (`never`, `always`, `obs`) плагин хранит в своей настройке, а о
+запуске OBS узнаёт сам. Спрятать окно может только программа, которой оно принадлежит, поэтому решение уходит в приложение вместе с состоянием:
+
+```csharp
+// Плагин. В dependencies: { "capability": "obs.studio", "optional": true, "when": "lazy" }
+_capture = new CaptureGuard(context, Publish);
+await _capture.StartAsync(token);
+var hidden = _capture.Hides(context.Config.Get("capture", CaptureGuard.WithObs));
+
+// Приложение с окном.
+WindowCapture.Hide(new WindowInteropHelper(this).Handle, state.HideFromCapture);
+```
 
 ## SDK
 
