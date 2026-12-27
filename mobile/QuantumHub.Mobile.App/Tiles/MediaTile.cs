@@ -61,8 +61,9 @@ internal sealed class MediaTile : TileView
         _updatedAt = SystemClock.ElapsedRealtime();
         _title.Show(Tile.Value);
         _artist.Show(Tile.Detail);
-        _cover.Visibility = string.IsNullOrEmpty(Tile.Image) ? ViewStates.Gone : ViewStates.Visible;
-        if (!string.IsNullOrEmpty(Tile.Image)) Host.LoadImage(_cover, Tile.Image);
+        // Обложка приходит позже названия. Место под неё есть всегда, поэтому пульт не прыгает.
+        Host.LoadImage(_cover, Tile.Image);
+        _cover.Visibility = ViewStates.Visible;
         _bar.Visibility = _times.Visibility = Tile.DurationSec > 0 ? ViewStates.Visible : ViewStates.Gone;
         _bar.Max = Math.Max(1, (int)Tile.DurationSec);
         _duration.Text = Time(Tile.DurationSec);

@@ -50,6 +50,7 @@ public sealed class ObsPlugin : IHubPlugin, IDependencyAware, IUiProvider
 
         _subscriptions.Add(await context.Bus.SubscribeAsync("activity.process.changed", _ => Run(ReadProcessesAsync), token));
         _subscriptions.Add(await context.Bus.SubscribeAsync("notify.display", e => _notices.Add(e.Payload.AsJson<PcNotification>()), token));
+        _subscriptions.Add(await context.Bus.SubscribeAsync("notify.image", e => _notices.SetImage(e.Payload.AsJson<PcImage>()), token));
         _subscriptions.Add(await context.Bus.SubscribeAsync("notify.hide", e => _notices.Hide(e.Payload.AsJson<NoticeKey>()?.Key), token));
         _subscriptions.Add(await context.Bus.SubscribeAsync("notify.action", e => _notices.Hide(e.Payload.AsJson<NoticeKey>()?.Key), token));
         context.Config.Changed += OnConfigChanged;
@@ -157,7 +158,7 @@ public sealed class ObsPlugin : IHubPlugin, IDependencyAware, IUiProvider
         "/widget.js" => Resource("widget.js", "text/javascript; charset=utf-8"),
         "/track.json" => Json(new { look = Look(), track = View(await CurrentAsync()) }),
         "/cover" => await CoverAsync(id),
-        "/notices.json" => Json(new { look = Look(), notices = Notices().Select(notice => new { notice.Id, notice.Title, notice.Subtitle, image = notice.Image is not null }) }),
+        "/notices.json" => Json(new { look = Look(), notices = Notices().Select(notice => new { notice.Id, notice.Title, notice.Subtitle, image = notice.Image is null ? 0 : notice.ImageVersion, pending = notice.ImagePending }) }),
         "/notice-image" => Image(Notices().FirstOrDefault(notice => notice.Id.ToString() == id)?.Image),
         _ => null,
     };

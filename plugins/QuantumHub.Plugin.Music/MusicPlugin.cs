@@ -14,6 +14,7 @@ namespace QuantumHub.Plugin.Music;
 /// <param name="PositionSec">Текущая позиция.</param>
 /// <param name="DurationSec">Длительность.</param>
 /// <param name="HasThumbnail">Есть ли обложка, её отдаёт player.thumbnail.</param>
+/// <param name="Cover">Имя обложки: у другой картинки оно другое.</param>
 public sealed record TrackInfo(
     string Title,
     string Artist,
@@ -22,7 +23,8 @@ public sealed record TrackInfo(
     string State,
     double PositionSec,
     double DurationSec,
-    bool HasThumbnail);
+    bool HasThumbnail,
+    string? Cover);
 
 /// <summary>
 /// Показывает трек и приглушает музыку. Здесь только связь с хабом: что считать событием, решает
@@ -47,8 +49,7 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
     private readonly SemaphoreSlim _changed = new(0);
     private IPluginContext _context = null!;
     private DuckEngine _duck = null!;
-    private byte[]? _thumbnail;
-    private string? _thumbnailFor;
+    private TrackCover _cover = null!;
     private CancellationTokenSource? _stop;
     private Task? _loop;
     private Task? _duckLoop;
@@ -59,8 +60,10 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
         _context = context;
         _duck = new DuckEngine(new BusAudioSessions(context.Bus), new ConfigDuckMemory(context.Config), ReadDuckOptions);
 
+        _cover = new TrackCover(_source.ReadThumbnailAsync, OnSourceChanged, TimeProvider.System);
+
         context.Bus.Handle("player.current", (_, _) => ValueTask.FromResult(HubPayload.Json(CurrentTrack())));
-        context.Bus.Handle("player.thumbnail", (_, _) => ValueTask.FromResult(_thumbnail is null ? HubPayload.Empty : HubPayload.Bytes(_thumbnail)));
+        context.Bus.Handle("player.thumbnail", (_, _) => ValueTask.FromResult(_cover.Image is { } image ? HubPayload.Bytes(image) : HubPayload.Empty));
 
         context.Bus.Handle("player.control", async (request, _) =>
         {
@@ -162,19 +165,23 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
         var change = _tracker.Update(sessions, apps, DateTimeOffset.UtcNow);
         var current = _tracker.Current;
 
-        var key = current is null ? null : $"{current.AppId}|{current.Title}|{current.Artist}";
-        if (key != _thumbnailFor)
-        {
-            _thumbnail = current is null ? null : await _source.ReadThumbnailAsync(current.AppId);
-            _thumbnailFor = _thumbnail is null ? null : key;
-        }
+        var coverArrived = await _cover.UpdateAsync(current);
 
         PushState();
         ShowPlayers(sessions);
-        if (change != MusicChange.None || current?.State != previous?.State || _tracker.Seeked)
+        if (change != MusicChange.None || current?.State != previous?.State || _tracker.Seeked || coverArrived)
             _ = _context.Bus.PublishAsync(ChangedTopic, CurrentTrack() is { } track ? HubPayload.Json(track) : HubPayload.Empty);
 
         if (change is not (MusicChange.None or MusicChange.Stopped) && current is not null) await NotifyAsync(current, change);
+        else if (coverArrived) await ShowCoverAsync();
+    }
+
+    // #<UNRV>
+    /// <summary>Обложка пришла позже названия: она появляется в том же окошке, а если его уже нет, ничего не происходит.</summary>
+    private async Task ShowCoverAsync()
+    {
+        if (_cover.Image is { } image)
+            await _context.Bus.CallAsync("cap:ui.notifications", "notify.image", HubPayload.Json(new { key = NotificationKey, imageBase64 = Convert.ToBase64String(image) }));
     }
 
     private async Task NotifyAsync(MediaSession track, MusicChange change)
@@ -190,7 +197,8 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
             key = NotificationKey,
             title = track.Title,
             subtitle = details,
-            imageBase64 = _thumbnail is null ? null : Convert.ToBase64String(_thumbnail),
+            imageBase64 = _cover.Image is { } image ? Convert.ToBase64String(image) : null,
+            imagePending = _cover.IsPending,
             badge = change == MusicChange.Paused ? "pause" : null,
             capture = config.Get("noticeCapture", CaptureGuard.WithObs),
         }));
@@ -201,7 +209,7 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
         if (_tracker.Current is not { } track) return null;
 
         return new TrackInfo(track.Title, track.Artist, track.Album, track.AppId, track.State.ToString().ToLowerInvariant(),
-            track.PositionAt(DateTimeOffset.UtcNow), track.DurationSec, _thumbnail is not null);
+            track.PositionAt(DateTimeOffset.UtcNow), track.DurationSec, _cover.Image is not null, _cover.Id);
     }
 
     private DuckOptions ReadDuckOptions()
@@ -232,7 +240,7 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
         ui.Set("track.state", track is null ? string.Empty : track.State.ToString().ToLowerInvariant());
         ui.Set("track.duration", Seconds(track?.DurationSec ?? 0));
         ui.Set("track.position", Seconds(track?.PositionAt(DateTimeOffset.UtcNow) ?? 0));
-        ui.Set("track.cover", _thumbnailFor ?? string.Empty);
+        ui.Set("track.cover", _cover.Id ?? string.Empty);
 
         static string Seconds(double value) => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
     }

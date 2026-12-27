@@ -9,11 +9,9 @@ namespace QuantumHub.Plugin.MobileMusic;
 /// <param name="PositionSec">Где сейчас трек.</param>
 /// <param name="DurationSec">Длина.</param>
 /// <param name="HasThumbnail">Есть ли обложка.</param>
-public sealed record Track(string Title, string Artist, string Album, string State, double PositionSec, double DurationSec, bool HasThumbnail)
+/// <param name="Cover">Имя обложки: у другой картинки оно другое, поэтому телефон помнит картинки по нему.</param>
+public sealed record Track(string Title, string Artist, string Album, string State, double PositionSec, double DurationSec, bool HasThumbnail, string? Cover = null)
 {
     /// <summary>Играет ли.</summary>
     public bool Playing => State == "playing";
-
-    /// <summary>Имя картинки. Телефон помнит картинки по имени, поэтому у каждого трека оно своё.</summary>
-    public string? Cover => HasThumbnail ? $"cover/{Artist}/{Album}/{Title}" : null;
 }

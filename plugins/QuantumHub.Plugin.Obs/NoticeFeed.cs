@@ -25,8 +25,21 @@ public sealed class NoticeFeed(TimeProvider time)
         {
             Remove(request.Key);
             _notices.Add(new WidgetNotice(++_next, request.Key, request.Title, request.Subtitle, Decode(request.ImageBase64),
-                time.GetUtcNow().AddMilliseconds(notification.DurationMs)));
+                time.GetUtcNow().AddMilliseconds(notification.DurationMs), request.ImagePending));
             if (_notices.Count > MaxNotices) _notices.RemoveAt(0);
+        }
+    }
+
+    // #<UNRV>
+    /// <summary>Картинка пришла позже: ставит её в то же уведомление, не показывая его заново.</summary>
+    /// <param name="image">Ключ и картинка.</param>
+    public void SetImage(PcImage? image)
+    {
+        if (string.IsNullOrEmpty(image?.Key) || Decode(image.ImageBase64) is not { } data) return;
+        lock (_gate)
+        {
+            var index = _notices.FindIndex(notice => notice.Key == image.Key);
+            if (index >= 0) _notices[index] = _notices[index] with { Image = data, ImageVersion = _notices[index].ImageVersion + 1 };
         }
     }
 

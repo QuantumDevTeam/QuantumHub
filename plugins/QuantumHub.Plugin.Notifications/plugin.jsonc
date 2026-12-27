@@ -89,7 +89,12 @@
         { "name": "actions", "type": "array", "description": "buttons: [ { \"id\", \"label\" } ]" },
         { "name": "durationSeconds", "type": "number" },
         { "name": "capture", "type": "string", "description": "hide it from screen recording: never, always, obs (while OBS runs); by default as in the settings" },
-        { "name": "imageBase64", "type": "string", "description": "png or jpeg" } ] },
+        { "name": "imageBase64", "type": "string", "description": "png or jpeg" },
+        { "name": "imagePending", "type": "boolean", "description": "the image comes later with notify.image; keeps its place" } ] },
+    { "method": "notify.image", "description": "Puts a late image into a window that is still open. Does not show it again or extend its time.",
+      "parameters": [
+        { "name": "key", "type": "string", "required": true },
+        { "name": "imageBase64", "type": "string", "required": true, "description": "png or jpeg" } ] },
     { "method": "notify.hide", "description": "Hides a window.",
       "parameters": [
         { "name": "key", "type": "string", "required": true } ] }

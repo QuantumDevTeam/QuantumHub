@@ -82,7 +82,7 @@ public sealed class ObsTests
         Assert.Equal(JsonValueKind.Null, (await JsonAsync(web, "track.json")).GetProperty("track").ValueKind);
 
         await using var player = await test.ConnectAsync("test.player", provides: [new Capability { Name = "media.player", Version = "1.1.0" }]);
-        player.Handle("player.current", (_, _) => ValueTask.FromResult(HubPayload.Json(new Track("Song", "Band", "Album", "playing", 5, 200, true))));
+        player.Handle("player.current", (_, _) => ValueTask.FromResult(HubPayload.Json(new Track("Song", "Band", "Album", "playing", 5, 200, "c1"))));
         player.Handle("player.thumbnail", (_, _) => ValueTask.FromResult(HubPayload.Bytes(Jpeg)));
 
         var state = await JsonAsync(web, "track.json");
@@ -180,6 +180,23 @@ public sealed class ObsTests
         Assert.Empty(feed.Current());
     }
 
+    [Fact]
+    public void A_late_image_joins_the_same_notice()
+    {
+        var feed = new NoticeFeed(new ManualTime());
+        feed.Add(new PcNotification(new PcNotification.Content("music", "Song", null, null, null, ImagePending: true), 5000));
+        var before = Assert.Single(feed.Current());
+
+        feed.SetImage(new PcImage("other", "AQID"));
+        Assert.Null(Assert.Single(feed.Current()).Image);
+        feed.SetImage(new PcImage("music", "AQID"));
+
+        var after = Assert.Single(feed.Current());
+        Assert.Equal([1, 2, 3], after.Image!);
+        Assert.Equal((before.Id, before.Until, true), (after.Id, after.Until, after.ImagePending));
+        Assert.NotEqual(before.ImageVersion, after.ImageVersion);
+    }
+
     private static PcNotification Notice(string? key, string title, string? capture = null) => new(new PcNotification.Content(key, title, null, null, capture), 5000);
 
     private static (string? Mode, bool ObsRunning) Capture(JsonElement display) =>
@@ -238,11 +255,5 @@ public sealed class ObsTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
-    private sealed class ManualTime : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
-        public override DateTimeOffset GetUtcNow() => Now;
     }
 }
