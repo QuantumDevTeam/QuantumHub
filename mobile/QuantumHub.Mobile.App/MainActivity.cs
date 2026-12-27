@@ -74,6 +74,9 @@ public sealed class MainActivity : Activity
         LinkService.HubEvent += OnHubEvent;
         _panelsLoaded = false;
         Refresh();
+        // Открыли приложение, значит связь нужна сейчас: ждать паузу незачем.
+        if (LinkService.Current is { } service) service.Check();
+        else if (AppStore.Hub(this) is not null) LinkService.Start(this);
     }
 
     protected override void OnPause()
@@ -183,6 +186,11 @@ public sealed class MainActivity : Activity
         _showCamera.SetTextColor(Dark ? Color.White : Color.Rgb(0x20, 0x20, 0x30));
         _showCamera.Click += (_, _) => Ask("camera", new { camera = "back" });
         connected.AddView(_showCamera, Spaced());
+
+        // #<UNRV>
+        var reconnect = Flat(Text.T("Переподключиться", "Reconnect"), Accent);
+        reconnect.Click += (_, _) => LinkService.Reconnect(this);
+        connected.AddView(reconnect);
 
         var forget = Flat(Text.T("Отключиться и забыть ПК", "Disconnect and forget the PC"), Bad);
         forget.Click += (_, _) =>

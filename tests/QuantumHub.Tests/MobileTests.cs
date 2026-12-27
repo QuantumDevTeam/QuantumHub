@@ -19,9 +19,10 @@ public sealed class MobileTests : IAsyncDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "qh-tests", "mobile-" + Guid.NewGuid().ToString("N"));
     private readonly List<IAsyncDisposable> _cleanup = [];
 
-    private (MobileServer Server, HubIdentity Identity) Server(Func<PairingRequest, CancellationToken, Task<bool>>? approve = null)
+    private (MobileServer Server, HubIdentity Identity) Server(Func<PairingRequest, CancellationToken, Task<bool>>? approve = null, string folder = "")
     {
-        var identity = HubIdentity.LoadOrCreate(_dir, "Test hub");
+        var dir = Path.Combine(_dir, folder);
+        var identity = HubIdentity.LoadOrCreate(dir, "Test hub");
         var server = new MobileServer(new MobileServerOptions
         {
             Port = 0,
@@ -29,7 +30,7 @@ public sealed class MobileTests : IAsyncDisposable
             Address = IPAddress.Loopback,
             HubName = "Test hub",
             ConfirmTimeout = TimeSpan.FromSeconds(5),
-        }, identity, new DeviceStore(_dir))
+        }, identity, new DeviceStore(dir))
         {
             ApprovePairing = approve ?? ((_, _) => Task.FromResult(true)),
         };
@@ -165,6 +166,75 @@ public sealed class MobileTests : IAsyncDisposable
         var hub = Assert.Single(found, h => h.HubId == identity.Id);
         Assert.Equal(server.Port, hub.Port);
         Assert.Equal(identity.Fingerprint, hub.Fingerprint);
+    }
+
+    // #<UNRV>
+    [Fact]
+    public async Task The_phone_finds_its_hub_at_a_new_address()
+    {
+        var (server, _) = Server();
+        var hub = await PairAsync(server);
+
+        var (link, _, actual) = await HubFinder.OpenAsync(hub with { Port = FreePort() }, DeviceId, Phone, _ => { }, CancellationToken.None, server.DiscoveryPort);
+        await using var _ = link;
+
+        Assert.Equal(server.Port, actual.Port);
+        Assert.Equal(hub.Token, actual.Token);
+    }
+
+    // #<UNRV>
+    [Fact]
+    public async Task A_stranger_at_the_old_address_does_not_stop_the_phone()
+    {
+        var (server, _) = Server();
+        var (stranger, _) = Server(folder: "stranger");
+        var hub = await PairAsync(server);
+        var misplaced = hub with { Port = stranger.Port };
+
+        var (link, _, actual) = await HubFinder.OpenAsync(misplaced, DeviceId, Phone, _ => { }, CancellationToken.None, server.DiscoveryPort);
+        await using var _ = link;
+        Assert.Equal(server.Port, actual.Port);
+
+        // Своего в сети нет: секрет чужому не отправлен, а телефон узнаёт, что это не тот ПК.
+        await Assert.ThrowsAsync<HubIdentityException>(() =>
+            HubFinder.OpenAsync(misplaced, DeviceId, Phone, _ => { }, CancellationToken.None, stranger.DiscoveryPort));
+    }
+
+    // #<UNRV>
+    [Fact]
+    public async Task A_silent_address_does_not_hold_the_phone_forever()
+    {
+        // Соединение принято, но TLS никто не начинает: так выглядит сеть, пропавшая посреди подключения.
+        using var silent = new TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+        var port = ((IPEndPoint)silent.LocalEndpoint).Port;
+
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            PhoneLink.ConnectTlsAsync("127.0.0.1", port, null, CancellationToken.None, TimeSpan.FromMilliseconds(300)).WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    // #<UNRV>
+    [Fact]
+    public async Task A_pause_ends_at_once_when_the_network_is_back()
+    {
+        var retry = new LinkRetry { First = TimeSpan.FromMilliseconds(1), Offline = TimeSpan.FromMinutes(5) };
+
+        var pause = retry.WaitAsync(CancellationToken.None);
+        Assert.False(pause.IsCompleted);
+        retry.HasNetwork = true;
+        retry.Wake();
+        await pause.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Нажатие во время самой попытки не теряется, но действует один раз.
+        retry.HasNetwork = false;
+        retry.Wake();
+        await retry.WaitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+        using var stop = new CancellationTokenSource();
+        pause = retry.WaitAsync(stop.Token);
+        await Task.Delay(50);
+        Assert.False(pause.IsCompleted);
+        stop.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pause);
     }
 
     [Fact]
