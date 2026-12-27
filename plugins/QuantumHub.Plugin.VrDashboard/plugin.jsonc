@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Вкладка в меню SteamVR: звук, мьют в Discord, режим сна и чатбокс прямо в шлеме.",
   "author": "QuantumDevTeam",
+  "icon": "icons:system/apps",
   "service": { "assembly": "QuantumHub.Plugin.VrDashboard.dll" },
   "dependencies": [
     { "capability": "user.activity", "version": ">=1.0.0" },

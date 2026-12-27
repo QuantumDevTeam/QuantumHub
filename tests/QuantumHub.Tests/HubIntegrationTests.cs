@@ -327,10 +327,14 @@ public class HubIntegrationTests
     [Fact]
     public async Task Serves_an_icon_embedded_in_the_plugin_assembly()
     {
-        await using var hub = await StartAsync(0, Window);
+        await using var hub = await StartAsync();
         await using var client = await hub.ConnectAsync();
+        // Плагин по требованию: его никто не зовёт, поэтому код из сборки не запускается, а картинка всё равно видна.
+        await PluginArchive.InstallAsync(hub, client, """
+            { "id": "acme", "version": "1.0.0", "icon": "embedded:icon.png", "activation": "onDemand", "service": { "assembly": "Acme.dll" } }
+            """, ("Acme.dll", typeof(HubIntegrationTests).Assembly.Location));
 
-        var asset = await client.CallAsync<AssetResponse>("hub", "hub.plugins.asset", new AssetRequest { PluginId = Window });
+        var asset = await client.CallAsync<AssetResponse>("hub", "hub.plugins.asset", new AssetRequest { PluginId = "acme" });
 
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], asset.Data.Take(4));
     }

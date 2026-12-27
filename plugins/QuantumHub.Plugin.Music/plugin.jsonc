@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "description": "Находит музыкальный плеер, показывает уведомление о треке и приглушает музыку, когда говорит другое приложение.",
   "author": "QuantumDevTeam",
+  "icon": "icons:music/note",
   "service": { "assembly": "QuantumHub.Plugin.Music.dll" },
   "provides": [ { "name": "media.player", "version": "1.0.0" } ],
   "dependencies": [

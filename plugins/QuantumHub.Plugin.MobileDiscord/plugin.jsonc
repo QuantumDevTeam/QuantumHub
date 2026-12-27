@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Пульт Discord в приложении на телефоне: микрофон, звук, канал с участниками, демка, выйти из канала.",
   "author": "QuantumDevTeam",
+  "icon": "icons:chat/call",
   "service": { "assembly": "QuantumHub.Plugin.MobileDiscord.dll" },
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" },
