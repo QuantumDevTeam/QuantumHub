@@ -58,6 +58,7 @@ $plugins = @{
     'qh.sample.uuid'         = 'plugins\QuantumHub.Plugin.UuidBackend\QuantumHub.Plugin.UuidBackend.csproj'
     'qh.system'      = 'plugins\QuantumHub.Plugin.SystemSpecs\QuantumHub.Plugin.SystemSpecs.csproj'
     'qh.activity' = 'plugins\QuantumHub.Plugin.Activity\QuantumHub.Plugin.Activity.csproj'
+    'qh.presence'            = 'plugins\QuantumHub.Plugin.Presence\QuantumHub.Plugin.Presence.csproj'
     'qh.audio'               = 'plugins\QuantumHub.Plugin.AudioDevices\QuantumHub.Plugin.AudioDevices.csproj'
     'qh.sound'               = 'plugins\QuantumHub.Plugin.Sound\QuantumHub.Plugin.Sound.csproj'
     'qh.audio.micswitch'     = 'plugins\QuantumHub.Plugin.MicSwitcher\QuantumHub.Plugin.MicSwitcher.csproj'
@@ -78,6 +79,7 @@ $plugins = @{
 }
 $companions = @{
     'qh.ui.notify'      = 'companions\QuantumHub.Notifier\QuantumHub.Notifier.csproj'
+    'qh.presence'       = 'companions\QuantumHub.PresenceHud\QuantumHub.PresenceHud.csproj'
     'qh.vrchat.chatbox' = 'companions\QuantumHub.VrChatPanel\QuantumHub.VrChatPanel.csproj'
     'qh.vr.dashboard'   = 'companions\QuantumHub.VrDashboard\QuantumHub.VrDashboard.csproj'
     # Одно окно на все аппы телефона: каждый кладёт себе копию, работает первая запущенная.
@@ -104,6 +106,14 @@ foreach ($id in $plugins.Keys) {
         dotnet build (Join-Path $repo $ui) -c $Configuration --nologo -v q
         if ($LASTEXITCODE -ne 0) { throw "Building $ui failed." }
         Copy-Item (Get-ChildItem (Join-Path $repo 'plugins/QuantumHub.Plugin.Activity.Ui/bin') -Recurse -Filter 'QuantumHub.Plugin.Activity.Ui.dll' |
+            Where-Object FullName -Like "*\$Configuration\*" | Select-Object -First 1).FullName $destination
+    }
+
+    if ($id -eq 'qh.presence' -and -not $NoGui) {
+        $ui = 'plugins\QuantumHub.Plugin.Presence.Ui\QuantumHub.Plugin.Presence.Ui.csproj'
+        dotnet build (Join-Path $repo $ui) -c $Configuration --nologo -v q
+        if ($LASTEXITCODE -ne 0) { throw "Building $ui failed." }
+        Copy-Item (Get-ChildItem (Join-Path $repo 'plugins/QuantumHub.Plugin.Presence.Ui/bin') -Recurse -Filter 'QuantumHub.Plugin.Presence.Ui.dll' |
             Where-Object FullName -Like "*\$Configuration\*" | Select-Object -First 1).FullName $destination
     }
 
