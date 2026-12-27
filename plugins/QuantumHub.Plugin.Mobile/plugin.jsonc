@@ -5,10 +5,10 @@
   "name": "Mobile",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Связь с телефоном на Android по локальной сети. Другие плагины через неё зовут функции телефона: экран, камеру и прочее.",
+  "description": "Links an Android phone over the local network. Other plugins use it to call phone features: the screen, the camera and more.",
   "author": "QuantumDevTeam",
   "icon": "icons:system/phone",
-  "folder": "Телефон",
+  "folder": "Phone",
   "service": { "assembly": "QuantumHub.Plugin.Mobile.dll" },
   "provides": [ { "name": "mobile.link", "version": "1.1.0" } ],
   "dependencies": [
@@ -17,45 +17,45 @@
   "settings": [
     {
       "key": "hubName",
-      "group": "Сеть",
+      "group": "Network",
       "type": "string",
-      "title": "Имя на телефоне",
-      "description": "Пусто — имя компьютера.",
+      "title": "Name on the phone",
+      "description": "Empty means the computer name.",
       "default": ""
     },
     {
       "key": "port",
-      "group": "Сеть",
+      "group": "Network",
       "type": "number",
-      "title": "Порт TCP",
+      "title": "TCP port",
       "default": 47820,
       "min": 1024,
       "max": 65535
     },
     {
       "key": "discovery",
-      "group": "Сеть",
+      "group": "Network",
       "type": "bool",
-      "title": "Отвечать на поиск",
-      "description": "Телефон найдёт ПК сам. Без этого адрес вводится вручную.",
+      "title": "Answer discovery",
+      "description": "The phone finds the PC by itself. Without it, type the address.",
       "default": true
     },
     {
       "key": "allowPairing",
-      "group": "Сопряжение",
+      "group": "Pairing",
       "type": "bool",
-      "title": "Принимать новые телефоны",
-      "description": "Каждый новый телефон всё равно надо подтвердить кодом.",
+      "title": "Accept new phones",
+      "description": "Each new phone still has to be confirmed with a code.",
       "default": true
     },
     {
       "key": "noticeCapture",
-      "group": "Сопряжение",
+      "group": "Pairing",
       "type": "choice",
-      "title": "Прятать уведомления от записи",
-      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "title": "Hide notifications from recording",
+      "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
       "options": [ "default", "never", "always", "obs" ],
-      "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "optionLabels": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
       "default": "default"
     }
   ],
@@ -83,19 +83,19 @@
     { "topic": "mobile.notice.pressed", "description": "A button of a notification was pressed on a phone: { owner, id, action, device }. Tapping the notification itself gives the action open." }
   ],
   "locales": {
-    "en": {
-      "folder": "Phone",
-      "description": "Links an Android phone over the local network. Other plugins use it to call phone features: the screen, the camera and more.",
-      "groups": { "Сеть": "Network", "Сопряжение": "Pairing" },
+    "ru": {
+      "folder": "Телефон",
+      "description": "Связь с телефоном на Android по локальной сети. Другие плагины через неё зовут функции телефона: экран, камеру и прочее.",
+      "groups": { "Network": "Сеть", "Pairing": "Сопряжение" },
       "settings": {
-        "hubName": { "title": "Name on the phone", "description": "Empty means the computer name." },
-        "port": { "title": "TCP port" },
-        "discovery": { "title": "Answer discovery", "description": "The phone finds the PC by itself. Without it, type the address." },
-        "allowPairing": { "title": "Accept new phones", "description": "Each new phone still has to be confirmed with a code." },
+        "hubName": { "title": "Имя на телефоне", "description": "Пусто — имя компьютера." },
+        "port": { "title": "Порт TCP" },
+        "discovery": { "title": "Отвечать на поиск", "description": "Телефон найдёт ПК сам. Без этого адрес вводится вручную." },
+        "allowPairing": { "title": "Принимать новые телефоны", "description": "Каждый новый телефон всё равно надо подтвердить кодом." },
         "noticeCapture": {
-          "title": "Hide notifications from recording",
-          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
-          "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+          "title": "Прятать уведомления от записи",
+          "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+          "options": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
         }
       }
     }

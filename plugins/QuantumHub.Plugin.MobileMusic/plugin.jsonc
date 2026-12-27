@@ -3,24 +3,24 @@
   "name": "Mobile Music",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Музыка с ПК на телефоне: пульт с обложкой и плеер в шторке, как у приложений телефона.",
+  "description": "Music of the PC on the phone: a remote with the cover and a player in the notification shade.",
   "author": "QuantumDevTeam",
   "icon": "icons:music/note",
-  "folder": "Телефон/Плагины телефона",
+  "folder": "Phone/Phone plugins",
   "service": { "assembly": "QuantumHub.Plugin.MobileMusic.dll" },
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
     { "capability": "media.player", "version": ">=1.1.0 <2.0.0" }
   ],
   "settings": [
-    { "key": "notice", "type": "bool", "title": "Плеер в шторке телефона", "description": "Уведомление с обложкой, временем и кнопками. Исчезает, когда плеер на ПК закрыт. Выключить можно и в приложении.", "default": true }
+    { "key": "notice", "type": "bool", "title": "Player in the notification shade", "description": "A notification with the cover, time and buttons. Disappears when the player on the PC is closed. Can also be turned off in the app.", "default": true }
   ],
   "locales": {
-    "en": {
-      "folder": "Phone/Phone plugins",
-      "description": "Music of the PC on the phone: a remote with the cover and a player in the notification shade.",
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Музыка с ПК на телефоне: пульт с обложкой и плеер в шторке, как у приложений телефона.",
       "settings": {
-        "notice": { "title": "Player in the notification shade", "description": "A notification with the cover, time and buttons. Disappears when the player on the PC is closed. Can also be turned off in the app." }
+        "notice": { "title": "Плеер в шторке телефона", "description": "Уведомление с обложкой, временем и кнопками. Исчезает, когда плеер на ПК закрыт. Выключить можно и в приложении." }
       }
     }
   }

@@ -3,19 +3,19 @@
   "name": "Mobile Chatbox",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Чатбокс VRChat с телефона: написать в чат, сменить статус, включить или выключить отправку.",
+  "description": "The VRChat chatbox from the phone: write to the chat, change the status, turn sending on or off.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/message",
-  "folder": "Телефон/Плагины телефона",
+  "folder": "Phone/Phone plugins",
   "service": { "assembly": "QuantumHub.Plugin.MobileChatbox.dll" },
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
     { "capability": "vrchat.chatbox", "version": ">=1.0.0 <2.0.0" }
   ],
   "locales": {
-    "en": {
-      "folder": "Phone/Phone plugins",
-      "description": "The VRChat chatbox from the phone: write to the chat, change the status, turn sending on or off."
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Чатбокс VRChat с телефона: написать в чат, сменить статус, включить или выключить отправку."
     }
   }
 }

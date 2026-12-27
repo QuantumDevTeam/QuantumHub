@@ -4,19 +4,19 @@
   "name": "Mobile Discord",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Пульт Discord в приложении на телефоне: микрофон, звук, канал с участниками, демка, выйти из канала.",
+  "description": "A Discord remote in the phone app: microphone, sound, the channel with members, streams, leaving the channel.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/call",
-  "folder": "Телефон/Плагины телефона",
+  "folder": "Phone/Phone plugins",
   "service": { "assembly": "QuantumHub.Plugin.MobileDiscord.dll" },
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
     { "capability": "discord.remote", "version": ">=1.0.0 <3.0.0" }
   ],
   "locales": {
-    "en": {
-      "folder": "Phone/Phone plugins",
-      "description": "A Discord remote in the phone app: microphone, sound, the channel with members, streams, leaving the channel."
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Пульт Discord в приложении на телефоне: микрофон, звук, канал с участниками, демка, выйти из канала."
     }
   }
 }

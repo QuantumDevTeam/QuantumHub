@@ -3,7 +3,7 @@
   "id": "qh.system",
   "name": "System Specs",
   "version": "1.2.0",
-  "description": "Характеристики компьютера и его текущая загрузка: процессор, память, видеокарта.",
+  "description": "Computer specs and current load: processor, memory, graphics card.",
   "author": "QuantumDevTeam",
   "icon": "icons:system/chip",
   // Ничего не грузится, пока кто-нибудь не спросит.
@@ -20,8 +20,8 @@
       "returns": "{ cpuPercent, ramUsedGb, ramTotalGb, gpuPercent, vramUsedGb, vramTotalGb }" }
   ],
   "locales": {
-    "en": {
-      "description": "Computer specs and current load: processor, memory, graphics card."
+    "ru": {
+      "description": "Характеристики компьютера и его текущая загрузка: процессор, память, видеокарта."
     }
   }
 }

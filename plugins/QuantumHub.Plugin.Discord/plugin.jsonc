@@ -4,7 +4,7 @@
   "name": "Discord",
   "version": "2.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Ядро Discord для других плагинов: подключает их аппы к запущенному Discord и показывает их Rich Presence по очереди. Само ничего не делает.",
+  "description": "The Discord core for other plugins: connects their apps to the running Discord and shows their Rich Presence in turn. Does nothing by itself.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/people",
   "folder": "Discord",
@@ -20,25 +20,25 @@
     {
       "key": "autoConnect",
       "type": "bool",
-      "group": "Подключение",
-      "title": "Подключать аппы к Discord",
-      "description": "Пока Discord не запущен, ядро просто ждёт его. Выключи, чтобы разом отключить все сессии аппов.",
+      "group": "Connection",
+      "title": "Connect apps to Discord",
+      "description": "While Discord is not running, the core just waits for it. Turn off to disconnect every app session at once.",
       "default": true
     },
     {
       "key": "presenceEnabled",
       "type": "bool",
       "group": "Rich Presence",
-      "title": "Показывать Rich Presence",
-      "description": "Аппы из других плагинов. Их список на странице ядра.",
+      "title": "Show Rich Presence",
+      "description": "Apps from other plugins. Their list is on the core page.",
       "default": true
     },
     {
       "key": "rotationSeconds",
       "type": "number",
       "group": "Rich Presence",
-      "title": "Секунд на позиции по умолчанию",
-      "description": "Если на одной позиции, например «Играет», несколько аппов, они показываются по очереди. Для аппа, который не просит своё время.",
+      "title": "Seconds in a slot by default",
+      "description": "If several apps share a slot, for example Playing, they are shown in turn. For an app that does not ask for its own time.",
       "default": 20,
       "min": 5,
       "max": 300
@@ -46,63 +46,63 @@
     {
       "key": "notifyConnect",
       "type": "bool",
-      "group": "Уведомления",
-      "title": "Сообщать, когда Discord подключился",
-      "description": "Одно окошко, когда Discord запустился и аппы к нему подключились. О Discord, запущенном раньше хаба, не сообщает.",
+      "group": "Notifications",
+      "title": "Notify when Discord connects",
+      "description": "One window when Discord starts and the apps connect to it. Discord that was running before the hub is not reported.",
       "default": true
     },
     {
       "key": "notifyDisconnect",
       "type": "bool",
-      "group": "Уведомления",
-      "title": "Сообщать, когда связь с Discord потеряна",
-      "description": "Одно окошко, когда Discord закрылся. Переподключение по кнопке и выключение аппов окошка не вызывают.",
+      "group": "Notifications",
+      "title": "Notify when the connection to Discord is lost",
+      "description": "One window when Discord closes. Reconnecting with the button and turning apps off do not show it.",
       "default": true
     },
     {
       "key": "noticeCapture",
-      "group": "Уведомления",
+      "group": "Notifications",
       "type": "choice",
-      "title": "Прятать уведомления от записи",
-      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "title": "Hide notifications from recording",
+      "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
       "options": [ "default", "never", "always", "obs" ],
-      "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "optionLabels": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
       "default": "default"
     }
   ],
   "locales": {
-    "en": {
-      "description": "The Discord core for other plugins: connects their apps to the running Discord and shows their Rich Presence in turn. Does nothing by itself.",
+    "ru": {
+      "description": "Ядро Discord для других плагинов: подключает их аппы к запущенному Discord и показывает их Rich Presence по очереди. Само ничего не делает.",
       "groups": {
-        "Подключение": "Connection",
+        "Connection": "Подключение",
         "Rich Presence": "Rich Presence",
-        "Уведомления": "Notifications"
+        "Notifications": "Уведомления"
       },
       "settings": {
         "autoConnect": {
-          "title": "Connect apps to Discord",
-          "description": "While Discord is not running, the core just waits for it. Turn off to disconnect every app session at once."
+          "title": "Подключать аппы к Discord",
+          "description": "Пока Discord не запущен, ядро просто ждёт его. Выключи, чтобы разом отключить все сессии аппов."
         },
         "presenceEnabled": {
-          "title": "Show Rich Presence",
-          "description": "Apps from other plugins. Their list is on the core page."
+          "title": "Показывать Rich Presence",
+          "description": "Аппы из других плагинов. Их список на странице ядра."
         },
         "rotationSeconds": {
-          "title": "Seconds in a slot by default",
-          "description": "If several apps share a slot, for example Playing, they are shown in turn. For an app that does not ask for its own time."
+          "title": "Секунд на позиции по умолчанию",
+          "description": "Если на одной позиции, например «Играет», несколько аппов, они показываются по очереди. Для аппа, который не просит своё время."
         },
         "notifyConnect": {
-          "title": "Notify when Discord connects",
-          "description": "One window when Discord starts and the apps connect to it. Discord that was running before the hub is not reported."
+          "title": "Сообщать, когда Discord подключился",
+          "description": "Одно окошко, когда Discord запустился и аппы к нему подключились. О Discord, запущенном раньше хаба, не сообщает."
         },
         "notifyDisconnect": {
-          "title": "Notify when the connection to Discord is lost",
-          "description": "One window when Discord closes. Reconnecting with the button and turning apps off do not show it."
+          "title": "Сообщать, когда связь с Discord потеряна",
+          "description": "Одно окошко, когда Discord закрылся. Переподключение по кнопке и выключение аппов окошка не вызывают."
         },
         "noticeCapture": {
-          "title": "Hide notifications from recording",
-          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
-          "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+          "title": "Прятать уведомления от записи",
+          "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+          "options": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
         }
       }
     }

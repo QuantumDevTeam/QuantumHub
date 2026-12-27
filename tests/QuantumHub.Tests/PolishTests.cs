@@ -125,13 +125,13 @@ public sealed class PolishTests
         foreach (var path in manifests)
         {
             var manifest = ManifestReader.Parse(File.ReadAllText(path));
-            Assert.True(manifest.Locales.TryGetValue("en", out var english), manifest.Id);
-            Assert.NotEmpty(english.Description);
+            Assert.True(manifest.Locales.TryGetValue("ru", out var russian), manifest.Id);
+            Assert.NotEmpty(russian.Description);
             foreach (var setting in manifest.Settings)
             {
-                Assert.True(english.Settings.ContainsKey(setting.Key), $"{manifest.Id}: {setting.Key}");
-                if (setting.Group.Length > 0 && Regex.IsMatch(setting.Group, "[а-яА-Я]"))
-                    Assert.True(english.Groups.ContainsKey(setting.Group), $"{manifest.Id}: {setting.Group}");
+                Assert.True(russian.Settings.ContainsKey(setting.Key), $"{manifest.Id}: {setting.Key}");
+                if (setting.Group.Length > 0)
+                    Assert.True(russian.Groups.ContainsKey(setting.Group), $"{manifest.Id}: {setting.Group}");
             }
         }
     }

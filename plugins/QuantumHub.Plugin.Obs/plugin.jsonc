@@ -4,7 +4,7 @@
   "name": "OBS",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Виджеты для OBS: трек и уведомления. Подсказывает другим плагинам, что запись запущена, и они прячут от неё свои окна.",
+  "description": "Widgets for OBS: the track and notifications. Tells other plugins that a recorder is running, so they hide their windows from it.",
   "author": "QuantumDevTeam",
   "icon": "icons:media/record",
   "service": { "assembly": "QuantumHub.Plugin.Obs.dll" },
@@ -17,66 +17,66 @@
   "settings": [
     {
       "key": "trackShow",
-      "group": "Трек",
+      "group": "Track",
       "type": "choice",
-      "title": "Когда показывать",
-      "description": "При смене: карточка выезжает на новый трек и прячется сама, а на паузе остаётся.",
+      "title": "When to show",
+      "description": "On change: the card slides in for a new track and hides by itself, but stays while paused.",
       "options": [ "change", "playing", "always" ],
-      "optionLabels": { "change": "При смене трека и на паузе", "playing": "Пока играет", "always": "Всегда" },
+      "optionLabels": { "change": "On track change and pause", "playing": "While playing", "always": "Always" },
       "default": "change"
     },
     {
       "key": "trackSeconds",
-      "group": "Трек",
+      "group": "Track",
       "type": "number",
-      "title": "Прятать через, секунд",
-      "description": "Для показа при смене трека.",
+      "title": "Hide after, seconds",
+      "description": "For showing on track change.",
       "default": 10,
       "min": 2,
       "max": 60
     },
-    { "key": "trackProgress", "group": "Трек", "type": "bool", "title": "Полоса времени", "default": true },
+    { "key": "trackProgress", "group": "Track", "type": "bool", "title": "Time bar", "default": true },
     {
       "key": "notices",
-      "group": "Уведомления",
+      "group": "Notifications",
       "type": "bool",
-      "title": "Виджет уведомлений",
-      "description": "Повторяет уведомления плагинов в кадре. Те, что сам плагин велел прятать от записи, сюда не попадают.",
+      "title": "Notification widget",
+      "description": "Repeats notifications of plugins in the scene. Those that a plugin itself hides from recording are left out.",
       "default": false
     },
     {
       "key": "side",
-      "group": "Вид",
+      "group": "Look",
       "type": "choice",
-      "title": "К какому краю прижимать",
+      "title": "Which edge to stick to",
       "options": [ "left", "right" ],
-      "optionLabels": { "left": "К левому", "right": "К правому" },
+      "optionLabels": { "left": "Left", "right": "Right" },
       "default": "right"
     },
     {
       "key": "colors",
-      "group": "Вид",
+      "group": "Look",
       "type": "choice",
-      "title": "Цвета",
+      "title": "Colors",
       "options": [ "picture", "dark" ],
-      "optionLabels": { "picture": "По картинке", "dark": "Тёмные" },
+      "optionLabels": { "picture": "From the picture", "dark": "Dark" },
       "default": "picture"
     },
-    { "key": "opacity", "group": "Вид", "type": "number", "title": "Непрозрачность, %", "default": 92, "min": 20, "max": 100 },
+    { "key": "opacity", "group": "Look", "type": "number", "title": "Opacity, %", "default": 92, "min": 20, "max": 100 },
     {
       "key": "programs",
-      "group": "Подключение",
+      "group": "Connection",
       "type": "list",
-      "title": "Программы записи",
-      "description": "Имена процессов без .exe, по одному на строку. Пока хоть одна запущена, окна с режимом «Пока запущен OBS» спрятаны.",
+      "title": "Recording programs",
+      "description": "Process names without .exe, one per line. While any of them runs, windows set to “While OBS is running” are hidden.",
       "default": [ "obs64" ]
     },
     {
       "key": "port",
-      "group": "Подключение",
+      "group": "Connection",
       "type": "number",
-      "title": "Порт виджетов",
-      "description": "Виджеты доступны только с этого компьютера. После смены порта ссылки в OBS надо заменить.",
+      "title": "Widget port",
+      "description": "Widgets are available only on this computer. After changing the port, replace the links in OBS.",
       "default": 47830,
       "min": 1024,
       "max": 65535
@@ -93,31 +93,31 @@
     { "topic": "obs.changed", "description": "The recording program started or closed: { running }." }
   ],
   "locales": {
-    "en": {
-      "description": "Widgets for OBS: the track and notifications. Tells other plugins that a recorder is running, so they hide their windows from it.",
-      "groups": { "Трек": "Track", "Уведомления": "Notifications", "Вид": "Look", "Подключение": "Connection" },
+    "ru": {
+      "description": "Виджеты для OBS: трек и уведомления. Подсказывает другим плагинам, что запись запущена, и они прячут от неё свои окна.",
+      "groups": { "Track": "Трек", "Notifications": "Уведомления", "Look": "Вид", "Connection": "Подключение" },
       "settings": {
         "trackShow": {
-          "title": "When to show",
-          "description": "On change: the card slides in for a new track and hides by itself, but stays while paused.",
-          "options": { "change": "On track change and pause", "playing": "While playing", "always": "Always" }
+          "title": "Когда показывать",
+          "description": "При смене: карточка выезжает на новый трек и прячется сама, а на паузе остаётся.",
+          "options": { "change": "При смене трека и на паузе", "playing": "Пока играет", "always": "Всегда" }
         },
-        "trackSeconds": { "title": "Hide after, seconds", "description": "For showing on track change." },
-        "trackProgress": { "title": "Time bar" },
+        "trackSeconds": { "title": "Прятать через, секунд", "description": "Для показа при смене трека." },
+        "trackProgress": { "title": "Полоса времени" },
         "notices": {
-          "title": "Notification widget",
-          "description": "Repeats notifications of plugins in the scene. Those that a plugin itself hides from recording are left out."
+          "title": "Виджет уведомлений",
+          "description": "Повторяет уведомления плагинов в кадре. Те, что сам плагин велел прятать от записи, сюда не попадают."
         },
-        "side": { "title": "Which edge to stick to", "options": { "left": "Left", "right": "Right" } },
-        "colors": { "title": "Colors", "options": { "picture": "From the picture", "dark": "Dark" } },
-        "opacity": { "title": "Opacity, %" },
+        "side": { "title": "К какому краю прижимать", "options": { "left": "К левому", "right": "К правому" } },
+        "colors": { "title": "Цвета", "options": { "picture": "По картинке", "dark": "Тёмные" } },
+        "opacity": { "title": "Непрозрачность, %" },
         "programs": {
-          "title": "Recording programs",
-          "description": "Process names without .exe, one per line. While any of them runs, windows set to “While OBS is running” are hidden."
+          "title": "Программы записи",
+          "description": "Имена процессов без .exe, по одному на строку. Пока хоть одна запущена, окна с режимом «Пока запущен OBS» спрятаны."
         },
         "port": {
-          "title": "Widget port",
-          "description": "Widgets are available only on this computer. After changing the port, replace the links in OBS."
+          "title": "Порт виджетов",
+          "description": "Виджеты доступны только с этого компьютера. После смены порта ссылки в OBS надо заменить."
         }
       }
     }

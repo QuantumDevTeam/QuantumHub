@@ -4,7 +4,7 @@
   "name": "Presence",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Состояние пользователя: DND, Deep Flow и свои статусы. Показывает строку над панелью задач.",
+  "description": "The user's state: DND, Deep Flow and custom statuses. Shows a row above the taskbar.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/contact",
   "service": { "assembly": "QuantumHub.Plugin.Presence.dll" },
@@ -16,60 +16,60 @@
     { "capability": "obs.studio", "version": ">=1.0.0 <2.0.0", "optional": true, "when": "lazy" }
   ],
   "tray": [
-    { "type": "toggle", "id": "enabled", "title": "Показывать статусы", "bind": "config:enabled" },
-    { "type": "list", "id": "manual", "title": "Ручные статусы" }
+    { "type": "toggle", "id": "enabled", "title": "Show statuses", "bind": "config:enabled" },
+    { "type": "list", "id": "manual", "title": "Manual statuses" }
   ],
   "settings": [
     {
       "key": "enabled",
-      "group": "Статусы",
+      "group": "Statuses",
       "type": "bool",
-      "title": "Показывать статусы",
-      "description": "Выключено — статус не определяется, строка скрыта.",
+      "title": "Show statuses",
+      "description": "When off, no status is detected and the row is hidden.",
       "default": true
     },
     {
       "key": "marginRight",
-      "group": "Строка",
+      "group": "Row",
       "type": "number",
-      "title": "Отступ справа",
+      "title": "Right margin",
       "default": 20,
       "min": 0,
       "max": 400
     },
     {
       "key": "marginBottom",
-      "group": "Строка",
+      "group": "Row",
       "type": "number",
-      "title": "Отступ от панели задач",
+      "title": "Margin above the taskbar",
       "default": 8,
       "min": 0,
       "max": 100
     },
     {
       "key": "maxBadges",
-      "group": "Строка",
+      "group": "Row",
       "type": "number",
-      "title": "Сколько бейджей показывать",
+      "title": "Badges to show",
       "default": 3,
       "min": 0,
       "max": 8
     },
     {
       "key": "hideInFullscreen",
-      "group": "Строка",
+      "group": "Row",
       "type": "bool",
-      "title": "Скрывать в полноэкранных приложениях",
+      "title": "Hide in fullscreen apps",
       "default": true
     },
     {
       "key": "capture",
-      "group": "Строка",
+      "group": "Row",
       "type": "choice",
-      "title": "Прятать от записи",
-      "description": "Строка на экране видна, а в записи, на снимках и в демонстрации экрана её нет. «Пока запущен OBS» работает с плагином OBS.",
+      "title": "Hide from recording",
+      "description": "The row: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin.",
       "options": [ "never", "always", "obs" ],
-      "optionLabels": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "optionLabels": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
       "default": "obs"
     }
   ],
@@ -94,20 +94,20 @@
     { "topic": "presence.changed", "description": "The status changed, same body as presence.get." }
   ],
   "locales": {
-    "en": {
-      "description": "The user's state: DND, Deep Flow and custom statuses. Shows a row above the taskbar.",
-      "groups": { "Статусы": "Statuses", "Строка": "Row" },
-      "tray": { "enabled": "Show statuses", "manual": "Manual statuses" },
+    "ru": {
+      "description": "Состояние пользователя: DND, Deep Flow и свои статусы. Показывает строку над панелью задач.",
+      "groups": { "Statuses": "Статусы", "Row": "Строка" },
+      "tray": { "enabled": "Показывать статусы", "manual": "Ручные статусы" },
       "settings": {
-        "enabled": { "title": "Show statuses", "description": "When off, no status is detected and the row is hidden." },
-        "marginRight": { "title": "Right margin" },
-        "marginBottom": { "title": "Margin above the taskbar" },
-        "maxBadges": { "title": "Badges to show" },
-        "hideInFullscreen": { "title": "Hide in fullscreen apps" },
+        "enabled": { "title": "Показывать статусы", "description": "Выключено — статус не определяется, строка скрыта." },
+        "marginRight": { "title": "Отступ справа" },
+        "marginBottom": { "title": "Отступ от панели задач" },
+        "maxBadges": { "title": "Сколько бейджей показывать" },
+        "hideInFullscreen": { "title": "Скрывать в полноэкранных приложениях" },
         "capture": {
-          "title": "Hide from recording",
-          "description": "The row: you see it on the screen, but recordings, screenshots and screen sharing do not. “While OBS is running” needs the OBS plugin.",
-          "options": { "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+          "title": "Прятать от записи",
+          "description": "Строка на экране видна, а в записи, на снимках и в демонстрации экрана её нет. «Пока запущен OBS» работает с плагином OBS.",
+          "options": { "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
         }
       }
     }

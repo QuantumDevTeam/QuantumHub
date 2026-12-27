@@ -11,7 +11,7 @@ Id: `qh.files`. Вид: папка с манифестом и внешней ч�
 "files": [
   {
     "extension": ".song",
-    "title": "Песня Acme",
+    "title": "Acme song",
     "icon": "icons:music/note",      // необязательно, иначе иконка плагина
     "app": "bin/player.exe",         // необязательно: своя программа, путь от папки плагина или полный, можно с %ПЕРЕМЕННОЙ%
     "app_title": "Acme Player",
@@ -19,7 +19,7 @@ Id: `qh.files`. Вид: папка с манифестом и внешней ч�
     "open": "app"                    // чем открывать сначала: "hub" (по умолчанию) или "app"
   }
 ],
-"schemes": [ { "name": "acme", "title": "Ссылка Acme" } ]
+"schemes": [ { "name": "acme", "title": "Acme link" } ]
 ```
 
 Названия переводятся в `locales`, разделы `files` и `schemes`.
