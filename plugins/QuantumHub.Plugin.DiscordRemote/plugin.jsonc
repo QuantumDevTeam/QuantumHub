@@ -3,7 +3,7 @@
   "id": "qh.discord.remote",
   "name": "Discord Remote",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Пульт Discord: пользователь, микрофон, звук, канал с участниками, пинг, своя и чужая демка. Кнопками, ссылками и из других плагинов, например панели SteamVR.",
   "author": "QuantumDevTeam",
   "icon": "icons:game/headset",

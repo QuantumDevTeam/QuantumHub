@@ -2,7 +2,7 @@
   "id": "qh.mobile.chatbox",
   "name": "Mobile Chatbox",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Чатбокс VRChat с телефона: написать в чат, сменить статус, включить или выключить отправку.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/message",

@@ -241,7 +241,7 @@ public class ReleaseTests
         var update = Path.Combine(hub.Root, "update");
         CopyPlugin(Uuid, update);
         var manifest = Path.Combine(update, "plugin.jsonc");
-        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace(">=1.0.0 <2.0.0", ">=99.0.0"));
+        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace(">=1.1.0 <2.0.0", ">=99.0.0"));
 
         await Assert.ThrowsAsync<HubCallException>(async () =>
             await client.CallAsync("hub", "hub.plugins.install", HubPayload.Proto(new InstallRequest { Path = update })));

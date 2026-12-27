@@ -3,7 +3,7 @@
   "id": "qh.mobile.discord",
   "name": "Mobile Discord",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Пульт Discord в приложении на телефоне: микрофон, звук, канал с участниками, демка, выйти из канала.",
   "author": "QuantumDevTeam",
   "icon": "icons:chat/call",

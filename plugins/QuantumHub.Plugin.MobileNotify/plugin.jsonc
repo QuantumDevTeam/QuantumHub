@@ -2,7 +2,7 @@
   "id": "qh.mobile.notify",
   "name": "Mobile Notifications",
   "version": "1.0.0",
-  "hub": ">=1.0.0 <2.0.0",
+  "hub": ">=1.1.0 <2.0.0",
   "description": "Повторяет на телефоне уведомления плагинов с ПК, пока ты отошёл. Кнопки работают и там.",
   "author": "QuantumDevTeam",
   "icon": "icons:symbol/bell",
