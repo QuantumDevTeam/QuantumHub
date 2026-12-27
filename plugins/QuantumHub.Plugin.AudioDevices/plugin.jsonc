@@ -49,7 +49,8 @@
       "returns": "[ { id, name, bluetooth, isDefault, peak: 0..1, listening } ]" }
   ],
   "events": [
-    { "topic": "audio.default.changed", "description": "The default output or microphone changed, same body as devices.current." }
+    { "topic": "audio.default.changed", "description": "The default output or microphone changed, same body as devices.current." },
+    { "topic": "audio.volume.changed", "description": "The PC volume or mute changed, same body as volume.get." }
   ],
   "locales": {
     "en": {
