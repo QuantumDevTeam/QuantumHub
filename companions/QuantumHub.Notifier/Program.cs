@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using QuantumHub.Client;
 using QuantumHub.Contracts.Bus;
+using QuantumHub.Contracts.Plugin;
 using QuantumHub.ProtoMemProtocol;
 
 namespace QuantumHub.Notifier;
@@ -41,6 +42,8 @@ public sealed record NotificationHide(string Key);
 /// <param name="SentUnixMs">Когда отправлено.</param>
 /// <param name="ColorMode">"dark", "picture" или "custom".</param>
 /// <param name="Color">Свой цвет фона вида "#1E90FF".</param>
+/// <param name="Capture">Прятать ли от записи: "never", "always" или "obs".</param>
+/// <param name="ObsRunning">Запущена ли программа записи.</param>
 public sealed record NotificationDisplay(
     NotificationRequest Request,
     int DurationMs,
@@ -49,7 +52,9 @@ public sealed record NotificationDisplay(
     double MarginTop,
     long SentUnixMs,
     string? ColorMode = null,
-    string? Color = null);
+    string? Color = null,
+    string? Capture = null,
+    bool ObsRunning = false);
 
 /// <summary>
 /// Внешняя часть плагина Notifications. Подключается к хабу и показывает окошки. Если хаб пропал, закрывается:
@@ -97,6 +102,7 @@ internal static class Program
             client.Disconnected += () => dispatcher.BeginInvoke(() => Application.Current.Shutdown());
             overlay.ActionClicked += (key, action) => _ = SendActionAsync(client, key, action);
             await client.SubscribeAsync("notify.display", e => Show(e.Payload, overlay, dispatcher));
+            await client.SubscribeAsync("notify.capture", e => SetObs(e.Payload, overlay, dispatcher));
             await client.SubscribeAsync("notify.hide", e => Hide(e.Payload, overlay, dispatcher));
 
             var pending = await client.CallAsync("cap:ui.notifications", "notify.pending");
@@ -141,6 +147,12 @@ internal static class Program
     private static void Hide(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)
     {
         if (payload.AsJson<NotificationHide>() is { } hide) dispatcher.BeginInvoke(() => overlay.Hide(hide.Key));
+    }
+
+    // #<UNRV>
+    private static void SetObs(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)
+    {
+        if (payload.AsJson<ObsState>() is { } state) dispatcher.BeginInvoke(() => overlay.SetObs(state.Running));
     }
 
     private static void Show(HubPayload payload, NotificationOverlay overlay, Dispatcher dispatcher)

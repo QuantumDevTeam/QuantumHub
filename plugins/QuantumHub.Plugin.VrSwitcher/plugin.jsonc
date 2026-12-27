@@ -42,6 +42,16 @@
       "default": true
     },
     {
+      "key": "noticeCapture",
+      "group": "Гарнитура",
+      "type": "choice",
+      "title": "Прятать уведомления от записи",
+      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "options": [ "default", "never", "always", "obs" ],
+      "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "default": "default"
+    },
+    {
       "key": "customPlayback",
       "group": "Свои устройства",
       "type": "string",
@@ -115,6 +125,11 @@
         "notify": {
           "title": "Notify about switching",
           "description": "A window when SteamVR starts and closes: which headphones and microphone the sound moved to and where it went back."
+        },
+        "noticeCapture": {
+          "title": "Hide notifications from recording",
+          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
+          "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
         },
         "customPlayback": {
           "title": "Headphones",

@@ -48,7 +48,7 @@ public sealed class MicSwitcherPlugin : IHubPlugin, IDependencyAware, IUiProvide
     public async Task StartAsync(IPluginContext context, CancellationToken token)
     {
         _context = context;
-        _engine = new MicSwitchEngine(new BusMicAudio(context.Bus), new BusMicPrompt(context.Bus), _vr, ReadOptions, TimeProvider.System, context.Logger.Info);
+        _engine = new MicSwitchEngine(new BusMicAudio(context.Bus), new BusMicPrompt(context.Bus, context.Config), _vr, ReadOptions, TimeProvider.System, context.Logger.Info);
         _engine.StatusChanged += PushState;
 
         context.Bus.Handle("mic.current", async (_, _) =>

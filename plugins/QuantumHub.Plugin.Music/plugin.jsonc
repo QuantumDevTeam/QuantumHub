@@ -44,6 +44,16 @@
       "default": true
     },
     {
+      "key": "noticeCapture",
+      "group": "Уведомления",
+      "type": "choice",
+      "title": "Прятать уведомления от записи",
+      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "options": [ "default", "never", "always", "obs" ],
+      "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "default": "default"
+    },
+    {
       "key": "ducking",
       "type": "bool",
       "group": "Приглушение",
@@ -147,6 +157,11 @@
         },
         "showAlbum": {
           "title": "Show the album"
+        },
+        "noticeCapture": {
+          "title": "Hide notifications from recording",
+          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
+          "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
         },
         "ducking": {
           "title": "Lower the music",

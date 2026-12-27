@@ -1,4 +1,5 @@
 using QuantumHub.Contracts.Bus;
+using QuantumHub.Contracts.Plugin;
 using QuantumHub.Contracts.Ui;
 
 namespace QuantumHub.Plugin.MicSwitcher;
@@ -20,7 +21,8 @@ public sealed class BusMicAudio(IHubBus bus) : IMicAudio
 
 /// <summary>Подсказка через возможность ui.notifications.</summary>
 /// <param name="bus">Шина хаба.</param>
-public sealed class BusMicPrompt(IHubBus bus) : IMicPrompt
+/// <param name="config">Настройки: в них режим скрытия от записи.</param>
+public sealed class BusMicPrompt(IHubBus bus, IPluginConfig config) : IMicPrompt
 {
     /// <summary>Ключ окошка: по нему плагин узнаёт свои кнопки.</summary>
     public const string Key = "mic-switcher";
@@ -41,6 +43,7 @@ public sealed class BusMicPrompt(IHubBus bus) : IMicPrompt
             title = Loc.T("Сигнал на другом микрофоне", "Signal on another microphone"),
             subtitle = mic.Name,
             durationSeconds = duration.TotalSeconds,
+            capture = config.Get("noticeCapture", "default"),
             actions = new[]
             {
                 new { id = SwitchAction, label = Loc.T("Переключить", "Switch") },
