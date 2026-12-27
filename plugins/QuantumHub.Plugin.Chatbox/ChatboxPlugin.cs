@@ -112,11 +112,25 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     private void SetGameRunning(bool running)
     {
         _engine.GameRunning = running;
-        _context.Ui.Set("game", running ? Loc.T("запущен", "running") : Loc.T("не запущен", "not running"));
+        ShowGame();
         if (running && _context.Config.Get("openPanel", true)) _panel.Ensure();
         if (!running) _panel.Stop();
         Publish();
     }
+
+    // #<UNRV>
+    /// <summary>Строка состояния: игра и отправка.</summary>
+    private void ShowGame()
+    {
+        var sending = _context.Config.Get("sending", true);
+        _context.Ui.SetStatus("game",
+            !_engine.GameRunning ? UiLevel.Off : sending ? UiLevel.Ok : UiLevel.Warning,
+            _engine.GameRunning ? Loc.T("VRChat запущен", "VRChat is running") : Loc.T("VRChat не запущен", "VRChat is not running"),
+            sending ? Loc.T("отправка включена", "sending is on") : Loc.T("отправка выключена", "sending is off"));
+    }
+
+    /// <inheritdoc/>
+    public void OnLanguageChanged() => ShowGame();
 
     private async Task RunAsync(CancellationToken token)
     {
@@ -175,6 +189,7 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
 
     private void OnConfigChanged(string key)
     {
+        if (key == "sending") ShowGame();
         if (key is "status" or "sending") Publish();
     }
 
@@ -209,11 +224,10 @@ public sealed class ChatboxPlugin : IHubPlugin, IDependencyAware, IUiProvider
     public IEnumerable<UiPage> GetPages()
     {
         yield return Ui.Page("main", Loc.T("Чатбокс", "Chatbox"), "E8BD",
-            Ui.KeyValue("VRChat", "game"),
-            Ui.Card(Loc.T("Сейчас в чатбоксе", "In the chatbox now"), null, Ui.BoundText("preview", "mono")),
+            Ui.Status("game", Ui.Button("panel", Loc.T("Открыть мини-окно", "Open the mini window"))),
+            Ui.Bubble("preview", Loc.T("Ты", "You"), Loc.T("Пока пусто", "Nothing yet")),
             Ui.Card(Loc.T("Личный статус", "Personal status"), Loc.T("Enter сохраняет.", "Enter saves."), Ui.TextBox("status", Loc.T("Что у тебя сейчас?", "What's up?")).Bind("value", "config:status")),
-            Ui.Card(Loc.T("Сообщение", "Message"), Loc.T("Enter отправляет.", "Enter sends."), Ui.TextBox("chat", Loc.T("Написать в чат", "Write to chat"))),
-            Ui.Button("panel", Loc.T("Открыть мини-окно", "Open the mini window"), accent: true));
+            Ui.Card(Loc.T("Сообщение", "Message"), Loc.T("Enter отправляет.", "Enter sends."), Ui.TextBox("chat", Loc.T("Написать в чат", "Write to chat"))));
     }
 
     /// <inheritdoc/>
