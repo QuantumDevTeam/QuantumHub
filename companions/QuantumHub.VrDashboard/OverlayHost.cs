@@ -84,7 +84,8 @@ public interface IPanelPainter
 /// <param name="painter">Рисование.</param>
 /// <param name="client">Связь с плагинами.</param>
 /// <param name="log">Журнал.</param>
-public sealed class OverlayHost(IOverlayRuntime runtime, IPanelPainter painter, PanelClient client, Action<string> log)
+/// <param name="visibleChanged">Панель открыли или закрыли в шлеме.</param>
+public sealed class OverlayHost(IOverlayRuntime runtime, IPanelPainter painter, PanelClient client, Action<string> log, Action<bool>? visibleChanged = null)
 {
     private const string IconFile = "logo.png";
     /// <summary>Шаг цикла: в нём читаются нажатия.</summary>
@@ -107,6 +108,7 @@ public sealed class OverlayHost(IOverlayRuntime runtime, IPanelPainter painter, 
     private string? _keyboardFor;
     private int _refreshing;
     private DateTime _nextRefresh = DateTime.MinValue;
+    private bool _wasVisible;
 
     /// <summary>Подключается к SteamVR и работает, пока тот не закроется.</summary>
     /// <returns>0 при обычном завершении.</returns>
@@ -142,7 +144,14 @@ public sealed class OverlayHost(IOverlayRuntime runtime, IPanelPainter painter, 
             Handle(input);
         }
 
-        if (runtime.IsVisible && DateTime.UtcNow >= _nextRefresh)
+        var visible = runtime.IsVisible;
+        if (visible != _wasVisible)
+        {
+            _wasVisible = visible;
+            visibleChanged?.Invoke(visible);
+        }
+
+        if (visible && DateTime.UtcNow >= _nextRefresh)
         {
             _nextRefresh = DateTime.UtcNow + RefreshEvery;
             RefreshInBackground();
