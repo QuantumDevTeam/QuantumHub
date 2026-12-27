@@ -2,7 +2,7 @@
 {
   "id": "qh.activity",
   "name": "User Activity",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "hub": ">=1.0.0 <2.0.0",
   "description": "Знает, какое окно в фокусе, какие программы запущены и занят ли пользователь. Даёт это другим плагинам.",
   "author": "QuantumDevTeam",
@@ -10,7 +10,7 @@
   "icon": "embedded:icon.png",
   "service": { "assembly": "QuantumHub.Plugin.Activity.dll" },
   "ui": { "assembly": "QuantumHub.Plugin.Activity.Ui.dll" },
-  "provides": [ { "name": "user.activity", "version": "1.0.0" } ],
+  "provides": [ { "name": "user.activity", "version": "1.1.0" } ],
   "settings": [
     {
       "key": "includeTitle",
