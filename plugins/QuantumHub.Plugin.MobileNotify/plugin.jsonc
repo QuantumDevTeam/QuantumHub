@@ -3,10 +3,10 @@
   "name": "Mobile Notifications",
   "version": "1.0.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Повторяет на телефоне уведомления плагинов с ПК, пока ты отошёл. Кнопки работают и там.",
+  "description": "Repeats notifications of PC plugins on the phone while you are away. The buttons work there too.",
   "author": "QuantumDevTeam",
   "icon": "icons:symbol/bell",
-  "folder": "Телефон/Плагины телефона",
+  "folder": "Phone/Phone plugins",
   "service": { "assembly": "QuantumHub.Plugin.MobileNotify.dll" },
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.1.0 <2.0.0" },
@@ -14,16 +14,16 @@
     { "capability": "user.activity", "version": ">=1.2.0 <2.0.0" }
   ],
   "settings": [
-    { "key": "when", "type": "choice", "title": "Когда повторять", "description": "Отошёл ли ты, решает плагин User Activity.", "options": ["away", "always"], "optionLabels": { "away": "Когда я отошёл", "always": "Всегда" }, "default": "away" },
-    { "key": "skip", "type": "list", "title": "Не повторять от плагинов", "description": "Id по одному на строку. У музыки свой плеер в шторке, а сопряжение подтверждают на ПК.", "default": ["qh.music", "qh.mobile"] }
+    { "key": "when", "type": "choice", "title": "When to repeat", "description": "The User Activity plugin decides whether you are away.", "options": ["away", "always"], "optionLabels": { "away": "When I am away", "always": "Always" }, "default": "away" },
+    { "key": "skip", "type": "list", "title": "Do not repeat from plugins", "description": "One id per line. Music has its own player in the shade, and pairing is confirmed on the PC.", "default": ["qh.music", "qh.mobile"] }
   ],
   "locales": {
-    "en": {
-      "folder": "Phone/Phone plugins",
-      "description": "Repeats notifications of PC plugins on the phone while you are away. The buttons work there too.",
+    "ru": {
+      "folder": "Телефон/Плагины телефона",
+      "description": "Повторяет на телефоне уведомления плагинов с ПК, пока ты отошёл. Кнопки работают и там.",
       "settings": {
-        "when": { "title": "When to repeat", "description": "The User Activity plugin decides whether you are away.", "options": { "away": "When I am away", "always": "Always" } },
-        "skip": { "title": "Do not repeat from plugins", "description": "One id per line. Music has its own player in the shade, and pairing is confirmed on the PC." }
+        "when": { "title": "Когда повторять", "description": "Отошёл ли ты, решает плагин User Activity.", "options": { "away": "Когда я отошёл", "always": "Всегда" } },
+        "skip": { "title": "Не повторять от плагинов", "description": "Id по одному на строку. У музыки свой плеер в шторке, а сопряжение подтверждают на ПК." }
       }
     }
   }

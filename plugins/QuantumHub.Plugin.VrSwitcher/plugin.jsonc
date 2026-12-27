@@ -4,7 +4,7 @@
   "name": "VR Switcher",
   "version": "1.1.0",
   "hub": ">=1.1.0 <2.0.0",
-  "description": "Когда запущен SteamVR, переключает наушники и микрофон на VR-гарнитуру, а после выхода возвращает как было.",
+  "description": "While SteamVR runs, switches headphones and microphone to the VR headset, then puts everything back.",
   "author": "QuantumDevTeam",
   "icon": "icons:game/vr",
   "folder": "VR",
@@ -18,76 +18,76 @@
   "settings": [
     {
       "key": "preset",
-      "group": "Гарнитура",
+      "group": "Headset",
       "type": "choice",
-      "title": "Гарнитура",
-      "description": "Pico и Meta находят свои устройства сами. Custom берёт два поля ниже.",
+      "title": "Headset",
+      "description": "Pico and Meta find their devices themselves. Custom uses the two fields below.",
       "options": [ "Pico", "Meta", "Custom" ],
       "default": "Pico"
     },
     {
       "key": "autoSwitch",
-      "group": "Гарнитура",
+      "group": "Headset",
       "type": "bool",
-      "title": "Переключать автоматически",
-      "description": "При запуске и закрытии SteamVR.",
+      "title": "Switch automatically",
+      "description": "When SteamVR starts and closes.",
       "default": true
     },
     {
       "key": "notify",
-      "group": "Гарнитура",
+      "group": "Headset",
       "type": "bool",
-      "title": "Сообщать о переключении",
-      "description": "Окошко при запуске и закрытии SteamVR: на какие наушники и микрофон переключился звук и куда вернулся.",
+      "title": "Notify about switching",
+      "description": "A window when SteamVR starts and closes: which headphones and microphone the sound moved to and where it went back.",
       "default": true
     },
     {
       "key": "noticeCapture",
-      "group": "Гарнитура",
+      "group": "Headset",
       "type": "choice",
-      "title": "Прятать уведомления от записи",
-      "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+      "title": "Hide notifications from recording",
+      "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
       "options": [ "default", "never", "always", "obs" ],
-      "optionLabels": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" },
+      "optionLabels": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" },
       "default": "default"
     },
     {
       "key": "customPlayback",
-      "group": "Свои устройства",
+      "group": "Custom devices",
       "type": "string",
-      "title": "Наушники",
-      "description": "Часть имени устройства вывода.",
+      "title": "Headphones",
+      "description": "Part of the output device name.",
       "default": ""
     },
     {
       "key": "customRecording",
-      "group": "Свои устройства",
+      "group": "Custom devices",
       "type": "string",
-      "title": "Микрофон",
-      "description": "Часть имени устройства ввода.",
+      "title": "Microphone",
+      "description": "Part of the input device name.",
       "default": ""
     },
     {
       "key": "pcPlayback",
-      "group": "После VR",
+      "group": "After VR",
       "type": "string",
-      "title": "Наушники",
-      "description": "Пусто значит вернуть то, что было до запуска VR.",
+      "title": "Headphones",
+      "description": "Empty means return to what was used before VR.",
       "default": ""
     },
     {
       "key": "pcRecording",
-      "group": "После VR",
+      "group": "After VR",
       "type": "string",
-      "title": "Микрофон",
-      "description": "Пусто значит вернуть то, что было до запуска VR.",
+      "title": "Microphone",
+      "description": "Empty means return to what was used before VR.",
       "default": ""
     },
     {
       "key": "pollSeconds",
-      "group": "Проверка",
+      "group": "Checking",
       "type": "number",
-      "title": "Проверять раз в, секунд",
+      "title": "Check every, seconds",
       "default": 2,
       "min": 1,
       "max": 10
@@ -105,50 +105,50 @@
     { "topic": "vr.session.changed", "description": "A VR session started or ended, same body as session.get." }
   ],
   "locales": {
-    "en": {
-      "description": "While SteamVR runs, switches headphones and microphone to the VR headset, then puts everything back.",
+    "ru": {
+      "description": "Когда запущен SteamVR, переключает наушники и микрофон на VR-гарнитуру, а после выхода возвращает как было.",
       "groups": {
-        "Гарнитура": "Headset",
-        "Свои устройства": "Custom devices",
-        "После VR": "After VR",
-        "Проверка": "Checking"
+        "Headset": "Гарнитура",
+        "Custom devices": "Свои устройства",
+        "After VR": "После VR",
+        "Checking": "Проверка"
       },
       "settings": {
         "preset": {
-          "title": "Headset",
-          "description": "Pico and Meta find their devices themselves. Custom uses the two fields below."
+          "title": "Гарнитура",
+          "description": "Pico и Meta находят свои устройства сами. Custom берёт два поля ниже."
         },
         "autoSwitch": {
-          "title": "Switch automatically",
-          "description": "When SteamVR starts and closes."
+          "title": "Переключать автоматически",
+          "description": "При запуске и закрытии SteamVR."
         },
         "notify": {
-          "title": "Notify about switching",
-          "description": "A window when SteamVR starts and closes: which headphones and microphone the sound moved to and where it went back."
+          "title": "Сообщать о переключении",
+          "description": "Окошко при запуске и закрытии SteamVR: на какие наушники и микрофон переключился звук и куда вернулся."
         },
         "noticeCapture": {
-          "title": "Hide notifications from recording",
-          "description": "Only notifications of this plugin: you see them on the screen, but recordings, screenshots and screen sharing do not.",
-          "options": { "default": "As in Notifications", "never": "Do not hide", "always": "Always", "obs": "While OBS is running" }
+          "title": "Прятать уведомления от записи",
+          "description": "Только уведомления этого плагина: на экране они видны, а в записи, на снимках и в демонстрации экрана их нет.",
+          "options": { "default": "Как в Notifications", "never": "Не прятать", "always": "Всегда", "obs": "Пока запущен OBS" }
         },
         "customPlayback": {
-          "title": "Headphones",
-          "description": "Part of the output device name."
+          "title": "Наушники",
+          "description": "Часть имени устройства вывода."
         },
         "customRecording": {
-          "title": "Microphone",
-          "description": "Part of the input device name."
+          "title": "Микрофон",
+          "description": "Часть имени устройства ввода."
         },
         "pcPlayback": {
-          "title": "Headphones",
-          "description": "Empty means return to what was used before VR."
+          "title": "Наушники",
+          "description": "Пусто значит вернуть то, что было до запуска VR."
         },
         "pcRecording": {
-          "title": "Microphone",
-          "description": "Empty means return to what was used before VR."
+          "title": "Микрофон",
+          "description": "Пусто значит вернуть то, что было до запуска VR."
         },
         "pollSeconds": {
-          "title": "Check every, seconds"
+          "title": "Проверять раз в, секунд"
         }
       }
     }
