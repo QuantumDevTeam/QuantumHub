@@ -34,6 +34,11 @@
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.DiscordRemote/QuantumHub.Plugin.DiscordRemote.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Presence/QuantumHub.Plugin.Presence.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.Sound/QuantumHub.Plugin.Sound.csproj" />
+    <!-- Картинка внутри DLL: на ней проверяется чтение ресурсов из чужой сборки. -->
+    <EmbeddedResource Include="icon.png" LogicalName="icon.png" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.Icons/QuantumHub.Plugin.Icons.csproj" />
+    <ProjectReference Include="../../plugins/QuantumHub.Plugin.FileTypes/QuantumHub.Plugin.FileTypes.csproj" />
+    <ProjectReference Include="../../companions/QuantumHub.Opener/QuantumHub.Opener.csproj" />
     <ProjectReference Include="../../src/QuantumHub.Setup/QuantumHub.Setup.csproj" />
     <ProjectReference Include="../../src/QuantumHub.Cli/QuantumHub.Cli.csproj" />
     <ProjectReference Include="../../src/QuantumHub.Service/QuantumHub.Service.csproj" ReferenceOutputAssembly="false" />

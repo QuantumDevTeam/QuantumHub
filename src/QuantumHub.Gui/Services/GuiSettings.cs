@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Text.Json;
 
 namespace QuantumHub.Gui.Services;
@@ -54,6 +55,9 @@ public sealed record GuiSettings
     // #<UNRV>
     /// <summary>Папки, по которым пользователь разложил плагины.</summary>
     public PluginFolder[] PluginFolders { get; init; } = [];
+    // #<UNRV>
+    /// <summary>Иконки, которые пользователь выбрал плагинам сам: id плагина и имя из хранилища.</summary>
+    public IReadOnlyDictionary<string, string> PluginIcons { get; init; } = ReadOnlyDictionary<string, string>.Empty;
     /// <summary>Отмечать плагины с ошибкой в меню.</summary>
     public bool ProblemBadges { get; init; } = true;
     /// <summary>Показывать пути на странице «Обзор».</summary>
@@ -189,6 +193,7 @@ public sealed record GuiSettings
             LastPage = string.IsNullOrEmpty(LastPage) ? defaults.LastPage : LastPage,
             TrustedLinks = TrustedLinks ?? [],
             PluginFolders = Services.PluginFolders.Normalize(PluginFolders),
+            PluginIcons = PluginIcons ?? ReadOnlyDictionary<string, string>.Empty,
             TrayHidden = TrayHidden ?? [],
             TrayOrder = TrayOrder ?? [],
         };

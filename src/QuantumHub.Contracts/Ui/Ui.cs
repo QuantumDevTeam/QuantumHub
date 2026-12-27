@@ -76,6 +76,16 @@ public static class Ui
     /// <param name="id">Id узла.</param>
     public static UiNode Toggle(string id) => Node("toggle", id);
 
+    // #<UNRV>
+    /// <summary>Иконка: имя из хранилища ("icons:music/note") или ресурс плагина.</summary>
+    /// <param name="icon">Иконка, как в манифесте.</param>
+    public static UiNode Icon(string icon) => Node("icon").Prop("value", icon);
+
+    // #<UNRV>
+    /// <summary>Иконка-кнопка: открывает хранилище. Выбор приходит событием "changed", значение по умолчанию — пустой строкой.</summary>
+    /// <param name="id">Id узла.</param>
+    public static UiNode IconPicker(string id) => Node("icon", id);
+
     /// <summary>Информационная полоса.</summary>
     /// <param name="title">Заголовок.</param>
     /// <param name="message">Текст.</param>

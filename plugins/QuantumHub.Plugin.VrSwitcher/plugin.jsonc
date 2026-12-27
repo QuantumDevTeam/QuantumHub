@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Когда запущен SteamVR, переключает наушники и микрофон на VR-гарнитуру, а после выхода возвращает как было.",
   "author": "QuantumDevTeam",
+  "icon": "icons:game/vr",
   "service": { "assembly": "QuantumHub.Plugin.VrSwitcher.dll" },
   "provides": [ { "name": "vr.session", "version": "1.1.0" } ],
   "dependencies": [

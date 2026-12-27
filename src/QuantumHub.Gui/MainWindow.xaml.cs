@@ -192,6 +192,7 @@ public sealed partial class MainWindow : Window
             _subscribed = true;
             await _hub.Client!.SubscribeAsync("hub.plugin.state", e => _hub.Post(() => { _ = RefreshPluginsAsync(); }));
             await _hub.Client.SubscribeAsync("hub.plugin.removed", e => _hub.Post(() => { _ = RefreshPluginsAsync(); }));
+            await _hub.Client.SubscribeAsync("icons.changed", _ => _hub.Post(OnIconsChanged));
         }
 
         await RefreshPluginsAsync();
@@ -201,6 +202,15 @@ public sealed partial class MainWindow : Window
         CurrentTag = null;
         Navigate(tag);
         _ready.TrySetResult();
+    }
+
+    // #<UNRV>
+    /// <summary>Хранилище иконок запустилось или поменялось.</summary>
+    private void OnIconsChanged()
+    {
+        _pluginMenu.ForgetIcons();
+        PluginIcons.Reset();
+        _ = RefreshPluginsAsync();
     }
 
     /// <summary>Устанавливает плагин, открытый из проводника, и показывает результат на странице плагинов.</summary>

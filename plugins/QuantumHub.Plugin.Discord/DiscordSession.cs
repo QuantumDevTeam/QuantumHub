@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using QuantumHub.Contracts.Ui;
 
@@ -47,11 +48,17 @@ public sealed class DiscordSession(
 {
     /// <summary>Код Discord для недействительного токена.</summary>
     private const int InvalidToken = 4009;
+    /// <summary>Ответы сайта Discord, после которых токен обновления больше не годится.</summary>
+    private const int BadRequest = 400, Unauthorized = 401;
 
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(10);
 
     /// <summary>Пользователю нужно время, чтобы прочитать окно в Discord и нажать кнопку.</summary>
     private static readonly TimeSpan AuthorizeTimeout = TimeSpan.FromMinutes(3);
+
+    // #<UNRV>
+    /// <summary>Discord отвечает на первую команду долго, пока сам ещё запускается. Рвать из-за этого связь нельзя: всё началось бы заново.</summary>
+    private static readonly TimeSpan AuthenticateTimeout = TimeSpan.FromMinutes(1);
 
     private sealed record Subscription(string Event, JsonObject? Arguments);
 
@@ -152,7 +159,7 @@ public sealed class DiscordSession(
         }
         catch (Exception ex) when (ex is DiscordRpcException or TimeoutException)
         {
-            Update(_ => new SessionState(Status: ex.Message));
+            Update(_ => new SessionState(Status: ex is TimeoutException ? Loc.T("Discord не ответил вовремя", "Discord did not answer in time") : ex.Message));
         }
         finally
         {
@@ -161,6 +168,7 @@ public sealed class DiscordSession(
         }
     }
 
+    // #<UNRV>
     private async Task TryRestoreAuthorizationAsync(DiscordRpcClient rpc, SessionOptions settings, CancellationToken token)
     {
         if (store.Load() is not { } saved) return;
@@ -177,19 +185,31 @@ public sealed class DiscordSession(
                 store.Save(fresh);
                 await AuthenticateAsync(rpc, fresh.Access, token);
             }
-            catch (Exception refreshFailure) when (refreshFailure is DiscordRpcException or HttpRequestException)
+            catch (DiscordRpcException refused) when (refused.Code is BadRequest or Unauthorized)
             {
-                Expired();
+                Expired(refused.Message);
+            }
+            catch (Exception failure) when (failure is HttpRequestException or JsonException or DiscordRpcException || failure is OperationCanceledException && !token.IsCancellationRequested)
+            {
+                // Нет сети или сайт Discord не отвечает. Вход при этом цел: пробуем снова со следующим подключением.
+                log(failure.Message);
+                throw new DiscordRpcException(0, Loc.T("Нет связи с сайтом Discord, вход продлится позже", "The Discord website is unreachable, the sign-in is renewed later"));
             }
         }
-        catch (DiscordRpcException)
+        catch (DiscordRpcException ex) when (ex.Code == InvalidToken)
         {
-            Expired();
+            Expired(ex.Message);
+        }
+        catch (DiscordRpcException ex)
+        {
+            // Токен тут, похоже, ни при чём, поэтому он остаётся до следующего подключения.
+            Update(state => state with { NeedsAuthorization = true, Status = ex.Message });
         }
     }
 
-    private void Expired()
+    private void Expired(string reason)
     {
+        log(reason);
         store.Save(null);
         Update(state => state with { NeedsAuthorization = true, Status = Loc.T("Авторизация устарела, авторизуйся заново", "Authorization expired, authorize again") });
     }
@@ -226,7 +246,7 @@ public sealed class DiscordSession(
 
     private async Task AuthenticateAsync(DiscordRpcClient rpc, string accessToken, CancellationToken token)
     {
-        await rpc.CommandAsync("AUTHENTICATE", new JsonObject { ["access_token"] = accessToken }, token: token);
+        await rpc.CommandAsync("AUTHENTICATE", new JsonObject { ["access_token"] = accessToken }, timeout: AuthenticateTimeout, token: token);
         Update(state => state with { Authorized = true, NeedsAuthorization = false, Status = Loc.T("Подключено", "Connected") });
 
         List<Subscription> remembered;

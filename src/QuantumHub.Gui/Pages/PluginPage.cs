@@ -47,6 +47,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
             _subscribed = true;
             await SubscribeAsync(Core.UiStateTopic, OnStatePatch);
             await SubscribeAsync("hub.plugin.state", OnPluginState);
+            await SubscribeAsync(Core.PagesTopic, OnPagesChanged);
         }
 
         var list = await Hub.TryCallAsync<PluginList>("hub.plugins.list", new PluginRef());
@@ -86,6 +87,13 @@ public sealed class PluginPage : HubPage, IPluginUiHost
         _ = LoadSafelyAsync();
     }
 
+    // #<UNRV>
+    /// <summary>Плагин сообщил, что его страницы теперь выглядят иначе.</summary>
+    private void OnPagesChanged(HubEvent hubEvent)
+    {
+        if (hubEvent.Source == _pluginId) _ = LoadSafelyAsync();
+    }
+
     /// <summary>Шапка: иконка, имя, состояние, описание.</summary>
     private async Task<FrameworkElement> HeaderAsync(PluginInfo plugin)
     {
@@ -98,7 +106,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
             Background = Fluent.Resource("AccentFillColorDefaultBrush"),
             Child = new FontIcon { Glyph = "", FontSize = 22, Foreground = Fluent.Resource("TextOnAccentFillColorPrimaryBrush") },
         };
-        if (manifest.Icon.Length > 0 && await PluginIcons.LoadAsync(Hub, _pluginId) is BitmapImage image)
+        if (await PluginIcons.LoadAsync(Hub, manifest, 96) is BitmapImage image)
             picture = new Image { Source = image, Width = 48, Height = 48 };
 
         var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
@@ -211,5 +219,7 @@ public sealed class PluginPage : HubPage, IPluginUiHost
     {
         /// <summary>Топик изменения состояния интерфейса.</summary>
         public const string UiStateTopic = "hub.ui.state";
+        /// <summary>Топик плагина: страницы надо запросить заново.</summary>
+        public const string PagesTopic = "ui.pages.changed";
     }
 }

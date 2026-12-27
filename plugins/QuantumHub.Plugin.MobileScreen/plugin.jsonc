@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Показывает экран телефона в окне на компьютере. Телефон подключается через плагин Mobile.",
   "author": "QuantumDevTeam",
+  "icon": "icons:media/screen",
   "service": { "assembly": "QuantumHub.Plugin.MobileScreen.dll" },
   "provides": [ { "name": "mobile.screen", "version": "1.0.0" } ],
   "dependencies": [

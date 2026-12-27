@@ -54,6 +54,19 @@ public static class PluginFolders
     public static PluginFolder[] Delete(IReadOnlyList<PluginFolder> folders, string name) =>
         [.. folders.Where(folder => folder.Name != name)];
 
+    /// <summary>Иконка папки или пустая строка.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="name">Название.</param>
+    public static string IconOf(IReadOnlyList<PluginFolder> folders, string name) =>
+        folders.FirstOrDefault(folder => folder.Name == name)?.Icon ?? string.Empty;
+
+    /// <summary>Меняет иконку папки.</summary>
+    /// <param name="folders">Папки.</param>
+    /// <param name="name">Название.</param>
+    /// <param name="icon">Имя из хранилища или пустая строка.</param>
+    public static PluginFolder[] SetIcon(IReadOnlyList<PluginFolder> folders, string name, string icon) =>
+        Change(folders, name, folder => folder with { Icon = icon });
+
     /// <summary>Раскрывает или сворачивает папку.</summary>
     /// <param name="folders">Папки.</param>
     /// <param name="name">Название.</param>
@@ -104,7 +117,7 @@ public static class PluginFolders
         foreach (var folder in folders)
         {
             if (folder?.Name is null || !CanName(result, folder.Name)) continue;
-            result.Add(folder with { Name = folder.Name.Trim(), Plugins = [.. (folder.Plugins ?? []).Where(id => id is not null && taken.Add(id))] });
+            result.Add(folder with { Name = folder.Name.Trim(), Icon = folder.Icon ?? string.Empty, Plugins = [.. (folder.Plugins ?? []).Where(id => id is not null && taken.Add(id))] });
         }
 
         return [.. result];

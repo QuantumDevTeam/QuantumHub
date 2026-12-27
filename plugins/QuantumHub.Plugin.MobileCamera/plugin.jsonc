@@ -6,6 +6,7 @@
   "hub": ">=1.0.0 <2.0.0",
   "description": "Камера телефона в окне на компьютере. Кадры доступны и другим плагинам. Телефон подключается через плагин Mobile.",
   "author": "QuantumDevTeam",
+  "icon": "icons:media/camera",
   "service": { "assembly": "QuantumHub.Plugin.MobileCamera.dll" },
   "provides": [ { "name": "mobile.camera", "version": "1.0.0" } ],
   "dependencies": [
