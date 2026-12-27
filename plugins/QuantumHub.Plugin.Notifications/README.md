@@ -37,6 +37,16 @@ await bus.CallAsync("cap:ui.notifications", "notify.show", HubPayload.Json(new
 }));
 ```
 
+## Картинка позже текста
+
+Картинка ещё грузится — не жди её. Покажи окошко с `imagePending = true`: место под неё займётся сразу, и текст потом не сдвинется.
+
+```csharp
+await bus.CallAsync("cap:ui.notifications", "notify.image", HubPayload.Json(new { key = "music", imageBase64 = "..." }));
+```
+
+Картинка плавно появится в том же окошке. Заново оно не показывается и дольше не висит, а если уже закрылось, ничего не произойдёт.
+
 ## Кнопки
 
 Окошко может предложить действие. Нужен `key`: по нему ты узнаешь своё окошко в событии.

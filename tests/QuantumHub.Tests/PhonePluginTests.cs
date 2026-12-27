@@ -34,7 +34,7 @@ public sealed class PhonePluginTests
         await using var test = await TestHub.StartAsync(null, TestHub.Mobile, TestHub.Icons);
         await using var client = await test.ConnectAsync();
         await using var player = await test.ConnectAsync("test.player", provides: [new Capability { Name = "media.player", Version = "1.1.0" }]);
-        Track? track = new("Song", "Band", "Album", "playing", 12, 200, true);
+        Track? track = new("Song", "Band", "Album", "playing", 12, 200, true, "c1");
         var commands = new BlockingCollection<string>();
         player.Handle("player.current", (_, _) => ValueTask.FromResult(HubPayload.Json(track)));
         player.Handle("player.thumbnail", (_, _) => ValueTask.FromResult(HubPayload.Bytes(new byte[] { 1, 2, 3 })));

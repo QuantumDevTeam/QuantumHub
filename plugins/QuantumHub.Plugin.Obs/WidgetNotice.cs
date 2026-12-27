@@ -8,4 +8,6 @@ namespace QuantumHub.Plugin.Obs;
 /// <param name="Subtitle">Вторая строка.</param>
 /// <param name="Image">Картинка или <see langword="null"/>.</param>
 /// <param name="Until">Когда убрать.</param>
-public sealed record WidgetNotice(int Id, string? Key, string Title, string? Subtitle, byte[]? Image, DateTimeOffset Until);
+/// <param name="ImagePending">Картинка придёт позже.</param>
+/// <param name="ImageVersion">Растёт с каждой новой картинкой: по нему страница узнаёт о ней.</param>
+public sealed record WidgetNotice(int Id, string? Key, string Title, string? Subtitle, byte[]? Image, DateTimeOffset Until, bool ImagePending = false, int ImageVersion = 1);
