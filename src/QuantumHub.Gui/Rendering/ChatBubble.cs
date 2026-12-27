@@ -14,6 +14,9 @@ internal sealed class ChatBubble
     /// <summary>Ширина облачка. В игре строка тоже переносится примерно на тридцати знаках.</summary>
     private const double BubbleWidth = 300;
 
+    /// <summary>Высота вместе с фоном. Постоянная, чтобы страница под облачком не ездила, когда меняется число строк.</summary>
+    private const double Height = 270;
+
     private readonly TextBlock _text = new()
     {
         Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
@@ -31,7 +34,7 @@ internal sealed class ChatBubble
     {
         _empty = empty;
         var dark = new SolidColorBrush(Color.FromArgb(230, 24, 27, 31));
-        var bubble = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        var bubble = new StackPanel();
         bubble.Children.Add(new Border { Background = dark, CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 12, 18, 12), MinWidth = 120, MaxWidth = BubbleWidth, Child = _text });
         bubble.Children.Add(new Polygon { Points = [new Point(0, 0), new Point(20, 0), new Point(10, 10)], Fill = dark, HorizontalAlignment = HorizontalAlignment.Center });
         var plate = new Border
@@ -49,14 +52,16 @@ internal sealed class ChatBubble
         View = new Border
         {
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(16, 28, 16, 28),
+            Height = Height,
+            Padding = new Thickness(16, 20, 16, 20),
             Background = new LinearGradientBrush
             {
                 StartPoint = new Point(0, 0),
                 EndPoint = new Point(0, 1),
                 GradientStops = { new GradientStop { Color = Color.FromArgb(255, 74, 108, 150), Offset = 0 }, new GradientStop { Color = Color.FromArgb(255, 129, 146, 163), Offset = 1 } },
             },
-            Child = bubble,
+            // Как в игре, облачко растёт вверх от имени. Совсем длинный текст уменьшается целиком.
+            Child = new Viewbox { StretchDirection = StretchDirection.DownOnly, VerticalAlignment = VerticalAlignment.Bottom, Child = bubble },
         };
         Set(string.Empty);
     }
