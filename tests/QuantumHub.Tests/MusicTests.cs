@@ -53,6 +53,32 @@ public class MusicTests
         Assert.Equal(MusicChange.None, Update(Session(position: 60)));
     }
 
+    // #<UNRV>
+    [Theory]
+    [InlineData(PlaybackState.Playing, 0, true)]
+    [InlineData(PlaybackState.Playing, 90, true)]
+    [InlineData(PlaybackState.Paused, 90, true)]
+    [InlineData(PlaybackState.Playing, 31, false)]
+    public void A_jump_inside_the_same_track_is_a_seek(PlaybackState state, double position, bool seeked)
+    {
+        Update(Session(state: state));
+
+        Update(Session(state: state, position: position));
+
+        Assert.Equal(seeked, _tracker.Seeked);
+    }
+
+    // #<UNRV>
+    [Fact]
+    public void Another_track_is_not_a_seek()
+    {
+        Update(Session(position: 100));
+
+        Update(Session("Two", position: 0));
+
+        Assert.False(_tracker.Seeked);
+    }
+
     [Fact]
     public void A_browser_cannot_take_over_the_track()
     {
