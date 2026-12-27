@@ -78,6 +78,47 @@ public sealed class PresenceTests
         Assert.NotNull(Evaluate([Status("active", new("idle", Seconds: 60, Negate: true))], Input(idle: 5)).Primary);
     }
 
+    // #<UNRV>
+    [Fact]
+    public void Editing_statuses_does_not_restart_what_has_not_changed()
+    {
+        var focus = new StatusCondition("process", Processes: ["rider64"], ForSeconds: 10);
+        Evaluate([Status("focus", focus)], Input(process: "rider64"));
+
+        StatusDefinition[] edited =
+        [
+            Status("new", new("vr")),
+            new("focus", "Renamed", "#000000", Conditions: [new("idle", Seconds: 60, Negate: true), focus with { Processes = ["rider64"] }]),
+        ];
+
+        Assert.Equal("Renamed", Evaluate(edited, Input(process: "rider64", after: 10)).Primary?.Label);
+    }
+
+    // #<UNRV>
+    [Fact]
+    public void A_changed_condition_and_a_disabled_status_start_over()
+    {
+        StatusDefinition[] statuses = [Status("focus", new("process", Processes: ["rider64"], ForSeconds: 10))];
+        Evaluate(statuses, Input(process: "rider64"));
+
+        StatusDefinition[] other = [Status("focus", new("process", Processes: ["rider64", "code"], ForSeconds: 10))];
+        Assert.Null(Evaluate(other, Input(process: "rider64", after: 10)).Primary);
+
+        Evaluate([other[0] with { Enabled = false }], Input(process: "rider64", after: 15));
+        Assert.Null(Evaluate(other, Input(process: "rider64", after: 21)).Primary);
+    }
+
+    // #<UNRV>
+    [Fact]
+    public void A_manual_status_shows_only_while_it_is_turned_on()
+    {
+        StatusDefinition[] statuses = [new("busy", "Busy", "#FFFFFF", Manual: true, Conditions: [new("vr")])];
+
+        Assert.Null(Evaluate(statuses, Input(vr: true)).Primary);
+        Assert.Equal("busy", Evaluate(statuses, Input() with { ManualActive = new HashSet<string> { "busy" } }).Primary?.Id);
+        Assert.Null(Evaluate(statuses, Input(after: 1)).Primary);
+    }
+
     [Fact]
     public void Nothing_is_shown_while_presence_is_off()
     {
