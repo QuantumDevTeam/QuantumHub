@@ -8,6 +8,7 @@
   "author": "QuantumDevTeam",
   "service": { "assembly": "QuantumHub.Plugin.Sound.dll" },
   "provides": [ { "name": "audio.sound", "version": "1.0.0" } ],
+  "dependencies": [ { "capability": "audio.devices", "version": ">=1.3.0" } ],
   "settings": [
     {
       "key": "volume",

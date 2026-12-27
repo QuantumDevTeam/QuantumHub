@@ -3,7 +3,7 @@ using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
 
-namespace QuantumHub.Plugin.Sound;
+namespace QuantumHub.Plugin.AudioDevices;
 
 /// <summary>Устройство вывода по умолчанию. Замечает, когда его отключают или выбирают в Windows другое.</summary>
 internal sealed class WasapiOutputDevice : IOutputDevice, IMMNotificationClient

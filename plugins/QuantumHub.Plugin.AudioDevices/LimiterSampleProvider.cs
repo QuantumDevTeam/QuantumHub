@@ -1,7 +1,7 @@
 // #<UNRV>
 using NAudio.Wave;
 
-namespace QuantumHub.Plugin.Sound;
+namespace QuantumHub.Plugin.AudioDevices;
 
 /// <summary>
 /// Не даёт сумме звуков выйти за предел, на котором звуковая карта начинает хрипеть. Смотрит чуть вперёд и заранее
