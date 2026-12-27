@@ -9,6 +9,7 @@
   "icon": "icons:files/file",
   "service": { "assembly": "QuantumHub.Plugin.FileTypes.dll" },
   "dependencies": [ { "capability": "ui.icons", "version": ">=1.0.0", "optional": true } ],
+  "companions": ["companion/QuantumHub.Opener.exe"],
   "locales": {
     "en": {
       "description": "Files and links of plugins in Windows: what to open, with what and with which icon. Turns nothing on without you."

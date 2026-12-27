@@ -44,6 +44,26 @@
       "default": 9001
     }
   ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "avatar.get", "description": "The avatar worn now and its parameters.",
+      "returns": "{ avatarId, parameters }" },
+    { "method": "avatar.parameter.set", "description": "Changes a parameter of the avatar. Other players see it.",
+      "parameters": [
+        { "name": "name", "type": "string", "required": true },
+        { "name": "value", "type": "number", "description": "a number or true/false", "required": true } ],
+      "ask": true },
+    { "method": "chatbox.send", "description": "Writes over the avatar's head. Other players see it. Prefer chatbox.chat.send of qh.vrchat.chatbox if it is there.",
+      "parameters": [
+        { "name": "text", "type": "string", "required": true },
+        { "name": "notify", "type": "boolean", "description": "plays the sound of a new message" } ],
+      "ask": true },
+    { "method": "osc.send", "description": "Sends any OSC message to VRChat.",
+      "parameters": [
+        { "name": "address", "type": "string", "description": "/avatar/parameters/...", "required": true },
+        { "name": "args", "type": "array" } ],
+      "ask": true }
+  ],
   "locales": {
     "en": {
       "description": "Link to VRChat over OSC: chat, avatar parameters, trackers and messages from the game. Other plugins use it.",

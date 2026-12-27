@@ -135,6 +135,24 @@
     { "key": "showRam", "type": "bool", "group": "Загрузка компьютера", "title": "Оперативная память", "default": true },
     { "key": "showVram", "type": "bool", "group": "Загрузка компьютера", "title": "Видеопамять", "default": true }
   ],
+  "companions": ["companion/QuantumHub.VrChatPanel.exe"],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "chatbox.state", "description": "What VRChat players see over the user's head.",
+      "returns": "{ gameRunning, sending, status, statuses, preview, onTop }" },
+    { "method": "chatbox.chat.send", "description": "Writes a message to VRChat players nearby.",
+      "text": "the message",
+      "ask": true },
+    { "method": "chatbox.status.set", "description": "Sets the personal status shown in the chatbox.",
+      "text": "the status",
+      "ask": true },
+    { "method": "chatbox.sending.set", "description": "Starts or stops showing the chatbox in the game.",
+      "text": "true or false",
+      "ask": true }
+  ],
+  "events": [
+    { "topic": "chatbox.changed", "description": "The text, status or game state changed, same body as chatbox.state." }
+  ],
   "locales": {
     "en": {
       "description": "Shows your status, active window, computer load, time and music in the VRChat chatbox. While the game runs, a small window is open for status and messages.",

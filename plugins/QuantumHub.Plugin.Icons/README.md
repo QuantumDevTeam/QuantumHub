@@ -44,4 +44,5 @@ var answer = await context.Bus.CallAsync("cap:ui.icons", "icons.get", HubPayload
 var png = answer.AsProto<AssetResponse>().Data.ToByteArray();
 ```
 
-SVG пока не поддерживается.
+Картинки бывают PNG, SVG, ICO, JPG, BMP и GIF. SVG рисует Direct2D из состава Windows, поэтому текст и фильтры в нём не видны, а стили
+понимаются простые: `.класс`, `тег` и `#id`. Значок без своих цветов или с `currentColor` становится серым, чтобы его было видно в любой теме.

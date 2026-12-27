@@ -524,7 +524,7 @@ public sealed class PluginManager(Hub hub)
             var incoming = PluginCatalog.Inspect(source);
 
             // До остановки старой версии: файл, который всё равно не встанет, не должен её выключать.
-            if (incoming is not null && ManifestReader.Incompatibility(incoming.Manifest, Hub.Version) is { } reason)
+            if (incoming is not null && (incoming.Error ?? ManifestReader.Incompatibility(incoming.Manifest, Hub.Version)) is { } reason)
                 throw new InvalidDataException(reason);
 
             Entry? replaced = null;

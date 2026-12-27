@@ -135,7 +135,7 @@ internal sealed class IconPicker
     {
         var files = new FileOpenPicker();
         InitializeWithWindow.Initialize(files, Microsoft.UI.Win32Interop.GetWindowFromWindowId(_dialog.XamlRoot.ContentIslandEnvironment.AppWindowId));
-        foreach (var extension in new[] { ".png", ".ico", ".jpg", ".jpeg", ".bmp", ".gif" }) files.FileTypeFilter.Add(extension);
+        foreach (var extension in new[] { ".png", ".svg", ".ico", ".jpg", ".jpeg", ".bmp", ".gif" }) files.FileTypeFilter.Add(extension);
         if (await files.PickSingleFileAsync() is not { } file || _hub.Client is not { IsConnected: true } client) return;
 
         try
