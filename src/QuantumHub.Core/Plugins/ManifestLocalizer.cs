@@ -39,6 +39,16 @@ public static class ManifestLocalizer
             if (locale.Tray.TryGetValue(item.Id, out var title)) item.Title = title;
         }
 
+        foreach (var type in result.Files)
+        {
+            if (locale.Files.TryGetValue(type.Extension, out var title)) type.Title = title;
+        }
+
+        foreach (var scheme in result.Schemes)
+        {
+            if (locale.Schemes.TryGetValue(scheme.Name, out var title)) scheme.Title = title;
+        }
+
         return result;
     }
 }
