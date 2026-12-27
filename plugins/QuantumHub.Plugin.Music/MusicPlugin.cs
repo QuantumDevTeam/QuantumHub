@@ -62,6 +62,12 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
         context.Bus.Handle("player.current", (_, _) => ValueTask.FromResult(HubPayload.Json(CurrentTrack())));
         context.Bus.Handle("player.thumbnail", (_, _) => ValueTask.FromResult(_thumbnail is null ? HubPayload.Empty : HubPayload.Bytes(_thumbnail)));
 
+        context.Bus.Handle("player.control", async (request, _) =>
+        {
+            await ControlAsync(request.Payload.AsText());
+            return HubPayload.Empty;
+        });
+
         _source.Changed += OnSourceChanged;
         await _source.StartAsync();
 
@@ -82,6 +88,16 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
         if (_duckLoop is not null) await _duckLoop;
         await TryAsync(_duck.ReleaseAsync);
         _source.Dispose();
+    }
+
+    // #<UNRV>
+    /// <summary>Управляет плеером, чей трек сейчас показан.</summary>
+    /// <param name="command">"toggle", "next" или "previous".</param>
+    private async Task ControlAsync(string command)
+    {
+        if (_tracker.Current is not { } track) throw new HubCallException(StatusCode.FailedPrecondition, Loc.T("Плеер не найден.", "No player found."));
+        if (!await _source.ControlAsync(track.AppId, command)) throw new HubCallException(StatusCode.FailedPrecondition, Loc.T("Плеер не принял команду.", "The player did not accept the command."));
+        OnSourceChanged();
     }
 
     private void OnSourceChanged()
@@ -116,7 +132,7 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
                 if (_context.Config.Get("ducking", true) || _duck.IsDucked)
                     await TryAsync(() => _duck.TickAsync(_tracker.Current?.State == PlaybackState.Playing));
 
-                _context.Ui.Set("duck", _duck.IsDucked ? Loc.T($"приглушена из-за {_duck.Trigger ?? "другого приложения"}", $"lowered because of {_duck.Trigger ?? "another app"}") : Loc.T("обычная громкость", "normal volume"));
+                ShowDuck();
             }
         }
         catch (OperationCanceledException)
@@ -154,6 +170,7 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
         }
 
         PushState();
+        ShowPlayers(sessions);
         if (change != MusicChange.None || current?.State != previous?.State)
             _ = _context.Bus.PublishAsync(ChangedTopic, CurrentTrack() is { } track ? HubPayload.Json(track) : HubPayload.Empty);
 
@@ -203,38 +220,66 @@ public sealed class MusicPlugin : IHubPlugin, IUiProvider
 
     private List<string> List(string key) => _context.Config.Get(key, new List<string>())!;
 
+    // #<UNRV>
     private void PushState()
     {
         var track = _tracker.Current;
-        _context.Ui.Set("track", track is null ? Loc.T("плеер не найден", "no player found") : $"{track.Artist} — {track.Title}");
-        _context.Ui.Set("state", track?.State switch
-        {
-            PlaybackState.Playing => Loc.T("играет", "playing"),
-            PlaybackState.Paused => Loc.T("на паузе", "paused"),
-            _ => Loc.T("остановлено", "stopped"),
-        });
-        _context.Ui.Set("app", track?.AppId ?? "—");
+        var ui = _context.Ui;
+        ui.Set("track.title", track?.Title ?? Loc.T("Музыка не играет", "No music playing"));
+        ui.Set("track.subtitle", track?.Artist ?? Loc.T("Включи её в приложении из настройки «Музыкальные приложения».", "Start it in an app from the \"Music apps\" setting."));
+        ui.Set("track.detail", track is null ? string.Empty : string.Join(" · ", new[] { track.Album, track.AppId }.Where(part => part.Length > 0)));
+        ui.Set("track.state", track is null ? string.Empty : track.State.ToString().ToLowerInvariant());
+        ui.Set("track.duration", Seconds(track?.DurationSec ?? 0));
+        ui.Set("track.position", Seconds(track?.PositionAt(DateTimeOffset.UtcNow) ?? 0));
+        ui.Set("track.cover", _thumbnailFor ?? string.Empty);
+
+        static string Seconds(double value) => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
     }
+
+    // #<UNRV>
+    private void ShowDuck()
+    {
+        if (!_context.Config.Get("ducking", true)) _context.Ui.SetStatus("duck", UiLevel.Off, Loc.T("Приглушение выключено", "Ducking is off"));
+        else if (_duck.IsDucked) _context.Ui.SetStatus("duck", UiLevel.Busy, Loc.T("Музыка приглушена", "Music is lowered"), _duck.Trigger ?? string.Empty);
+        else _context.Ui.SetStatus("duck", UiLevel.Ok, Loc.T("Обычная громкость", "Normal volume"));
+    }
+
+    // #<UNRV>
+    /// <summary>Все приложения, о которых знает система. Музыкальные отмечены.</summary>
+    private void ShowPlayers(IEnumerable<MediaSession> sessions)
+    {
+        var apps = List("musicApps");
+        _context.Ui.SetItems("players", sessions.DistinctBy(session => session.AppId).Select(session => new UiItem(session.AppId, session.AppId)
+        {
+            Icon = "E8D6",
+            Detail = session.Title,
+            Selected = AppNames.MatchesAny(session.AppId, apps),
+        }));
+    }
+
+    /// <inheritdoc/>
+    public void OnLanguageChanged() => PushState();
 
     /// <inheritdoc/>
     public IEnumerable<UiPage> GetPages()
     {
-        var known = _source.ReadAsync().GetAwaiter().GetResult();
-        _context.Ui.Set("sessions", string.Join('\n', known.Select(session => $"{session.AppId}: {session.Title}")));
+        ShowPlayers(_source.ReadAsync().GetAwaiter().GetResult());
+        PushState();
+        ShowDuck();
 
         yield return Ui.Page("main", Loc.T("Сейчас", "Now"), "E8D6",
-            Ui.KeyValue(Loc.T("Трек", "Track"), "track"),
-            Ui.KeyValue(Loc.T("Состояние", "State"), "state"),
-            Ui.KeyValue(Loc.T("Приложение", "App"), "app"),
-            Ui.KeyValue(Loc.T("Громкость", "Volume"), "duck"),
-            Ui.Text(Loc.T("Что система видит сейчас", "What the system sees now"), "subtitle"),
-            Ui.Text(Loc.T("Отсюда можно взять имя для настройки «Музыкальные приложения».", "Take the name for the \"Music apps\" setting from here."), "caption"),
-            Ui.BoundText("sessions", "mono"));
+            Ui.Media("track", "track", "player.thumbnail"),
+            Ui.Status("duck"),
+            Ui.Text(Loc.T("Приложения, о которых знает Windows", "Apps Windows knows about"), "subtitle"),
+            Ui.Items("players", "players", Loc.T("Сейчас ни одного", "None right now")),
+            Ui.Text(Loc.T("Галочка у тех, что подходят под настройку «Музыкальные приложения».", "The check mark shows apps that match the \"Music apps\" setting."), "caption"));
     }
 
+    // #<UNRV>
     /// <inheritdoc/>
     public void OnUiEvent(UiEvent uiEvent)
     {
+        if (uiEvent is { NodeId: "track", Event: "click" }) _ = TryAsync(() => ControlAsync(uiEvent.Value));
     }
 
     /// <summary>Звук через возможность audio.devices.</summary>
