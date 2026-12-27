@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_player">Плеер ПК</string>
+    <string name="widget_idle">С ПК пока ничего нет</string>
+    <string name="previous">Назад</string>
+    <string name="play">Играть</string>
+    <string name="next">Дальше</string>
+</resources>

@@ -24,6 +24,9 @@ public sealed class LinkService : Service
     private const string ReconnectAction = "com.quantumdevteam.quantumhub.RECONNECT";
     /// <summary>Сколько ждать ответа, проверяя связь после смены сети.</summary>
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(4);
+    // #<UNRV>
+    /// <summary>Сколько нажатие ждёт, пока связь вернётся.</summary>
+    private static readonly TimeSpan ReconnectTimeout = TimeSpan.FromSeconds(10);
 
     private static readonly Lock Gate = new();
     private CancellationTokenSource? _cts;
@@ -123,7 +126,7 @@ public sealed class LinkService : Service
                 var token = _cts.Token;
                 _ = Task.Run(() => RunAsync(token));
                 // #<UNRV>
-                _ = Task.Run(() => FreezeWatch.RunAsync(this, token));
+                _ = Task.Run(() => FreezeWatch.RunAsync(token));
             }
         }
 
@@ -296,6 +299,38 @@ public sealed class LinkService : Service
             Drop(link);
         }
     });
+
+    // #<UNRV>
+    /// <summary>
+    /// Дожидается живой связи. Прошивка могла заморозить приложение и закрыть его соединения: на вид связь есть, а запрос по ней пропал бы.
+    /// </summary>
+    /// <returns><see langword="false"/>, если связи нет и она не вернулась.</returns>
+    public async Task<bool> EnsureLinkAsync()
+    {
+        var link = _current;
+        if (link is { IsClosed: false })
+        {
+            try
+            {
+                await link.CallAsync(LinkConnection.PingMethod, timeout: CheckTimeout);
+                return true;
+            }
+            catch (LinkException)
+            {
+                // Ниже подключимся заново.
+            }
+        }
+
+        Drop(link);
+        var until = DateTime.UtcNow + ReconnectTimeout;
+        while (DateTime.UtcNow < until)
+        {
+            if (_current is { IsClosed: false } fresh && fresh != link) return true;
+            await Task.Delay(100);
+        }
+
+        return false;
+    }
 
     // #<UNRV>
     /// <summary>Закрывает соединение и пропускает паузу перед следующей попыткой.</summary>

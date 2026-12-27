@@ -27,12 +27,15 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
     private const int NotificationId = 100;
     /// <summary>Система не примет уведомление с огромной картинкой.</summary>
     private const int MaxImage = 512;
+    private const int MaxWidgetImage = 192;
 
     private readonly Lock _gate = new();
     private readonly Dictionary<NoticeKey, ShownNotice> _ongoing = [];
     private readonly Dictionary<NoticeKey, MediaPlayerNotice> _players = [];
     /// <summary>Смахнутые пользователем.</summary>
     private readonly HashSet<NoticeKey> _closed = [];
+    /// <summary>Чей плеер сейчас в виджете.</summary>
+    private NoticeKey? _widget;
 
     public string Name => FeatureName;
 
@@ -120,8 +123,19 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
             if (notice.Ongoing) _ongoing[key] = new ShownNotice(notice, SystemClock.ElapsedRealtime());
             else _ongoing.Remove(key);
             if (Allowed(notice) && !_closed.Contains(key)) Post(key, notice);
+            if (notice is { Media: not null, Ongoing: true }) ShowWidget(key, notice);
         }
     }
+
+    /// <summary>Виджет поставили сами, поэтому он не зависит от того, включён ли плеер в шторке и смахнули ли его.</summary>
+    private void ShowWidget(NoticeKey key, PhoneNotice notice)
+    {
+        _widget = key;
+        PlayerWidget.Show(service, notice, Image(notice, MaxWidgetImage), action => Send(key, PressAction, action));
+    }
+
+    private static Bitmap? Image(PhoneNotice notice, int side) =>
+        string.IsNullOrEmpty(notice.ImageBase64) ? null : PanelImages.Decode(Convert.FromBase64String(notice.ImageBase64), side);
 
     private void Hide(NoticeKey key)
     {
@@ -137,6 +151,9 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
         _ongoing.Remove(key);
         _closed.Remove(key);
         Cancel(key);
+        if (_widget != key) return;
+        _widget = null;
+        PlayerWidget.Clear(service);
     }
 
     private void Cancel(NoticeKey key)
@@ -152,7 +169,7 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
 
     private void Post(NoticeKey key, PhoneNotice notice)
     {
-        var image = string.IsNullOrEmpty(notice.ImageBase64) ? null : PanelImages.Decode(Convert.FromBase64String(notice.ImageBase64), MaxImage);
+        var image = Image(notice, MaxImage);
         var channel = notice.Media is not null ? MediaChannelId : notice.Silent || notice.Ongoing ? SilentChannelId : NoticeChannelId;
         var builder = new Notification.Builder(service, channel)
             .SetSmallIcon(Resource.Drawable.ic_notification)!
@@ -205,6 +222,7 @@ internal sealed class NoticeFeature(LinkService service) : IPhoneFeature
     {
         try
         {
+            if (!await service.EnsureLinkAsync()) return;
             await service.CallHubAsync("notice.press", new { owner = key.Owner, id = key.Id, action });
         }
         catch (LinkException ex)
