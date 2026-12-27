@@ -1,0 +1,108 @@
+// Пульт Discord: апп для ядра Discord. Своё приложение Discord, голос, канал, участники, пинг и демка.
+{
+  "id": "qh.discord.remote",
+  "name": "Discord Remote",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Пульт Discord: пользователь, микрофон, звук, канал с участниками, пинг, своя и чужая демка. Кнопками, ссылками и из других плагинов, например панели SteamVR.",
+  "author": "QuantumDevTeam",
+  "service": { "assembly": "QuantumHub.Plugin.DiscordRemote.dll" },
+  "provides": [ { "name": "discord.remote", "version": "1.0.0" } ],
+  "dependencies": [
+    { "capability": "discord.ipc", "version": ">=1.0.0 <2.0.0" },
+    { "capability": "ui.notifications", "version": ">=1.1.0", "optional": true }
+  ],
+  "links": [
+    { "action": "mute", "title": "Микрофон в Discord", "description": "Переключает мьют. Параметр state=on или state=off задаёт его явно." },
+    { "action": "deafen", "title": "Звук в Discord", "description": "Переключает заглушение. Параметр state=on или state=off задаёт его явно." },
+    { "action": "leave", "title": "Выйти из голосового канала", "description": "Отключает от голосового канала Discord." },
+    { "action": "stream-stop", "title": "Выключить свою демку", "description": "Останавливает твою демонстрацию экрана. Может перезайти в канал." },
+    { "action": "stream-leave", "title": "Перестать смотреть демку", "description": "Закрывает чужую демонстрацию экрана перезаходом в канал." }
+  ],
+  "settings": [
+    {
+      "key": "clientId",
+      "type": "string",
+      "group": "Приложение Discord",
+      "title": "Client ID",
+      "description": "Из своего приложения на discord.com/developers, раздел OAuth2. Можно не заполнять, если в поле scope вставлена ссылка из генератора.",
+      "default": ""
+    },
+    {
+      "key": "clientSecret",
+      "type": "secret",
+      "group": "Приложение Discord",
+      "title": "Client Secret",
+      "description": "Там же, в разделе OAuth2. Нужен для авторизации.",
+      "default": ""
+    },
+    {
+      "key": "redirectUri",
+      "type": "string",
+      "group": "Приложение Discord",
+      "title": "Redirect URI",
+      "description": "Такой же адрес должен быть в списке Redirects приложения. Пусто — http://127.0.0.1.",
+      "default": "http://127.0.0.1"
+    },
+    {
+      "key": "scopes",
+      "type": "string",
+      "group": "Приложение Discord",
+      "title": "Scope",
+      "description": "Вставь ссылку из OAuth2 → URL Generator целиком или список через пробел. Для демки нужны rpc.screenshare.read и rpc.screenshare.write. Изменения вступят в силу при следующей авторизации.",
+      "default": "rpc rpc.voice.read rpc.voice.write rpc.screenshare.read rpc.screenshare.write identify"
+    },
+    {
+      "key": "allowRejoin",
+      "type": "bool",
+      "group": "Демка",
+      "title": "Перезаходить в канал, если иначе нельзя",
+      "description": "Чужую демку Discord закрывать не даёт. Перезаход закрывает и её, и твою, а собеседники на секунду видят, что ты вышел.",
+      "default": true
+    },
+    {
+      "key": "notifyAuth",
+      "type": "bool",
+      "group": "Уведомления",
+      "title": "Напоминать об авторизации",
+      "description": "Одно окошко с кнопкой, когда Discord подключён, а сохранённого доступа у пульта нет или он устарел.",
+      "default": true
+    }
+  ],
+  "locales": {
+    "en": {
+      "description": "A Discord remote: user, microphone, sound, channel with members, ping, your stream and the one you watch. With buttons, links and from other plugins such as the SteamVR panel.",
+      "links": {
+        "mute": { "title": "Discord microphone", "description": "Toggles mute. The parameter state=on or state=off sets it explicitly." },
+        "deafen": { "title": "Discord sound", "description": "Toggles deafen. The parameter state=on or state=off sets it explicitly." },
+        "leave": { "title": "Leave the voice channel", "description": "Disconnects from the Discord voice channel." },
+        "stream-stop": { "title": "Stop your stream", "description": "Stops your screen share. May rejoin the channel." },
+        "stream-leave": { "title": "Stop watching a stream", "description": "Closes someone else's screen share by rejoining the channel." }
+      },
+      "groups": { "Приложение Discord": "Discord application", "Демка": "Stream", "Уведомления": "Notifications"},
+      "settings": {
+        "clientId": {
+          "title": "Client ID",
+          "description": "From your application on discord.com/developers, OAuth2 section. Can stay empty if the scope field holds a link from the generator."
+        },
+        "clientSecret": { "title": "Client Secret", "description": "In the same OAuth2 section. Needed for authorization." },
+        "redirectUri": {
+          "title": "Redirect URI",
+          "description": "The same address must be in the Redirects list of the application. Empty means http://127.0.0.1."
+        },
+        "scopes": {
+          "title": "Scopes",
+          "description": "Paste the whole link from OAuth2 → URL Generator or a list separated by spaces. Streams need rpc.screenshare.read and rpc.screenshare.write. Changes apply at the next authorization."
+        },
+        "allowRejoin": {
+          "title": "Rejoin the channel when there is no other way",
+          "description": "Discord does not allow closing someone else's stream. Rejoining closes it and yours, and others see you leave for a second."
+        },
+        "notifyAuth": {
+          "title": "Remind me about authorization",
+          "description": "One window with a button when Discord is connected, but the remote has no saved access or it expired."
+        }
+      }
+    }
+  }
+}

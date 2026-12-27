@@ -1,0 +1,80 @@
+// Камера телефона на ПК. Апп для qh.mobile, окно — companion/QuantumHub.MobileMirror.exe (общее с Mobile Screen).
+{
+  "id": "qh.mobile.camera",
+  "name": "Mobile Camera",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Камера телефона в окне на компьютере. Кадры доступны и другим плагинам. Телефон подключается через плагин Mobile.",
+  "author": "QuantumDevTeam",
+  "service": { "assembly": "QuantumHub.Plugin.MobileCamera.dll" },
+  "provides": [ { "name": "mobile.camera", "version": "1.0.0" } ],
+  "dependencies": [
+    { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" }
+  ],
+  "settings": [
+    {
+      "key": "camera",
+      "group": "Камера",
+      "type": "choice",
+      "title": "Камера по умолчанию",
+      "options": [ "back", "front" ],
+      "optionLabels": { "back": "Задняя", "front": "Фронтальная" },
+      "default": "back"
+    },
+    {
+      "key": "resolution",
+      "group": "Картинка",
+      "type": "choice",
+      "title": "Размер кадра",
+      "options": [ "640x480", "1280x720", "1920x1080" ],
+      "default": "1280x720"
+    },
+    {
+      "key": "fps",
+      "group": "Картинка",
+      "type": "number",
+      "title": "Кадров в секунду, не больше",
+      "default": 30,
+      "min": 5,
+      "max": 60
+    },
+    {
+      "key": "quality",
+      "group": "Картинка",
+      "type": "number",
+      "title": "Качество JPEG",
+      "default": 75,
+      "min": 20,
+      "max": 95
+    },
+    {
+      "key": "rotate",
+      "group": "Окно",
+      "type": "bool",
+      "title": "Поворачивать как телефон",
+      "description": "Выключено — кадр горизонтальный, как у веб-камеры: держи телефон боком.",
+      "default": false
+    },
+    {
+      "key": "mirrorFront",
+      "group": "Окно",
+      "type": "bool",
+      "title": "Отражать фронтальную камеру",
+      "default": true
+    }
+  ],
+  "locales": {
+    "en": {
+      "description": "The phone camera in a window on the PC. Other plugins can use the frames too. The phone connects through the Mobile plugin.",
+      "groups": { "Камера": "Camera", "Картинка": "Picture", "Окно": "Window" },
+      "settings": {
+        "camera": { "title": "Default camera", "options": { "back": "Back", "front": "Front" } },
+        "resolution": { "title": "Frame size" },
+        "fps": { "title": "Frames per second, at most" },
+        "quality": { "title": "JPEG quality" },
+        "rotate": { "title": "Rotate like the phone", "description": "Off keeps the frame landscape, like a webcam: hold the phone sideways." },
+        "mirrorFront": { "title": "Mirror the front camera" }
+      }
+    }
+  }
+}

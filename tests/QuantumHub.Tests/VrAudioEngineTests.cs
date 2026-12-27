@@ -93,6 +93,26 @@ public class VrAudioEngineTests
     }
 
     [Fact]
+    public async Task Tells_which_devices_it_switched_to_and_back()
+    {
+        var engine = Engine();
+        var applied = new List<string>();
+        var restored = new List<string?>();
+        engine.Applied += (playback, recording) => applied.AddRange([playback.Id, recording.Id]);
+        engine.Restored += (playback, recording) => restored.AddRange([playback?.Id, recording?.Id]);
+
+        _probe.Running = true;
+        await PollTimes(engine, 3);
+        Assert.Equal([PicoOut, PicoMic], applied);
+        Assert.Contains("Pico Streaming Speaker", engine.Status);
+
+        _probe.Running = false;
+        await PollTimes(engine, 3);
+        Assert.Equal([PcOut, PcMic], restored);
+        Assert.Contains("fifine", engine.Status);
+    }
+
+    [Fact]
     public async Task A_short_steamvr_restart_does_not_touch_the_sound()
     {
         var engine = Engine();

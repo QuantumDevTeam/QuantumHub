@@ -48,5 +48,5 @@ await bus.CallAsync("cap:ui.notifications", "notify.show", HubPayload.Json(new
 await bus.CallAsync("cap:ui.notifications", "notify.hide", HubPayload.Json(new { key = "mic" }));
 ```
 
-Окошко с кнопками ловит щелчки, но фокус всё равно не забирает. После нажатия оно закрывается. Метод `notify.action` вызывает
+Без `title` и с кнопками без `key` вызов отвергается с `InvalidArgument`. Окошко с кнопками ловит щелчки, но фокус всё равно не забирает. После нажатия оно закрывается. Метод `notify.action` вызывает
 внешняя часть, плагинам он не нужен.

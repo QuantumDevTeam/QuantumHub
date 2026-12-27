@@ -17,6 +17,7 @@ namespace QuantumHub.VrDashboard;
 /// <param name="Status">Личный статус.</param>
 /// <param name="Statuses">Сохранённые статусы.</param>
 /// <param name="Preview">Что сейчас в чатбоксе.</param>
+/// <param name="DiscordProblem">Почему кнопки Discord не работают, например «Нужна авторизация». Пусто, если работают.</param>
 public sealed record PanelState(
     bool HasAudio = false,
     bool OnHeadset = false,
@@ -31,7 +32,8 @@ public sealed record PanelState(
     bool Sending = false,
     string Status = "",
     IReadOnlyList<string>? Statuses = null,
-    string Preview = "");
+    string Preview = "",
+    string DiscordProblem = "");
 
 /// <summary>Какие разделы показывать. Настраивается на странице плагина.</summary>
 /// <param name="Audio">Звук.</param>
@@ -112,8 +114,12 @@ public static class PanelLayout
             top.Add((Audio, Loc.T("Звук", "Sound"), state.OnHeadset ? Loc.T("Гарнитура", "Headset") : Loc.T("Компьютер", "Desktop"), state.OnHeadset, true));
         if (options.Discord && state.HasDiscord)
         {
-            top.Add((Mute, Loc.T("Микрофон Discord", "Discord mic"), state.Muted ? Loc.T("Выключен", "Muted") : Loc.T("Включён", "On"), state.Muted, state.DiscordReady));
-            top.Add((Deafen, Loc.T("Звук Discord", "Discord sound"), state.Deafened ? Loc.T("Выключен", "Deafened") : Loc.T("Включён", "On"), state.Deafened, state.DiscordReady));
+            // Неработающая кнопка говорит, почему, а не делает вид, что микрофон включён.
+            var problem = state.DiscordProblem.Length > 0 ? state.DiscordProblem : Loc.T("Недоступно", "Unavailable");
+            top.Add((Mute, Loc.T("Микрофон Discord", "Discord mic"),
+                !state.DiscordReady ? problem : state.Muted ? Loc.T("Выключен", "Muted") : Loc.T("Включён", "On"), state.DiscordReady && state.Muted, state.DiscordReady));
+            top.Add((Deafen, Loc.T("Звук Discord", "Discord sound"),
+                !state.DiscordReady ? problem : state.Deafened ? Loc.T("Выключен", "Deafened") : Loc.T("Включён", "On"), state.DiscordReady && state.Deafened, state.DiscordReady));
         }
 
         if (options.Sleep && state.HasSleep)

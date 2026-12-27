@@ -1,0 +1,64 @@
+// Экран телефона в окне на ПК. Апп для qh.mobile, окно — companion/QuantumHub.MobileMirror.exe.
+{
+  "id": "qh.mobile.screen",
+  "name": "Mobile Screen",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Показывает экран телефона в окне на компьютере. Телефон подключается через плагин Mobile.",
+  "author": "QuantumDevTeam",
+  "service": { "assembly": "QuantumHub.Plugin.MobileScreen.dll" },
+  "provides": [ { "name": "mobile.screen", "version": "1.0.0" } ],
+  "dependencies": [
+    { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" }
+  ],
+  "settings": [
+    {
+      "key": "maxSize",
+      "group": "Картинка",
+      "type": "number",
+      "title": "Длинная сторона, пикселей",
+      "description": "Больше — чётче, но тяжелее для Wi-Fi и телефона.",
+      "default": 1280,
+      "min": 480,
+      "max": 2400
+    },
+    {
+      "key": "fps",
+      "group": "Картинка",
+      "type": "number",
+      "title": "Кадров в секунду, не больше",
+      "default": 30,
+      "min": 5,
+      "max": 60
+    },
+    {
+      "key": "audio",
+      "group": "Звук",
+      "type": "bool",
+      "title": "Передавать звук телефона",
+      "description": "Android 10+. Звук играет в окне на ПК, кнопка мьюта там же. Банки и часть игр звук не отдают.",
+      "default": true
+    },
+    {
+      "key": "quality",
+      "group": "Картинка",
+      "type": "number",
+      "title": "Качество JPEG",
+      "default": 70,
+      "min": 20,
+      "max": 95
+    }
+  ],
+  "locales": {
+    "en": {
+      "description": "Shows the phone screen in a window on the PC. The phone connects through the Mobile plugin.",
+      "groups": { "Картинка": "Picture", "Звук": "Sound" },
+      "settings": {
+        "maxSize": { "title": "Long side, pixels", "description": "Bigger is sharper but heavier for Wi-Fi and the phone." },
+        "fps": { "title": "Frames per second, at most" },
+        "quality": { "title": "JPEG quality" },
+        "audio": { "title": "Send the phone sound", "description": "Android 10+. The sound plays in the window on the PC, with a mute button there. Banking apps and some games do not give their sound." }
+      }
+    }
+  }
+}

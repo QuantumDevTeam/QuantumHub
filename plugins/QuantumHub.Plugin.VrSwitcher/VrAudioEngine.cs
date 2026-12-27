@@ -66,6 +66,12 @@ public sealed class VrAudioEngine(
     /// <summary>Сменился статус.</summary>
     public event Action? StatusChanged;
 
+    /// <summary>Звук переведён на гарнитуру: наушники и микрофон, которые стали устройствами по умолчанию.</summary>
+    public event Action<AudioDevice, AudioDevice>? Applied;
+
+    /// <summary>Звук возвращён: наушники и микрофон или <see langword="null"/>, если возвращать было некуда.</summary>
+    public event Action<AudioDevice?, AudioDevice?>? Restored;
+
     /// <summary>Одна проверка. Вызывается по таймеру.</summary>
     public async Task PollAsync()
     {
@@ -192,6 +198,7 @@ public sealed class VrAudioEngine(
             _playbackOnHeadset = true;
             _applyPending = false;
             SetStatus(Loc.T($"Звук на гарнитуре: {playback.Name}, {recording.Name}", $"Sound on the headset: {playback.Name}, {recording.Name}"));
+            Applied?.Invoke(playback, recording);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -225,9 +232,11 @@ public sealed class VrAudioEngine(
 
             if (recording is not null) await audio.SetDefaultAsync(recording.Id);
 
+            var names = string.Join(", ", new[] { playback?.Name, recording?.Name }.OfType<string>());
             SetStatus(playback is null && recording is null
                 ? Loc.T("Некуда возвращать звук: укажи устройства в настройках", "Nowhere to return sound to: set devices in the settings")
-                : Loc.T("Звук возвращён", "Sound returned"));
+                : Loc.T($"Звук возвращён: {names}", $"Sound returned: {names}"));
+            if (playback is not null || recording is not null) Restored?.Invoke(playback, recording);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

@@ -65,6 +65,14 @@ internal static class Program
         if (!isFirst) return 1;
 
         var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+
+        // Одно кривое окошко не должно уносить с собой все остальные: внешняя часть живёт, пока жив хаб.
+        application.DispatcherUnhandledException += (_, e) =>
+        {
+            Log(e.Exception.ToString());
+            e.Handled = true;
+        };
+
         var overlay = new NotificationOverlay();
         application.Startup += async (_, _) => await ConnectAsync(instance, overlay, application.Dispatcher);
         application.Run();
@@ -96,6 +104,21 @@ internal static class Program
         catch (Exception ex) when (ex is IOException or TimeoutException or HubCallException or HubRejectedException or JsonException)
         {
             Application.Current.Shutdown();
+        }
+    }
+
+    /// <summary>Пишет в журнал. Окна для ошибок у внешней части нет, поэтому причину видно только здесь.</summary>
+    private static void Log(string message)
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "QuantumHub", "logs", "notifier.log");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // С ошибкой журнала уже ничего разумного не сделать.
         }
     }
 
