@@ -13,7 +13,19 @@
     { "id": "qh.activity", "version": ">=1.0.0" },
     { "capability": "audio.devices", "optional": true, "when": "lazy" }
   ],
+  "tray": [
+    { "type": "toggle", "id": "enabled", "title": "Показывать статусы", "bind": "config:enabled" },
+    { "type": "list", "id": "manual", "title": "Ручные статусы" }
+  ],
   "settings": [
+    {
+      "key": "enabled",
+      "group": "Статусы",
+      "type": "bool",
+      "title": "Показывать статусы",
+      "description": "Выключено — статус не определяется, строка скрыта.",
+      "default": true
+    },
     {
       "key": "marginRight",
       "group": "Строка",
@@ -52,8 +64,10 @@
   "locales": {
     "en": {
       "description": "The user's state: DND, Deep Flow and custom statuses. Shows a row above the taskbar.",
-      "groups": { "Строка": "Row" },
+      "groups": { "Статусы": "Statuses", "Строка": "Row" },
+      "tray": { "enabled": "Show statuses", "manual": "Manual statuses" },
       "settings": {
+        "enabled": { "title": "Show statuses", "description": "When off, no status is detected and the row is hidden." },
         "marginRight": { "title": "Right margin" },
         "marginBottom": { "title": "Margin above the taskbar" },
         "maxBadges": { "title": "Badges to show" },

@@ -65,6 +65,7 @@ public sealed class MobileCameraPlugin : IHubPlugin, IUiProvider
         _context = context;
         _viewer = new CompanionProcess(Path.Combine(context.Paths.InstallDir, "companion", "QuantumHub.MobileMirror.exe"), context);
 
+        HandleTray(context.Bus);
         context.Bus.Handle("camera.open", async (request, t) =>
         {
             var target = request.Payload.AsJson<CameraTarget>();
@@ -260,6 +261,22 @@ public sealed class MobileCameraPlugin : IHubPlugin, IUiProvider
     {
         _status = status;
         _context.Ui.Set("status", status);
+    }
+
+    // #<UNRV>
+    /// <summary>Телефоны в меню трея. Id строк те же, что у кнопок страницы, камера берётся из настроек.</summary>
+    private void HandleTray(IHubBus bus)
+    {
+        bus.Handle(TrayMethods.Items, (_, _) => ValueTask.FromResult(HubPayload.Json(_phones
+            .Where(phone => _sessions.ContainsKey(phone.Id) || phone.Online && phone.Features.Contains("camera"))
+            .Select(phone => _sessions.ContainsKey(phone.Id)
+                ? new { id = $"close:{phone.Id}", title = Loc.T($"Выключить: {phone.Name}", $"Turn off: {phone.Name}") }
+                : new { id = $"open:{phone.Id}:{_context.Config.Get("camera", "back")}", title = Loc.T($"Включить камеру: {phone.Name}", $"Turn on the camera: {phone.Name}") }))));
+        bus.Handle(TrayMethods.Run, (request, _) =>
+        {
+            OnUiEvent(new UiEvent { NodeId = request.Payload.AsProto<TrayRunRequest>().EntryId });
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
     }
 
     /// <inheritdoc/>

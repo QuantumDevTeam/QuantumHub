@@ -17,6 +17,8 @@ public sealed class HubApi(Hub hub) : IEndpoint
     /// <summary>Префикс ключа состояния, привязанного к настройке.</summary>
     private const string ConfigBindPrefix = "config:";
 
+    private readonly TrayMenuBuilder _tray = new(hub);
+
     /// <inheritdoc/>
     public string Id => Envelopes.HubTarget;
 
@@ -111,6 +113,13 @@ public sealed class HubApi(Hub hub) : IEndpoint
 
             case "hub.diagnostics.export":
                 return HubPayload.Proto(new DiagnosticsResponse { Path = Diagnostics.Export(hub, payload.AsProto<DiagnosticsRequest>().Path) });
+
+            case "hub.tray.get":
+                return HubPayload.Proto(await _tray.BuildAsync(token));
+
+            case "hub.tray.run":
+                await RunTrayAsync(payload.AsProto<TrayRunRequest>(), token);
+                return default;
 
             case "hub.ui.get":
                 return HubPayload.Proto(await GetUiAsync(payload.AsProto<UiRequest>().PluginId, token));
@@ -294,6 +303,27 @@ public sealed class HubApi(Hub hub) : IEndpoint
 
         var request = Envelopes.Request(Envelopes.HubTarget, uiEvent.PluginId, "ui.event", HubPayload.Proto(uiEvent));
         (await hub.Router.RequestAsync(request, token)).Unwrap();
+    }
+
+    // #<UNRV>
+    /// <summary>Выполняет пункт меню трея. Доступно только то, что плагин объявил в манифесте.</summary>
+    private async Task RunTrayAsync(TrayRunRequest run, CancellationToken token)
+    {
+        var item = hub.Plugins.GetManifest(run.PluginId)?.Tray.FirstOrDefault(item => item.Id == run.ItemId)
+                   ?? throw new HubCallException(StatusCode.NotFound, Loc.T($"У плагина '{run.PluginId}' нет пункта трея '{run.ItemId}'.", $"Plugin '{run.PluginId}' has no tray item '{run.ItemId}'."));
+        switch (item.Type)
+        {
+            case TrayMenuBuilder.Toggle:
+                hub.Config.Set(run.PluginId, TrayMenuBuilder.SettingKey(item), JsonValue.Create(run.Checked));
+                break;
+            case TrayMenuBuilder.Button:
+                await HandleUiEventAsync(new UiEvent { PluginId = run.PluginId, NodeId = item.Id, Event = "click" }, token);
+                break;
+            case TrayMenuBuilder.List:
+                var request = Envelopes.Request(Envelopes.HubTarget, run.PluginId, TrayMethods.Run, HubPayload.Proto(run));
+                (await hub.Router.RequestAsync(request, token)).Unwrap();
+                break;
+        }
     }
 
     /// <summary>GUI присылает текст, а настоящий тип значения известен из манифеста.</summary>

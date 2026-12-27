@@ -70,6 +70,8 @@ public sealed class MobileScreenPlugin : IHubPlugin, IUiProvider
         });
         context.Bus.Handle("screen.sessions", (_, _) => ValueTask.FromResult(HubPayload.Json(_sessions.Values.ToList())));
 
+        HandleTray(context.Bus);
+
         // Окно общее для всех аппов qh.mobile: оно закрылось — показ больше не нужен.
         // Кнопка «Подключить» в окне или трее: показ остановлен, окно осталось.
         context.Bus.Handle("view.open", async (request, t) =>
@@ -239,6 +241,22 @@ public sealed class MobileScreenPlugin : IHubPlugin, IUiProvider
     {
         _status = status;
         _context.Ui.Set("status", status);
+    }
+
+    // #<UNRV>
+    /// <summary>Телефоны в меню трея. Id строк те же, что у кнопок страницы.</summary>
+    private void HandleTray(IHubBus bus)
+    {
+        bus.Handle(TrayMethods.Items, (_, _) => ValueTask.FromResult(HubPayload.Json(_phones
+            .Where(phone => _sessions.ContainsKey(phone.Id) || phone.Online && phone.Features.Contains("screen"))
+            .Select(phone => _sessions.ContainsKey(phone.Id)
+                ? new { id = $"close:{phone.Id}", title = Loc.T($"Остановить: {phone.Name}", $"Stop: {phone.Name}") }
+                : new { id = $"open:{phone.Id}", title = Loc.T($"Показать экран: {phone.Name}", $"Show screen: {phone.Name}") }))));
+        bus.Handle(TrayMethods.Run, (request, _) =>
+        {
+            OnUiEvent(new UiEvent { NodeId = request.Payload.AsProto<TrayRunRequest>().EntryId });
+            return ValueTask.FromResult(HubPayload.Empty);
+        });
     }
 
     /// <inheritdoc/>

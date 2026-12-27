@@ -38,6 +38,21 @@ message PluginManifest {
   string hub = 14;
   // Действия, которые можно запустить ссылкой quantumhub://run/<id>/<action>. Остальные методы плагина ссылкам недоступны.
   repeated LinkAction links = 15;
+  // Пункты меню значка в трее. Пользователь может их скрыть и переставить.
+  repeated TrayItem tray = 16;
+}
+
+// Пункт плагина в меню трея.
+message TrayItem {
+  // "toggle": галочка, привязана к настройке. "button": приходит плагину как нажатие кнопки, UiEvent с событием "click".
+  // "list": строки отдаёт сам плагин методом tray.items, а нажатия приходят в tray.run. Незнакомый тип не показывается.
+  string type = 1;
+  // Имя пункта, уникальное внутри плагина. Для "button" это ещё и id узла в UiEvent.
+  string id = 2;
+  // Название для показа. У "list" видно только в настройках меню.
+  string title = 3;
+  // Для "toggle": "config:<ключ>" настройки типа bool.
+  string bind = 4;
 }
 
 // Действие плагина, доступное по ссылке. Перед первым запуском GUI показывает его пользователю.
@@ -62,6 +77,8 @@ message ManifestLocale {
   map<string, SettingLocale> settings = 4;
   // Тексты действий по их именам.
   map<string, SettingLocale> links = 5;
+  // Названия пунктов трея по их id.
+  map<string, string> tray = 6;
 }
 
 // Перевод одной настройки.

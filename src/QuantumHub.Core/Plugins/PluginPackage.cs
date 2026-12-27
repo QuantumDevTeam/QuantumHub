@@ -15,6 +15,8 @@ public static class PluginCatalog
 {
     /// <summary>Отметка в папке, которую не удалось удалить при удалении плагина. Папка уйдёт при следующем сканировании.</summary>
     public const string PendingDeleteMarker = ".pending-delete";
+    /// <summary>Начало имени папки со старой версией, которую не удалось удалить сразу после обновления.</summary>
+    private const string OldPrefix = ".old-";
 
     /// <summary>Расширения архивов плагинов.</summary>
     private static readonly string[] ArchiveExtensions = [".qhp", ".zip"];
@@ -31,6 +33,12 @@ public static class PluginCatalog
             Normalize(root, log);
             foreach (var dir in Directory.EnumerateDirectories(root))
             {
+                if (Path.GetFileName(dir).StartsWith(OldPrefix, StringComparison.Ordinal))
+                {
+                    TryDelete(dir, log);
+                    continue;
+                }
+
                 if (Path.GetFileName(dir).StartsWith('.')) continue;
                 if (File.Exists(Path.Combine(dir, PendingDeleteMarker)))
                 {
@@ -180,14 +188,48 @@ public static class PluginCatalog
             if (package.Error is not null) throw new InvalidDataException(package.Error);
 
             var destination = Path.Combine(targetRoot, package.Manifest.Id);
-            if (Directory.Exists(destination)) Directory.Delete(destination, true);
-            Directory.Move(staging, destination);
+            Replace(staging, destination);
             return package with { Directory = destination };
         }
         catch
         {
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
             throw;
+        }
+    }
+
+    // #<UNRV>
+    /// <summary>
+    /// Ставит новую папку на место старой целиком или никак. Удалять старую сразу нельзя: если её файлы заняты, удалится
+    /// только часть, и плагин останется сломанным.
+    /// </summary>
+    private static void Replace(string staging, string destination)
+    {
+        if (!Directory.Exists(destination))
+        {
+            Directory.Move(staging, destination);
+            return;
+        }
+
+        var old = Path.Combine(Path.GetDirectoryName(destination)!, $"{OldPrefix}{Guid.NewGuid():N}");
+        Directory.Move(destination, old);
+        try
+        {
+            Directory.Move(staging, destination);
+        }
+        catch
+        {
+            Directory.Move(old, destination);
+            throw;
+        }
+
+        try
+        {
+            Directory.Delete(old, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Старый код ещё держит свои файлы. Остатки удалит следующий запуск хаба.
         }
     }
 

@@ -32,13 +32,15 @@ public sealed class SettingsPage : HubPage
     private readonly TextBlock _hubLogDaysValue = new() { VerticalAlignment = VerticalAlignment.Center, MinWidth = 72, TextAlignment = TextAlignment.Right };
     /// <summary>Предложение перезапустить окно.</summary>
     private InfoBar? _themeBar;
+    private readonly TrayMenuEditor _tray = new();
     /// <summary>Значения хаба загружаются: это не действие пользователя.</summary>
     private bool _loadingHub;
 
     /// <summary>Создаёт страницу.</summary>
     /// <param name="hub">Связь с хабом.</param>
     /// <param name="window">Окно.</param>
-    public SettingsPage(HubConnection hub, MainWindow window) : base(hub)
+    /// <param name="showTray">Прокрутить сразу к меню трея.</param>
+    public SettingsPage(HubConnection hub, MainWindow window, bool showTray = false) : base(hub)
     {
         _window = window;
         var (root, body) = Fluent.Page(Loc.T("Настройки", "Settings"));
@@ -54,6 +56,7 @@ public sealed class SettingsPage : HubPage
         AddAppearance();
         AddNavigation();
         AddWindow();
+        AddTray(showTray);
         AddConfirmations();
         AddLinks();
         AddHub();
@@ -66,6 +69,8 @@ public sealed class SettingsPage : HubPage
     /// <inheritdoc/>
     protected override async Task LoadAsync()
     {
+        if (await Hub.TryCallAsync<TrayMenu>("hub.tray.get", new PluginRef()) is { } menu) _tray.Show(menu);
+
         var level = await Hub.TryCallAsync<ConfigValue>("hub.config.get", new ConfigGetRequest { PluginId = "hub", Key = "logLevel" });
         var days = await Hub.TryCallAsync<ConfigValue>("hub.config.get", new ConfigGetRequest { PluginId = "hub", Key = "logRetentionDays" });
         if (level is null || days is null) return;
@@ -174,6 +179,18 @@ public sealed class SettingsPage : HubPage
             s.RememberWindow, value => x => x with { RememberWindow = value });
         Toggle(Loc.T("Открывать двойным щелчком по значку", "Open with a double click on the tray icon"), Loc.T("Иначе хватит одного щелчка.", "Otherwise a single click is enough."),
             s.TrayDoubleClick, value => x => x with { TrayDoubleClick = value });
+    }
+
+    // #<UNRV>
+    private void AddTray(bool show)
+    {
+        Section(Loc.T("Меню значка в трее", "Tray icon menu"));
+        AddCard(Fluent.Card(_tray.View), Loc.T("пункты плагинов порядок скрыть", "plugin items order hide"));
+        if (!show) return;
+
+        // Прокрутка работает, только когда страница уже разложена.
+        var heading = _sections[^1].Heading;
+        Loaded += (_, _) => DispatcherQueue.TryEnqueue(() => heading.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false }));
     }
 
     private void AddConfirmations()
