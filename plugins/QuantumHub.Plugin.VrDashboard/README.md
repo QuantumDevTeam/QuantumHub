@@ -13,7 +13,7 @@ SteamVR панель не запускает никогда: она старту
 | Раздел | Возможность | Методы |
 |---|---|---|
 | Звук | `vr.session` | `session.get`, `audio.target.set` |
-| Discord | `discord.client` | `discord.state`, `voice.mute`, `voice.deafen` |
+| Discord | `discord.remote` | `remote.state`, `voice.mute`, `voice.deafen` |
 | Режим сна | `vr.pico.sleep` | `sleep.get`, `sleep.set` |
 | Чатбокс | `vrchat.chatbox` | `chatbox.state`, `chatbox.status.set`, `chatbox.chat.send`, `chatbox.sending.set` |
 

@@ -12,7 +12,7 @@ public enum HubLinkKind
     Page,
     /// <summary>Открыть страницу плагина: <c>quantumhub://plugin/qh.discord</c>.</summary>
     Plugin,
-    /// <summary>Запустить действие плагина: <c>quantumhub://run/qh.discord/mute?state=on</c>.</summary>
+    /// <summary>Запустить действие плагина: <c>quantumhub://run/qh.discord.remote/mute?state=on</c>.</summary>
     Run,
 }
 

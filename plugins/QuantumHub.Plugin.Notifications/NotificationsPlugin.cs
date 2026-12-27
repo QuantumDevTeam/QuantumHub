@@ -83,6 +83,15 @@ public sealed class NotificationsPlugin : IHubPlugin, IUiProvider
         {
             var notification = request.Payload.AsJson<NotificationRequest>()
                                ?? throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Пустое уведомление.", "Empty notification."));
+
+            // Без заголовка внешняя часть покажет пустое окошко. Обычно это перепутанный notify.hide.
+            if (string.IsNullOrWhiteSpace(notification.Title))
+                throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Нужен заголовок. Чтобы убрать окошко, есть notify.hide.", "A title is required. To remove a notification, use notify.hide."));
+
+            // Нажатие приходит с ключом окошка: без него никто не узнает свою кнопку.
+            if (notification.Actions is { Count: > 0 } && string.IsNullOrEmpty(notification.Key))
+                throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Окошку с кнопками нужен ключ.", "A notification with buttons needs a key."));
+
             Show(notification);
             return ValueTask.FromResult(HubPayload.Empty);
         });

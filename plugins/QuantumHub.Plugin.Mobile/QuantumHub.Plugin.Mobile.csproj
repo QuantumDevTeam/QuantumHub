@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <None Update="plugin.jsonc" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Своя копия: у телефона та же сборка, а Google.Protobuf даёт хаб. -->
+    <ProjectReference Include="../../mobile/QuantumHub.Mobile.Protocol/QuantumHub.Mobile.Protocol.csproj" />
+  </ItemGroup>
+</Project>

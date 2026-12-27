@@ -91,6 +91,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 The SteamVR panel ships `openvr_api.dll` by Valve Corporation (BSD 3-Clause, <https://github.com/ValveSoftware/openvr>)
 and `OpenVR.NET` by PeriTheGee (MIT, <https://github.com/Flutterish/OpenVR.NET>).
 
+### System.Security.Cryptography.ProtectedData
+
+The Discord plugin ships this library by the .NET Foundation and Contributors (MIT, <https://github.com/dotnet/runtime>)
+to encrypt saved tokens with DPAPI.
+
 ## Used only to build and test
 
 These tools are not part of a published build.

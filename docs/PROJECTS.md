@@ -1,6 +1,6 @@
 # Что за проекты
 
-В решении 27 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
+В решении 36 проектов. Выглядит много, но идея простая: **каждый процесс получает только то, что
 ему нужно**. Хабу незачем знать про WinUI, GUI незачем уметь загружать плагины, а внешнему плагину
 незачем тянуть всё ядро.
 
@@ -111,10 +111,16 @@ flowchart TD
 | [Music](../plugins/QuantumHub.Plugin.Music/README.md) | Трек, уведомления, приглушение | `media.player` | `audio.devices`*, `ui.notifications`* |
 | [VR Switcher](../plugins/QuantumHub.Plugin.VrSwitcher/README.md) | Переводит звук на гарнитуру, пресеты | `vr.session` | `audio.devices`, `user.activity` |
 | [Pico Sleep Mode](../plugins/QuantumHub.Plugin.PicoAntiSleep/README.md) | Не даёт шлему заснуть | `vr.pico.sleep` | `vr.session` |
-| [Discord](../plugins/QuantumHub.Plugin.Discord/README.md) | Клиент Discord без окон: мьют, канал, участники, пинг, Rich Presence | `discord.client` | |
-| [SteamVR Dashboard](../plugins/QuantumHub.Plugin.VrDashboard/README.md) | Вкладка в меню SteamVR: звук, Discord, режим сна, чатбокс | | `user.activity`, `vr.session`*, `discord.client`*, `vr.pico.sleep`*, `vrchat.chatbox`* |
+| [Discord](../plugins/QuantumHub.Plugin.Discord/README.md) | Ядро Discord: сессии IPC и конвейер Rich Presence для аппов, своих функций нет | `discord.ipc`, `discord.presence` | |
+| [Discord Remote](../plugins/QuantumHub.Plugin.DiscordRemote/README.md) | Пульт: пользователь, мьют, звук, канал с участниками, пинг, демка | `discord.remote` | `discord.ipc` |
+| [Discord Status](../plugins/QuantumHub.Plugin.DiscordStatus/README.md) | Свой Rich Presence из настроек, апп для конвейера | | `discord.presence` |
+| [SteamVR Dashboard](../plugins/QuantumHub.Plugin.VrDashboard/README.md) | Вкладка в меню SteamVR: звук, Discord, режим сна, чатбокс | | `user.activity`, `vr.session`*, `discord.remote`*, `vr.pico.sleep`*, `vrchat.chatbox`* |
 | [VRChat OSC](../plugins/QuantumHub.Plugin.VrChatOsc/README.md) | Связь с игрой: чат, аватар, трекеры, приём | `vrchat.osc` | |
 | [VRChat Chatbox](../plugins/QuantumHub.Plugin.Chatbox/README.md) | Строки в чатбоксе, статус, мини-окно | `vrchat.chatbox` | `vrchat.osc`, `user.activity`, `media.player`*, `system.stats`* |
+| [Mobile](../plugins/QuantumHub.Plugin.Mobile/README.md) | Связь с телефоном на Android: сопряжение, вызовы, события, потоки | `mobile.link` | `ui.notifications`* |
+| [Mobile Screen](../plugins/QuantumHub.Plugin.MobileScreen/README.md) | Экран телефона в окне | `mobile.screen` | `mobile.link` |
+| [Mobile Camera](../plugins/QuantumHub.Plugin.MobileCamera/README.md) | Камера телефона в окне и для других плагинов | `mobile.camera` | `mobile.link` |
+| [Mobile Discord](../plugins/QuantumHub.Plugin.MobileDiscord/README.md) | Пульт Discord в приложении на телефоне | | `mobile.link`, `discord.remote` |
 | [UUID Backend](../plugins/QuantumHub.Plugin.UuidBackend/README.md) | Пример: хабовая половина разделённого плагина | | |
 
 Звёздочкой отмечены необязательные зависимости: без них плагин работает, просто умеет меньше.
@@ -149,12 +155,14 @@ flowchart BT
 | [QuantumHub.Notifier](../companions/QuantumHub.Notifier/README.md) | Notifications | Всплывающие окошки |
 | [QuantumHub.VrChatPanel](../companions/QuantumHub.VrChatPanel/README.md) | VRChat Chatbox | Мини-окно для статуса и сообщений |
 | [QuantumHub.VrDashboard](../companions/QuantumHub.VrDashboard/README.md) | SteamVR Dashboard | Панель в меню SteamVR |
+| [QuantumHub.MobileMirror](../mobile/README.md#общее-окно) | Mobile Screen, Mobile Camera | Окна с экраном и камерой телефона |
 
 ### Внешние плагины и проверка
 
 | Проект | Что это | Подробнее |
 |---|---|---|
 | `QuantumHub.Sample.ExternalConsole` | Консольный внешний плагин на C#, он же замер скорости | [README](../samples/QuantumHub.Sample.ExternalConsole/README.md) |
+| [`mobile`](../mobile/README.md) | Приложение для Android и общий с плагином Mobile протокол | [README](../mobile/README.md) |
 | `samples/python` | Клиент на Python без зависимостей. Доказывает, что протокол не привязан к .NET | [README](../samples/python/README.md) |
 | `QuantumHub.Tests` | Тесты, в том числе с настоящим хабом и настоящим IPC | [README](../tests/QuantumHub.Tests/README.md) |
 | `scripts` | Сборка установки и генерация этого сайта | [README](../scripts/README.md) |

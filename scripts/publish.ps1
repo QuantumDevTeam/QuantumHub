@@ -65,14 +65,23 @@ $plugins = @{
     'qh.ui.notify'           = 'plugins\QuantumHub.Plugin.Notifications\QuantumHub.Plugin.Notifications.csproj'
     'qh.music'               = 'plugins\QuantumHub.Plugin.Music\QuantumHub.Plugin.Music.csproj'
     'qh.discord'             = 'plugins\QuantumHub.Plugin.Discord\QuantumHub.Plugin.Discord.csproj'
+    'qh.discord.remote'      = 'plugins\QuantumHub.Plugin.DiscordRemote\QuantumHub.Plugin.DiscordRemote.csproj'
+    'qh.discord.status'      = 'plugins\QuantumHub.Plugin.DiscordStatus\QuantumHub.Plugin.DiscordStatus.csproj'
     'qh.vr.dashboard'        = 'plugins\QuantumHub.Plugin.VrDashboard\QuantumHub.Plugin.VrDashboard.csproj'
     'qh.vrchat.osc'          = 'plugins\QuantumHub.Plugin.VrChatOsc\QuantumHub.Plugin.VrChatOsc.csproj'
     'qh.vrchat.chatbox'      = 'plugins\QuantumHub.Plugin.Chatbox\QuantumHub.Plugin.Chatbox.csproj'
+    'qh.mobile'              = 'plugins\QuantumHub.Plugin.Mobile\QuantumHub.Plugin.Mobile.csproj'
+    'qh.mobile.screen'       = 'plugins\QuantumHub.Plugin.MobileScreen\QuantumHub.Plugin.MobileScreen.csproj'
+    'qh.mobile.camera'       = 'plugins\QuantumHub.Plugin.MobileCamera\QuantumHub.Plugin.MobileCamera.csproj'
+    'qh.mobile.discord'      = 'plugins\QuantumHub.Plugin.MobileDiscord\QuantumHub.Plugin.MobileDiscord.csproj'
 }
 $companions = @{
     'qh.ui.notify'      = 'companions\QuantumHub.Notifier\QuantumHub.Notifier.csproj'
     'qh.vrchat.chatbox' = 'companions\QuantumHub.VrChatPanel\QuantumHub.VrChatPanel.csproj'
     'qh.vr.dashboard'   = 'companions\QuantumHub.VrDashboard\QuantumHub.VrDashboard.csproj'
+    # Одно окно на все аппы телефона: каждый кладёт себе копию, работает первая запущенная.
+    'qh.mobile.screen'  = 'companions\QuantumHub.MobileMirror\QuantumHub.MobileMirror.csproj'
+    'qh.mobile.camera'  = 'companions\QuantumHub.MobileMirror\QuantumHub.MobileMirror.csproj'
 }
 if (-not $NoGui) { PublishApp 'src\QuantumHub.Gui\QuantumHub.Gui.csproj' (Join-Path $Output 'gui') }
 

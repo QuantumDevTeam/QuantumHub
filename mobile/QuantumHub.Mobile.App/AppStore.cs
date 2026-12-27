@@ -1,0 +1,68 @@
+using System.Text.Json;
+using Android.Content;
+using Android.OS;
+using QuantumHub.Mobile.Protocol;
+using QuantumHub.Mobile.Protocol.Proto;
+
+namespace QuantumHub.Mobile.App;
+
+/// <summary>Всё, что телефон помнит между запусками: свой id и сопряжённый хаб.</summary>
+internal static class AppStore
+{
+    private const string File = "quantumhub";
+
+    private static ISharedPreferences Prefs(Context context) => context.GetSharedPreferences(File, FileCreationMode.Private)!;
+
+    /// <summary>Id телефона. Создаётся при первом запуске и больше не меняется.</summary>
+    public static string DeviceId(Context context)
+    {
+        var prefs = Prefs(context);
+        var id = prefs.GetString("deviceId", null);
+        if (!string.IsNullOrEmpty(id)) return id;
+        id = Guid.NewGuid().ToString("N");
+        prefs.Edit()!.PutString("deviceId", id)!.Commit();
+        return id;
+    }
+
+    /// <summary>Сопряжённый хаб или <see langword="null"/>.</summary>
+    public static PairedHub? Hub(Context context)
+    {
+        var json = Prefs(context).GetString("hub", null);
+        if (string.IsNullOrEmpty(json)) return null;
+        try
+        {
+            return JsonSerializer.Deserialize<PairedHub>(json, LinkJson.Options);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Запоминает хаб или забывает его.</summary>
+    public static void SaveHub(Context context, PairedHub? hub)
+    {
+        var edit = Prefs(context).Edit()!;
+        if (hub is null) edit.Remove("hub");
+        else edit.PutString("hub", JsonSerializer.Serialize(hub, LinkJson.Options));
+        edit.Commit();
+    }
+
+    /// <summary>Что телефон сообщает о себе хабу.</summary>
+    public static DeviceInfo Device(Context context)
+    {
+        var name = Android.Provider.Settings.Global.GetString(context.ContentResolver, "device_name");
+        var info = new DeviceInfo
+        {
+            Name = string.IsNullOrWhiteSpace(name) ? Build.Model ?? "Android" : name,
+            // У многих марок производитель уже входит в модель: «TECNO LI7», а не «LI7».
+            Model = (Build.Model ?? string.Empty).StartsWith(Build.Manufacturer ?? "\0", StringComparison.OrdinalIgnoreCase)
+                ? Build.Model!
+                : $"{Build.Manufacturer} {Build.Model}".Trim(),
+            Os = $"Android {Build.VERSION.Release}",
+            AppVersion = context.PackageManager?.GetPackageInfo(context.PackageName!, 0)?.VersionName ?? "1.0.0",
+        };
+        info.Features.Add(Features.All);
+        return info;
+    }
+}

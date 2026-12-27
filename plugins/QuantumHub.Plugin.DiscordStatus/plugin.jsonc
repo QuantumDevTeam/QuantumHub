@@ -1,0 +1,94 @@
+// Свой статус в Discord из настроек. Апп для конвейера плагина Discord: сам с Discord не говорит.
+{
+  "id": "qh.discord.status",
+  "name": "Discord Status",
+  "version": "1.0.0",
+  "hub": ">=1.0.0 <2.0.0",
+  "description": "Свой Rich Presence в Discord: текст, картинки и позиция из настроек. Показывается через плагин Discord по очереди с другими аппами.",
+  "author": "QuantumDevTeam",
+  "service": { "assembly": "QuantumHub.Plugin.DiscordStatus.dll" },
+  "dependencies": [
+    { "capability": "discord.presence", "version": ">=1.0.0 <2.0.0" }
+  ],
+  "settings": [
+    {
+      "key": "clientId",
+      "type": "string",
+      "group": "Приложение Discord",
+      "title": "Client ID",
+      "description": "Из своего приложения на discord.com/developers. Его название Discord покажет после «Играет в», а картинки берутся из его Rich Presence Assets.",
+      "default": ""
+    },
+    {
+      "key": "slot",
+      "type": "choice",
+      "group": "Приложение Discord",
+      "title": "Позиция",
+      "options": [ "playing", "listening", "watching", "competing" ],
+      "optionLabels": { "playing": "Играет", "listening": "Слушает", "watching": "Смотрит", "competing": "Соревнуется" },
+      "default": "playing"
+    },
+    {
+      "key": "durationSeconds",
+      "type": "number",
+      "group": "Приложение Discord",
+      "title": "Секунд на позиции",
+      "description": "Если на этой позиции есть другие аппы, они показываются по очереди. 0 — как задано в плагине Discord.",
+      "default": 0,
+      "min": 0,
+      "max": 300
+    },
+    { "key": "details", "type": "string", "group": "Текст", "title": "Первая строка", "default": "" },
+    { "key": "state", "type": "string", "group": "Текст", "title": "Вторая строка", "default": "" },
+    {
+      "key": "showElapsed",
+      "type": "bool",
+      "group": "Текст",
+      "title": "Показывать прошедшее время",
+      "description": "Отсчёт идёт с запуска плагина.",
+      "default": true
+    },
+    {
+      "key": "largeImage",
+      "type": "string",
+      "group": "Картинки",
+      "title": "Большая картинка",
+      "description": "Имя ассета из приложения Discord или ссылка https.",
+      "default": ""
+    },
+    { "key": "largeText", "type": "string", "group": "Картинки", "title": "Подсказка к большой картинке", "default": "" },
+    { "key": "smallImage", "type": "string", "group": "Картинки", "title": "Маленькая картинка", "default": "" },
+    { "key": "smallText", "type": "string", "group": "Картинки", "title": "Подсказка к маленькой картинке", "default": "" }
+  ],
+  "locales": {
+    "en": {
+      "description": "Your own Rich Presence in Discord: text, images and slot from the settings. Shown through the Discord plugin in turn with other apps.",
+      "groups": {
+        "Приложение Discord": "Discord application",
+        "Текст": "Text",
+        "Картинки": "Images"
+      },
+      "settings": {
+        "clientId": {
+          "title": "Client ID",
+          "description": "From your application on discord.com/developers. Discord shows its name after \"Playing\", and the images come from its Rich Presence Assets."
+        },
+        "slot": {
+          "title": "Slot",
+          "options": { "playing": "Playing", "listening": "Listening", "watching": "Watching", "competing": "Competing" }
+        },
+        "durationSeconds": {
+          "title": "Seconds in the slot",
+          "description": "If other apps share this slot, they are shown in turn. 0 means as set in the Discord plugin."
+        },
+        "details": { "title": "First line" },
+        "state": { "title": "Second line" },
+        "showElapsed": { "title": "Show elapsed time", "description": "Counted from the plugin start." },
+        "largeImage": { "title": "Large image", "description": "An asset name from the Discord application or an https link." },
+        "largeText": { "title": "Large image tooltip" },
+        "smallImage": { "title": "Small image" },
+        "smallText": { "title": "Small image tooltip" }
+      }
+    }
+  }
+}

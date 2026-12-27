@@ -1,0 +1,110 @@
+// Связь телефона с хабом по локальной сети. Это не протокол хаба: телефон не видит шину и не может вызвать
+// ничего, кроме методов плагина qh.mobile. Подробно в mobile/README.md.
+//
+// Поверх TLS идут кадры: uint32 длина тела, little-endian, и за ним тело, сериализованный LinkFrame.
+syntax = "proto3";
+
+package quantumhub.mobile;
+
+option csharp_namespace = "QuantumHub.Mobile.Protocol.Proto";
+
+enum FrameKind {
+  FRAME_KIND_UNSPECIFIED = 0;
+  // Ждёт RESPONSE с тем же id.
+  REQUEST = 1;
+  RESPONSE = 2;
+  // В method лежит топик, ответа нет.
+  EVENT = 3;
+  // Кусок потока: кадр видео, звук. Ответа нет, и при перегрузке его можно выбросить.
+  STREAM = 4;
+}
+
+enum LinkStatus {
+  LINK_OK = 0;
+  LINK_ERROR = 1;
+  LINK_NOT_FOUND = 2;
+  // Устройство не сопряжено, или пользователь отказал.
+  LINK_DENIED = 3;
+  LINK_BUSY = 4;
+  LINK_INVALID = 5;
+  LINK_TIMEOUT = 6;
+}
+
+message LinkFrame {
+  FrameKind kind = 1;
+  uint64 id = 2;
+  string method = 3;
+  // Обычно application/json. Для STREAM — что лежит в потоке, например image/jpeg.
+  string content_type = 4;
+  bytes payload = 5;
+  LinkStatus status = 6;
+  string error = 7;
+  uint32 stream = 8;
+  bool stream_end = 9;
+}
+
+// link.hello: первое, что шлёт сопряжённый телефон.
+message Hello {
+  uint32 protocol = 1;
+  string device_id = 2;
+  // Секрет, выданный при сопряжении. Хаб хранит только его SHA-256.
+  bytes token = 3;
+  DeviceInfo device = 4;
+}
+
+message DeviceInfo {
+  string name = 1;
+  string model = 2;
+  string os = 3;
+  string app_version = 4;
+  // Что умеет телефон: screen, device.info и так далее.
+  repeated string features = 5;
+}
+
+message Welcome {
+  string hub_id = 1;
+  string hub_name = 2;
+  string hub_version = 3;
+}
+
+// link.pair.begin. Телефон обещает свой nonce, не раскрывая его: так ни одна сторона не может подогнать
+// код сверки под другую.
+message PairBegin {
+  uint32 protocol = 1;
+  string device_id = 2;
+  DeviceInfo device = 3;
+  // SHA-256 от phone_nonce.
+  bytes commitment = 4;
+}
+
+message PairChallenge {
+  bytes hub_nonce = 1;
+  string hub_id = 2;
+  string hub_name = 3;
+}
+
+// link.pair.finish. После него обе стороны показывают одинаковый код, и пользователь подтверждает его на ПК.
+message PairFinish {
+  bytes phone_nonce = 1;
+}
+
+message PairResult {
+  bytes token = 1;
+  string hub_id = 2;
+  string hub_name = 3;
+}
+
+// Поиск хаба: телефон шлёт DiscoveryProbe широковещательно, хаб отвечает DiscoveryReply. Ничему из ответа
+// нельзя доверять, пока не сверен код: это только подсказка, куда подключаться.
+message DiscoveryProbe {
+  uint32 magic = 1;
+  uint32 protocol = 2;
+}
+
+message DiscoveryReply {
+  uint32 magic = 1;
+  string hub_id = 2;
+  string hub_name = 3;
+  uint32 port = 4;
+  bytes fingerprint = 5;
+}

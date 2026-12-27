@@ -2,7 +2,7 @@
 {
   "id": "qh.vr.switcher",
   "name": "VR Switcher",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "hub": ">=1.0.0 <2.0.0",
   "description": "Когда запущен SteamVR, переключает наушники и микрофон на VR-гарнитуру, а после выхода возвращает как было.",
   "author": "QuantumDevTeam",
@@ -10,7 +10,8 @@
   "provides": [ { "name": "vr.session", "version": "1.1.0" } ],
   "dependencies": [
     { "capability": "audio.devices", "version": ">=1.0.0" },
-    { "capability": "user.activity", "version": ">=1.0.0" }
+    { "capability": "user.activity", "version": ">=1.0.0" },
+    { "capability": "ui.notifications", "version": ">=1.0.0", "optional": true }
   ],
   "settings": [
     {
@@ -28,6 +29,14 @@
       "type": "bool",
       "title": "Переключать автоматически",
       "description": "При запуске и закрытии SteamVR.",
+      "default": true
+    },
+    {
+      "key": "notify",
+      "group": "Гарнитура",
+      "type": "bool",
+      "title": "Сообщать о переключении",
+      "description": "Окошко при запуске и закрытии SteamVR: на какие наушники и микрофон переключился звук и куда вернулся.",
       "default": true
     },
     {
@@ -89,6 +98,10 @@
         "autoSwitch": {
           "title": "Switch automatically",
           "description": "When SteamVR starts and closes."
+        },
+        "notify": {
+          "title": "Notify about switching",
+          "description": "A window when SteamVR starts and closes: which headphones and microphone the sound moved to and where it went back."
         },
         "customPlayback": {
           "title": "Headphones",
