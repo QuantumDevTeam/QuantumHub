@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Media;
 using QuantumHub.Contracts.Bus;
 using QuantumHub.Contracts.Proto;
 using QuantumHub.Gui.Services;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace QuantumHub.Gui.Rendering;
 
@@ -77,6 +79,7 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
         "progress" => RenderProgress(node),
         "live" => RenderLive(node),
         "icon" => RenderIcon(node),
+        "file" => RenderFile(node),
         "separator" => new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Background = Fluent.Resource("DividerStrokeColorDefaultBrush") },
         // Плагин новее этого GUI: говорим об этом, а не роняем всю страницу.
         _ => new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Warning, Title = Loc.T($"Неизвестный элемент: {node.Type}", $"Unknown element: {node.Type}") },
@@ -475,6 +478,23 @@ public sealed class UiRenderer(HubConnection hub, string pluginId, string pageId
         button.Click += async (_, _) =>
         {
             if (await IconPicker.AskAsync(button, hub, Prop(node, "reset") is { Length: > 0 } reset ? reset : null) is { } icon) Send(node, "changed", icon);
+        };
+        return button;
+    }
+
+    // #<UNRV>
+    /// <summary>Кнопка, которая открывает выбор файла.</summary>
+    private Button RenderFile(UiNode node)
+    {
+        var button = new Button();
+        Bind(node, "label", value => button.Content = value);
+        button.Click += async (_, _) =>
+        {
+            var files = new FileOpenPicker();
+            InitializeWithWindow.Initialize(files, Microsoft.UI.Win32Interop.GetWindowFromWindowId(button.XamlRoot.ContentIslandEnvironment.AppWindowId));
+            var extensions = Prop(node, "extensions").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var extension in extensions.DefaultIfEmpty("*")) files.FileTypeFilter.Add(extension);
+            if (await files.PickSingleFileAsync() is { } file) Send(node, "changed", file.Path);
         };
         return button;
     }

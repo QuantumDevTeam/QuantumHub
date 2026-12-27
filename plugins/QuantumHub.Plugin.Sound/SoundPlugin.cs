@@ -37,6 +37,12 @@ public sealed class SoundPlugin : IHubPlugin, IDependencyAware, IUiProvider
     private SoundSourceRegistry _sources = null!;
     private string? _lastSource;
 
+    // #<UNRV>
+    private const string FileRow = "file";
+    /// <summary>Файл, выбранный на странице для проверки, и его звук.</summary>
+    private string? _testFile;
+    private string? _testId;
+
     /// <inheritdoc/>
     public async Task StartAsync(IPluginContext context, CancellationToken token)
     {
@@ -184,6 +190,7 @@ public sealed class SoundPlugin : IHubPlugin, IDependencyAware, IUiProvider
     public IEnumerable<UiPage> GetPages()
     {
         _context.Ui.Set("last", _lastSource ?? Loc.T("пока ничего", "nothing yet"));
+        ShowFile();
         yield return Ui.Page("main", 
             Loc.T("Звук", "Sound"), "E767",
             Ui.Text(Loc.T(
@@ -192,6 +199,11 @@ public sealed class SoundPlugin : IHubPlugin, IDependencyAware, IUiProvider
             Ui.Row(
                 Ui.Button("beep", Loc.T("Проверить бип", "Test beep"), accent: true),
                 Ui.Button("tone", Loc.T("Проверить звук", "Test sound"))),
+            // #<UNRV>
+            Ui.Status(FileRow,
+                Ui.FilePicker("file.pick", Loc.T("Выбрать файл…", "Choose a file…"), ".mp3", ".wav", ".flac", ".m4a", ".aac", ".wma"),
+                Ui.Button("file.play", Loc.T("Играть", "Play")),
+                Ui.Button("file.stop", Loc.T("Стоп", "Stop"))),
             Ui.KeyValue(Loc.T("Последний звук", "Last sound"), "last")
             );
     }
@@ -207,6 +219,18 @@ public sealed class SoundPlugin : IHubPlugin, IDependencyAware, IUiProvider
             case "tone":
                 _ = TestToneAsync();
                 break;
+            // #<UNRV>
+            case "file.pick" when uiEvent.Value.Length > 0:
+                _testFile = uiEvent.Value;
+                ShowFile();
+                _ = TestFileAsync();
+                break;
+            case "file.play":
+                _ = TestFileAsync();
+                break;
+            case "file.stop":
+                _ = StopFileAsync();
+                break;
         }
     }
 
@@ -221,6 +245,50 @@ public sealed class SoundPlugin : IHubPlugin, IDependencyAware, IUiProvider
         catch (Exception ex)
         {
             _context.Logger.Warning(Loc.T($"Не удалось пискнуть: {ex.Message}", $"Could not beep: {ex.Message}"));
+        }
+    }
+
+    // #<UNRV>
+    private void ShowFile(string? error = null)
+    {
+        if (error is not null)
+            _context.Ui.SetStatus(FileRow, UiLevel.Error, Loc.T("Файл не играет", "The file does not play"), error);
+        else if (_testFile is { } path)
+            _context.Ui.SetStatus(FileRow, UiLevel.Ok, Path.GetFileName(path));
+        else
+            _context.Ui.SetStatus(FileRow, UiLevel.Off, Loc.T("Свой файл", "Your own file"), Loc.T("Можно менять наушники, пока он играет.", "You can switch headphones while it plays."));
+    }
+
+    // #<UNRV>
+    /// <summary>Играет выбранный файл с начала.</summary>
+    private async Task TestFileAsync()
+    {
+        if (_testFile is not { } path || !_context.Config.Get(EnabledSetting, true)) return;
+        try
+        {
+            await StopFileAsync();
+            var source = await _sources.CreateAsync(new SoundSourceSpec("file", path), CancellationToken.None);
+            _testId = await PlayAsync(source, gain: 1, loop: false, CancellationToken.None);
+            ShowFile();
+        }
+        catch (Exception ex)
+        {
+            ShowFile(ex.Message);
+        }
+    }
+
+    // #<UNRV>
+    private async Task StopFileAsync()
+    {
+        if (_testId is not { } id) return;
+        _testId = null;
+        try
+        {
+            await _context.Bus.CallAsync(AudioDevices, "playback.stop", HubPayload.Json(new { id }));
+        }
+        catch (HubCallException)
+        {
+            // Доиграл сам.
         }
     }
 
