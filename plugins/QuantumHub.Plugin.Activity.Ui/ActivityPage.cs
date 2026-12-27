@@ -35,31 +35,41 @@ public sealed class ActivityPage : INativePluginPage
         var root = new StackPanel { Spacing = 12 };
         root.Children.Add(new TextBlock
         {
-            Text = Loc.T("Этот экран — настоящий WinUI из отдельной DLL плагина. Переключись на другое окно, и тут появится строка.", "This screen is real WinUI from a separate plugin DLL. Switch to another window and a line appears here."),
+            Text = Loc.T("Этот экран — настоящий WinUI из отдельной DLL плагина. Переключись на другое окно, и тут появится строка, а новый заголовок появится в ней сам.", "This screen is real WinUI from a separate plugin DLL. Switch to another window and a line appears here; a new title shows up in it by itself."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Resource("TextFillColorSecondaryBrush"),
         });
         root.Children.Add(rows);
 
-        IDisposable? subscription = null;
+        // #<UNRV>
+        var subscriptions = new List<IDisposable>();
         root.Loaded += async (_, _) =>
         {
-            subscription = await host.Bus.SubscribeAsync("activity.window.changed", e =>
+            subscriptions.Add(await SubscribeAsync("activity.window.changed", window =>
             {
-                var window = e.Payload.AsJson<ForegroundWindow>();
-                if (window is null) return;
-                host.Dispatcher.TryEnqueue(() =>
-                {
-                    rows.Children.Insert(0, Row(window));
-                    if (rows.Children.Count > MaxRows) rows.Children.RemoveAt(MaxRows);
-                });
-            });
+                rows.Children.Insert(0, Row(window));
+                if (rows.Children.Count > MaxRows) rows.Children.RemoveAt(MaxRows);
+            }));
+            // Окно то же, поэтому меняется верхняя строка, а новая не появляется.
+            subscriptions.Add(await SubscribeAsync("activity.title.changed", window =>
+            {
+                if (rows.Children.Count > 0) rows.Children[0] = Row(window);
+            }));
 
             var current = await host.Bus.CallAsync(host.PluginId, "window.current");
             if (current.AsJson<ForegroundWindow>() is { } first) rows.Children.Add(Row(first));
         };
-        root.Unloaded += (_, _) => subscription?.Dispose();
+        root.Unloaded += (_, _) =>
+        {
+            foreach (var subscription in subscriptions) subscription.Dispose();
+            subscriptions.Clear();
+        };
         return root;
+
+        Task<IDisposable> SubscribeAsync(string topic, Action<ForegroundWindow> show) => host.Bus.SubscribeAsync(topic, e =>
+        {
+            if (e.Payload.AsJson<ForegroundWindow>() is { } window) host.Dispatcher.TryEnqueue(() => show(window));
+        }).AsTask();
     }
 
     /// <summary>Строка ленты.</summary>
