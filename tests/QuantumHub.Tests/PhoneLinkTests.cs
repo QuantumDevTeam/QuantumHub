@@ -67,4 +67,13 @@ public sealed class PhoneLinkTests
         public void Warning(string message) { }
         public void Error(string message, Exception? exception = null) { }
     }
+
+    [Theory]
+    [InlineData("quantumhub://settings", "quantumhub://settings")]
+    [InlineData("Нажми (quantumhub://plugin/qh.music), там плеер", "quantumhub://plugin/qh.music")]
+    [InlineData("вот: QuantumHub://run/a/b?x=1&y=2.\nquantumhub://open", "QuantumHub://run/a/b?x=1&y=2")]
+    [InlineData("https://example.com/quantumhub", null)]
+    [InlineData("myquantumhub://open", null)]
+    [InlineData(null, null)]
+    public void Only_the_link_is_taken_from_shared_text(string? text, string? expected) => Assert.Equal(expected, HubLinkText.Find(text));
 }
