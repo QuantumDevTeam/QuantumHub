@@ -57,6 +57,9 @@ public sealed class MainActivity : Activity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        // #<UNRV>
+        // Заголовок у экрана свой, а системный на новых Android ложится поверх него.
+        RequestWindowFeature(WindowFeatures.NoTitle);
         LinkService.CreateChannels(this);
         SetContentView(BuildLayout());
 
@@ -466,7 +469,9 @@ public sealed class MainActivity : Activity
     private TextView Label(string text, float size, Color? color)
     {
         var label = new TextView(this) { Text = text, TextSize = size };
-        if (color is { } c) label.SetTextColor(c);
+        // #<UNRV>
+        // Цвет темы брать нельзя: Android подмешивает в него цвета обоев, и на своей карточке текст теряется.
+        label.SetTextColor(color ?? (Dark ? Color.White : Color.Rgb(0x1C, 0x1C, 0x22)));
         return label;
     }
 
