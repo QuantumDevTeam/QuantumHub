@@ -11,6 +11,9 @@
   "dependencies": [
     { "capability": "mobile.link", "version": ">=1.0.0 <2.0.0" }
   ],
+  "tray": [
+    { "type": "list", "id": "phones", "title": "Экраны телефонов" }
+  ],
   "settings": [
     {
       "key": "maxSize",
@@ -53,6 +56,7 @@
     "en": {
       "description": "Shows the phone screen in a window on the PC. The phone connects through the Mobile plugin.",
       "groups": { "Картинка": "Picture", "Звук": "Sound" },
+      "tray": { "phones": "Phone screens" },
       "settings": {
         "maxSize": { "title": "Long side, pixels", "description": "Bigger is sharper but heavier for Wi-Fi and the phone." },
         "fps": { "title": "Frames per second, at most" },

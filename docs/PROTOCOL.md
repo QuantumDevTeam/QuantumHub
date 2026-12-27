@@ -54,6 +54,8 @@
 | `hub.diagnostics.export` | `DiagnosticsRequest` → `DiagnosticsResponse` |
 | `hub.ui.get` | `UiRequest` → `UiResponse` |
 | `hub.ui.event` | `UiEvent` |
+| `hub.tray.get` | → `TrayMenu` |
+| `hub.tray.run` | `TrayRunRequest` |
 | `hub.shutdown` | |
 
 Топики: `hub.stopping` (id того, кто попросил завершить хаб, текстом), `hub.plugin.state` (`PluginInfo`), `hub.plugin.removed` (id текстом), `hub.session.connected` и

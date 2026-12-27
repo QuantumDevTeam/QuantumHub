@@ -34,6 +34,11 @@ public static class ManifestLocalizer
             if (text.Description.Length > 0) link.Description = text.Description;
         }
 
+        foreach (var item in result.Tray)
+        {
+            if (locale.Tray.TryGetValue(item.Id, out var title)) item.Title = title;
+        }
+
         return result;
     }
 }

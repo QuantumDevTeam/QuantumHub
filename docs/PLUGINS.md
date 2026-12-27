@@ -138,6 +138,41 @@ context.Bus.Handle(HubLink.RunMethod, async (request, _) =>
 
 Ссылку может составить кто угодно, поэтому параметры нужно проверять, а опасные действия не объявлять вовсе. Подробнее в статье [Управление извне](AUTOMATION.md).
 
+## Меню в трее
+
+Плагин может добавить пункты в меню значка QuantumHub. Они собираются в подменю с именем плагина, а пользователь в настройках
+скрывает лишние и меняет порядок.
+
+```jsonc
+"tray": [
+  { "type": "toggle", "id": "sending", "title": "Отправлять в VRChat", "bind": "config:sending" },
+  { "type": "button", "id": "panel", "title": "Открыть мини-окно" },
+  { "type": "list", "id": "manual", "title": "Ручные статусы" }
+]
+```
+
+| Тип | Что делает |
+|---|---|
+| `toggle` | Галочка. `bind` указывает на настройку типа `bool`, значение меняет сам хаб, плагин узнаёт о нём из `Config.Changed`. |
+| `button` | Приходит в `OnUiEvent`: `NodeId` равен `id` пункта, событие `click`. Подойдёт id кнопки, которая уже есть на странице. |
+| `list` | Строки отдаёт сам плагин, когда меню открывают. Его `title` виден только в настройках. |
+
+Для `list` нужны два метода. Меню ждёт строки 0,4 секунды, поэтому отвечать надо из памяти:
+
+```csharp
+context.Bus.Handle(TrayMethods.Items, (_, _) => ValueTask.FromResult(HubPayload.Json(new[]
+{
+    new { id = "away", title = "Отошёл", @checked = true }, // без checked строка будет без галочки
+})));
+context.Bus.Handle(TrayMethods.Run, (request, _) =>
+{
+    var run = request.Payload.AsProto<TrayRunRequest>(); // EntryId и какой должна стать галочка
+    ...
+});
+```
+
+Названия переводятся в блоке `locales`: `"tray": { "sending": "Send to VRChat" }`. Старый хаб пункты трея просто не покажет.
+
 ## В каком виде поставлять
 
 | Вид | Как | Пример |

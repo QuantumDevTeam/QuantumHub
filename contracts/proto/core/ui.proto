@@ -67,6 +67,50 @@ message UiEvent {
   string bind = 6;
 }
 
+// Меню трея целиком, ответ hub.tray.get.
+message TrayMenu {
+  // Пункты работающих плагинов.
+  repeated TrayMenuItem items = 1;
+}
+
+// Пункт манифеста и то, что он показывает сейчас.
+message TrayMenuItem {
+  // Id плагина.
+  string plugin_id = 1;
+  // Имя плагина для показа.
+  string plugin_name = 2;
+  // Id пункта из манифеста.
+  string item_id = 3;
+  // Название из манифеста.
+  string title = 4;
+  // Строки меню. У "toggle" и "button" одна, у "list" сколько отдал плагин, может и ни одной.
+  repeated TrayEntry entries = 5;
+}
+
+// Строка меню.
+message TrayEntry {
+  // Id строки внутри пункта.
+  string id = 1;
+  // Текст.
+  string title = 2;
+  // Бывает ли у строки галочка.
+  bool checkable = 3;
+  // Стоит ли галочка.
+  bool checked = 4;
+}
+
+// Запрос hub.tray.run. Его же без изменений получает метод плагина tray.run.
+message TrayRunRequest {
+  // Id плагина.
+  string plugin_id = 1;
+  // Id пункта из манифеста.
+  string item_id = 2;
+  // Id строки из TrayEntry.
+  string entry_id = 3;
+  // Какой должна стать галочка. Для строк без неё не имеет значения.
+  bool checked = 4;
+}
+
 // Изменение состояния, публикуется на топик "hub.ui.state".
 message UiStatePatch {
   // Id плагина.

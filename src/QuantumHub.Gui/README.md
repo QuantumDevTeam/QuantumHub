@@ -19,7 +19,9 @@
 | `Services/GuiSettings.cs` | Настройки окна. Без WinUI, поэтому проверяется тестами |
 | `Services/WindowPlacement.cs` | Размер и место окна |
 | `Services/NativeUiLoader.cs` | Загрузка UI-DLL плагина |
-| `Services/TrayIcon.cs` | Значок в трее на чистом WinAPI |
+| `Services/TrayIcon.cs` | Значок и его меню на чистом WinAPI |
+| `Services/TrayLayout.cs` | Порядок и скрытые пункты плагинов в меню трея |
+| `Pages/TrayMenuEditor.cs` | Список пунктов трея в настройках |
 | `Services/Autostart.cs` | Автозапуск через ключ `Run` |
 
 Страницы собраны кодом, а не XAML: у них почти нет статичной разметки, и всё строится из данных хаба.
