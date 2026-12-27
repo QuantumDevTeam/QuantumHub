@@ -38,6 +38,8 @@
     <ProjectReference Include="../../src/QuantumHub.Cli/QuantumHub.Cli.csproj" />
     <ProjectReference Include="../../src/QuantumHub.Service/QuantumHub.Service.csproj" ReferenceOutputAssembly="false" />
     <Compile Include="../../src/QuantumHub.Gui/Services/GuiSettings.cs" Link="Linked/GuiSettings.cs" />
+    <Compile Include="../../src/QuantumHub.Gui/Services/PluginFolder.cs" Link="Linked/PluginFolder.cs" />
+    <Compile Include="../../src/QuantumHub.Gui/Services/PluginFolders.cs" Link="Linked/PluginFolders.cs" />
     <Compile Include="../../src/QuantumHub.Gui/Services/TrayLayout.cs" Link="Linked/TrayLayout.cs" />
     <Compile Include="../../src/QuantumHub.Gui/Services/TraySection.cs" Link="Linked/TraySection.cs" />
     <Compile Include="../../src/QuantumHub.Gui/Services/UpdateChecker.cs" Link="Linked/UpdateChecker.cs" />
