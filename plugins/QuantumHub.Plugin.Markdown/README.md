@@ -49,6 +49,14 @@ Id: `qh.markdown`. Вид: папка с манифестом и внешней 
 - WebView2. В Windows 11 он есть всегда.
 - .NET 10. Просмотрщик берёт его у хаба. Из системы он нужен, только если хаб стоит в папке, куда нельзя писать, например в Program Files.
 
+## Если документ пропадает
+
+RivaTuner Statistics Server, его ставят вместе с MSI Afterburner, загружается в WebView2 и иногда роняет его. Просмотрщик сам поднимает
+WebView2 и возвращается на то же место, а если тот падает раз за разом, пишет об этом. Чтобы падений не было, добавь в RivaTuner программу
+`msedgewebview2.exe` и поставь ей Application detection level: None. Для Edge и Chrome такое исключение там уже есть.
+
+Журнал: `%LOCALAPPDATA%\QuantumHub\MarkdownViewer\viewer.log`.
+
 ## Что остаётся после удаления
 
 Кеш браузера и размер окна лежат в `%LOCALAPPDATA%\QuantumHub\MarkdownViewer`. Хаб эту папку не удаляет, её можно стереть в любой момент.

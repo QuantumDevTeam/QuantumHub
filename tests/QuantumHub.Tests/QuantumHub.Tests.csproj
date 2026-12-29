@@ -74,6 +74,7 @@
     <Compile Include="../../companions/QuantumHub.MarkdownViewer/Documents/*.cs" LinkBase="Linked/Markdown/Documents" />
     <Compile Include="../../companions/QuantumHub.MarkdownViewer/Misl/*.cs" LinkBase="Linked/Markdown/Misl" />
     <Compile Include="../../companions/QuantumHub.MarkdownViewer/Text.cs" Link="Linked/Markdown/Text.cs" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/CrashCounter.cs" Link="Linked/Markdown/CrashCounter.cs" />
     <Compile Include="../../companions/QuantumHub.MarkdownViewer/HubLook.cs" Link="Linked/Markdown/HubLook.cs" />
     <Compile Include="../../companions/QuantumHub.MarkdownViewer/ViewerPaths.cs" Link="Linked/Markdown/ViewerPaths.cs" />
     <Compile Include="../../companions/QuantumHub.MarkdownViewer/LaunchOptions.cs" Link="Linked/Markdown/LaunchOptions.cs" />

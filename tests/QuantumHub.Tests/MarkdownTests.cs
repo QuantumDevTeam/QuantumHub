@@ -252,6 +252,15 @@ public sealed class MarkdownTests : IDisposable
         Assert.Equal(new HubLook(), HubLook.Load(Path.Combine(_root, "none.json")));
     }
 
+    [Fact]
+    public void A_browser_that_keeps_crashing_is_not_started_forever()
+    {
+        var crashes = new CrashCounter();
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        Assert.Equal([true, true, true, false, true], Enumerable.Range(0, 5).Select(i => crashes.Add(now.AddSeconds(i * 5))));
+        Assert.All(Enumerable.Range(1, 9), i => Assert.True(crashes.Add(now.AddMinutes(i * 2))));
+    }
+
     // ---- MiSL ----
 
     private string Install(string root)

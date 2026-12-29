@@ -23,8 +23,10 @@ internal sealed partial class DocumentTab : Grid
     private readonly OutlinePane _outline = new();
     private readonly SplitView _split;
     private readonly InfoBar _problem = new() { IsOpen = false, CornerRadius = new CornerRadius(0) };
-    private readonly WebView2 _web = new() { DefaultBackgroundColor = Colors.Transparent };
-    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly CrashCounter _crashes = new();
+
+    private WebView2 _web = NewBrowser();
+    private TaskCompletionSource _ready = NewSignal();
 
     private DocumentWatcher? _watcher;
     private string _watched = string.Empty;
@@ -62,9 +64,6 @@ internal sealed partial class DocumentTab : Grid
         Loaded += async (_, _) =>
         {
             if (_started) return;
-            _started = true;
-            // Разметка готовится, пока запускается браузер. Показа она дождётся сама.
-            _ = ShowAsync(_history.Current);
             await StartAsync();
         };
     }
@@ -91,7 +90,15 @@ internal sealed partial class DocumentTab : Grid
     }
 
     /// <summary>Читает файл заново и остаётся на том же месте.</summary>
-    public void Reload() => _ = ShowAsync(_history.Current with { Scroll = _scroll });
+    public void Reload()
+    {
+        if (_started) _ = ShowAsync(_history.Current with { Scroll = _scroll });
+        else if (IsLoaded)
+        {
+            _problem.IsOpen = false;
+            _ = StartAsync(); // после нескольких падений браузер ждёт, пока его попросят
+        }
+    }
 
     /// <summary>Показывает или прячет оглавление.</summary>
     /// <param name="wanted">Нужно ли оно в широком окне.</param>
@@ -117,25 +124,68 @@ internal sealed partial class DocumentTab : Grid
         _web.Close();
     }
 
+    private static WebView2 NewBrowser() => new() { DefaultBackgroundColor = Colors.Transparent };
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private async Task StartAsync()
     {
+        _started = true;
+        var browser = _web;
+        // Разметка готовится, пока запускается браузер. Показа она дождётся сама. После падения место остаётся прежним.
+        _ = ShowAsync(_shown is null ? _history.Current : _history.Current with { Scroll = _scroll });
         try
         {
             var environment = await _services.EnvironmentAsync();
             if (_closed) return;
-            await _web.EnsureCoreWebView2Async(environment);
-            if (_closed) return;
-            Setup(_web.CoreWebView2, environment);
+            await browser.EnsureCoreWebView2Async(environment);
+            if (_closed || browser != _web) return;
+            Setup(browser.CoreWebView2, environment);
         }
         catch (Exception ex)
         {
             _services.Log($"WebView2: {ex}");
-            if (!_closed) ShowNoBrowser();
+            if (_closed || browser != _web) return;
+            if (HasBrowser()) Restart();
+            else ShowNoBrowser();
         }
+    }
+
+    private static bool HasBrowser()
+    {
+        try
+        {
+            return CoreWebView2Environment.GetAvailableBrowserVersionString() is { Length: > 0 };
+        }
+        catch (Exception)
+        {
+            return false; // так WebView2 сообщает, что его нет
+        }
+    }
+
+    /// <summary>Поднимает упавший браузер. Если он падает снова и снова, останавливается и объясняет.</summary>
+    private void Restart()
+    {
+        var broken = _web;
+        (_web, _ready) = (NewBrowser(), NewSignal());
+        _split.Content = _web;
+        try
+        {
+            broken.Close();
+        }
+        catch (Exception ex)
+        {
+            _services.Log($"WebView2: {ex.Message}"); // закрывать уже нечего
+        }
+
+        _started = false;
+        if (!_crashes.Add(DateTime.UtcNow)) ShowBroken();
+        else if (IsLoaded) _ = StartAsync();
+        // Иначе вкладка сейчас не видна и поднимется, когда на неё перейдут.
     }
 
     private void Setup(CoreWebView2 web, CoreWebView2Environment environment)
     {
+        var browser = _web;
         var settings = web.Settings;
         settings.AreDevToolsEnabled = false;
         settings.AreHostObjectsAllowed = false;
@@ -162,7 +212,16 @@ internal sealed partial class DocumentTab : Grid
         web.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
         web.ContextMenuRequested += (_, e) => KeepSafeItems(e.MenuItems);
         web.WebMessageReceived += (_, e) => Take(JsonSerializer.Deserialize<PageMessage>(e.WebMessageAsJson, Json)!);
-        web.ProcessFailed += (_, e) => _services.Log($"WebView2: {e.ProcessFailedKind}");
+        web.ProcessFailed += (_, e) =>
+        {
+            _services.Log($"WebView2: {e.ProcessFailedKind}, {e.Reason}");
+            var isDead = e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited;
+            // Внутри события сам браузер закрывать нельзя.
+            if (isDead) DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_closed && browser == _web) Restart();
+            });
+        };
         web.Navigate(ResourceServer.Page);
     }
 
@@ -306,6 +365,22 @@ internal sealed partial class DocumentTab : Grid
         Warn(Text.T("Нужен WebView2", "WebView2 is needed"), Text.T(
             "Это часть Windows, которая показывает страницы. Её можно поставить с сайта Microsoft.",
             "It is the part of Windows that shows pages. You can install it from the Microsoft site."), InfoBarSeverity.Error);
+        AddNotepad();
+    }
+
+    private void ShowBroken()
+    {
+        var reason = Overlay.IsHere
+            ? Text.T(
+                "Скорее всего, мешает RivaTuner Statistics Server. Добавь в нём программу msedgewebview2.exe и поставь ей Application detection level: None.",
+                "Most likely RivaTuner Statistics Server is in the way. Add msedgewebview2.exe there and set its Application detection level to None.")
+            : Text.T("Подробности записаны в журнал.", "The details are in the log.");
+        Warn(Text.T("WebView2 всё время падает", "WebView2 keeps crashing"), $"{reason}\n{Text.T("Попробовать ещё раз: F5.", "Press F5 to try again.")}", InfoBarSeverity.Error);
+        AddNotepad();
+    }
+
+    private void AddNotepad()
+    {
         var notepad = new Button { Content = Text.T("Открыть в Блокноте", "Open in Notepad") };
         notepad.Click += (_, _) => Shell.Notepad(Path);
         _problem.ActionButton = notepad;

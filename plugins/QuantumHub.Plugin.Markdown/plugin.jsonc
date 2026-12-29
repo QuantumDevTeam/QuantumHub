@@ -2,7 +2,7 @@
 {
   "id": "qh.markdown",
   "name": "Markdown Viewer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "hub": ">=1.1.0 <2.0.0",
   "description": "Opens .md files in a tidy window: tabs, contents, diagrams and colored code. For reading only.",
   "author": "QuantumDevTeam",

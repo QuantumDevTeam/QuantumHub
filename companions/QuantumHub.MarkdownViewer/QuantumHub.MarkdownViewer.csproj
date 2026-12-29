@@ -13,7 +13,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Свой Main: второй запуск отдаёт файл первому окну ещё до загрузки WinUI. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <!-- Окно живёт недолго, а сбор статистики для JIT замедляет старт примерно на 0,1 с. -->
     <TieredPGO>false</TieredPGO>
   </PropertyGroup>
