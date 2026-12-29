@@ -100,6 +100,7 @@ powershell -ExecutionPolicy Bypass -File scripts/docs.ps1 -Serve
 Те же статьи можно читать прямо здесь:
 
 - [С чего начать](docs/index.md)
+- [Что сейчас: в работе и не проверено](docs/STATUS.md)
 - [Что за проекты](docs/PROJECTS.md)
 - [Архитектура и принятые решения](docs/ARCHITECTURE.md)
 - [Путь одного сообщения через всю систему](docs/WALKTHROUGH.md)

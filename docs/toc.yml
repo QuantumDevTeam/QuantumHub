@@ -1,5 +1,7 @@
 - name: Начало
   href: index.md
+- name: Что сейчас
+  href: STATUS.md
 - name: Разбор
   items:
   - name: Что за проекты
