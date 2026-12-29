@@ -1,0 +1,56 @@
+// Окошко «я отошёл» с текстом и таймером. Само окно и поле ввода рисует компаньон.
+{
+  "id": "qh.waiter",
+  "name": "Waiter",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "A small window with your text, a timer and a picture: shows others that you are away.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:chat/message",
+  "service": { "assembly": "QuantumHub.Plugin.Waiter.dll" },
+  "companions": ["companion/QuantumHub.Waiter.exe"],
+  "dependencies": [
+    { "capability": "discord.remote", "version": ">=1.1.0 <2.0.0", "optional": true, "when": "lazy" }
+  ],
+  "tray": [
+    { "type": "button", "id": "ask", "title": "Waiter…" },
+    { "type": "button", "id": "hide", "title": "Close the window" }
+  ],
+  "settings": [
+    { "key": "showClock", "group": "Window", "type": "bool", "title": "Clock", "default": true },
+    { "key": "showElapsed", "group": "Window", "type": "bool", "title": "Time passed", "description": "Counts from the moment the window was opened.", "default": true },
+    { "key": "showText", "group": "Window", "type": "bool", "title": "Text", "default": true },
+    { "key": "showHistory", "group": "Window", "type": "bool", "title": "History", "description": "Previous texts and when they were set.", "default": true },
+    { "key": "topmost", "group": "Window", "type": "bool", "title": "Always on top", "default": false },
+    { "key": "picture", "group": "Background", "type": "string", "title": "Picture", "description": "Path to a file. Empty: the built-in picture. The Waiter tab has a button to choose a file.", "default": "" },
+    { "key": "discordSwitch", "group": "Discord", "type": "bool", "title": "Switch the Discord stream to the window", "description": "When you are already sharing something. First add Waiter in Discord: Settings, Registered Games. Without that your stream just ends. A game comes back when the window closes, a screen has to be shared again by hand.", "default": false },
+    { "key": "discordStart", "group": "Discord", "type": "bool", "title": "Start a Discord stream of the window", "description": "When you are in a voice channel and share nothing. Waiter has to be in Registered Games too. The stream ends with the window.", "default": false }
+  ],
+  // Для нейронок и скриптов: quantumhub tools.
+  "tools": [
+    { "method": "waiter.show", "description": "Opens the window with this text or changes the text of the open one. Others may see it on a screen share.", "text": "the text", "ask": true },
+    { "method": "waiter.ask", "description": "Opens a text box in the middle of the screen, the user types the text." },
+    { "method": "waiter.hide", "description": "Closes the window." },
+    { "method": "waiter.get", "description": "What the window shows now.", "returns": "{ visible, text, sinceUnixMs, history: [ { unixMs, text } ], asking, window }" }
+  ],
+  "events": [
+    { "topic": "waiter.changed", "description": "The window changed, same body as waiter.get." }
+  ],
+  "locales": {
+    "ru": {
+      "description": "Небольшое окно с текстом, таймером и картинкой: показывает другим, что ты отошёл.",
+      "groups": { "Window": "Окно", "Background": "Фон", "Discord": "Discord" },
+      "tray": { "ask": "Waiter…", "hide": "Закрыть окно" },
+      "settings": {
+        "showClock": { "title": "Время по часам" },
+        "showElapsed": { "title": "Прошло", "description": "Считается с момента, когда окно открыли." },
+        "showText": { "title": "Текст" },
+        "showHistory": { "title": "История", "description": "Прошлые тексты и когда они появились." },
+        "topmost": { "title": "Поверх окон" },
+        "picture": { "title": "Картинка", "description": "Путь к файлу. Пусто — встроенная картинка. Выбрать файл кнопкой можно на вкладке Waiter." },
+        "discordSwitch": { "title": "Переключать демку Discord на окно", "description": "Если ты уже что-то показываешь. Сначала добавь Waiter в Discord: Настройки → Зарегистрированные игры. Без этого демка просто выключится. Игра вернётся, когда окно закроется, а экран придётся включить самому." },
+        "discordStart": { "title": "Запускать демку Discord на окне", "description": "Если ты в голосовом канале и ничего не показываешь. Waiter тоже должен быть в зарегистрированных играх. Демка закончится вместе с окном." }
+      }
+    }
+  }
+}

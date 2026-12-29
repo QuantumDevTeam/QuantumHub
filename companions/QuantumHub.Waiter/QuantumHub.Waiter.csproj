@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Resource Include="Assets/background.jpg" />
+  </ItemGroup>
+</Project>

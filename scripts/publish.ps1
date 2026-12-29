@@ -59,6 +59,7 @@ $plugins = @{
     'qh.system'      = 'plugins\QuantumHub.Plugin.SystemSpecs\QuantumHub.Plugin.SystemSpecs.csproj'
     'qh.activity' = 'plugins\QuantumHub.Plugin.Activity\QuantumHub.Plugin.Activity.csproj'
     'qh.presence'            = 'plugins\QuantumHub.Plugin.Presence\QuantumHub.Plugin.Presence.csproj'
+    'qh.waiter'              = 'plugins\QuantumHub.Plugin.Waiter\QuantumHub.Plugin.Waiter.csproj'
     'qh.audio'               = 'plugins\QuantumHub.Plugin.AudioDevices\QuantumHub.Plugin.AudioDevices.csproj'
     'qh.sound'               = 'plugins\QuantumHub.Plugin.Sound\QuantumHub.Plugin.Sound.csproj'
     'qh.audio.micswitch'     = 'plugins\QuantumHub.Plugin.MicSwitcher\QuantumHub.Plugin.MicSwitcher.csproj'
@@ -90,6 +91,7 @@ $companions = @{
     'qh.files'          = 'companions\QuantumHub.Opener\QuantumHub.Opener.csproj'
     'qh.ui.notify'      = 'companions\QuantumHub.Notifier\QuantumHub.Notifier.csproj'
     'qh.presence'       = 'companions\QuantumHub.PresenceHud\QuantumHub.PresenceHud.csproj'
+    'qh.waiter'         = 'companions\QuantumHub.Waiter\QuantumHub.Waiter.csproj'
     'qh.vrchat.chatbox' = 'companions\QuantumHub.VrChatPanel\QuantumHub.VrChatPanel.csproj'
     'qh.vr.dashboard'   = 'companions\QuantumHub.VrDashboard\QuantumHub.VrDashboard.csproj'
     # Одно окно на все аппы телефона: каждый кладёт себе копию, работает первая запущенная.

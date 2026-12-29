@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <None Update="plugin.jsonc;waiter.cmd" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
