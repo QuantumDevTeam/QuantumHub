@@ -105,6 +105,7 @@ flowchart TD
 |---|---|---|---|
 | [User Activity](../plugins/QuantumHub.Plugin.Activity/README.md) | Окно в фокусе, процессы, простой, запущен ли VR | `user.activity` | |
 | [Presence](../plugins/QuantumHub.Plugin.Presence/README.md) | DND, Deep Flow и свои статусы, строка над панелью задач | `user.presence` | `user.activity`, `audio.devices`*, `obs.studio`* |
+| [Waiter](../plugins/QuantumHub.Plugin.Waiter/README.md) | Окно «я отошёл»: текст, таймер и картинка | | `discord.remote`* |
 | [System Specs](../plugins/QuantumHub.Plugin.SystemSpecs/README.md) | Характеристики и загрузка компьютера | `system.specs`, `system.stats` | |
 | [Audio Devices](../plugins/QuantumHub.Plugin.AudioDevices/README.md) | Устройства, приложения со звуком, громкость, уровни микрофонов, воспроизведение | `audio.devices` | |
 | [Sound](../plugins/QuantumHub.Plugin.Sound/README.md) | Проигрывает звуки по просьбе других плагинов: несколько сразу, из файла или памяти | `audio.sound` | `audio.devices` |
@@ -174,6 +175,7 @@ flowchart BT
 | [QuantumHub.Notifier](../companions/QuantumHub.Notifier/README.md) | Notifications | Всплывающие окошки |
 | [QuantumHub.Opener](../companions/QuantumHub.Opener/README.md) | File Types | Отдаёт плагину файл или ссылку, открытые в Windows |
 | [QuantumHub.PresenceHud](../companions/QuantumHub.PresenceHud/README.md) | Presence | Строка статусов над панелью задач |
+| [QuantumHub.Waiter](../companions/QuantumHub.Waiter/README.md) | Waiter | Окно с текстом и поле ввода |
 | [QuantumHub.VrChatPanel](../companions/QuantumHub.VrChatPanel/README.md) | VRChat Chatbox | Мини-окно для статуса и сообщений |
 | [QuantumHub.VrDashboard](../companions/QuantumHub.VrDashboard/README.md) | SteamVR Dashboard | Панель в меню SteamVR |
 | [QuantumHub.MobileMirror](../mobile/README.md#общее-окно) | Mobile Screen, Mobile Camera | Окна с экраном и камерой телефона |
