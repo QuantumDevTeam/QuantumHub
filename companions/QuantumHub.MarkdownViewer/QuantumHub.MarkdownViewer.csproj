@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(QhWinUi)</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>false</SelfContained>
+    <UseWPF>false</UseWPF>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Свой Main: второй запуск отдаёт файл первому окну ещё до загрузки WinUI. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <Version>1.0.0</Version>
+    <!-- Окно живёт недолго, а сбор статистики для JIT замедляет старт примерно на 0,1 с. -->
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+
+  <!-- Программу запускает проводник, а не хаб, поэтому .NET она ищет сама: сначала у хаба, рядом с которым стоят плагины, потом в
+       системе. Путь считается от plugins\qh.markdown\companion. -->
+  <PropertyGroup Condition="'$(QhPrivateRuntime)' == 'true'">
+    <AppHostDotNetSearch>AppRelative;Global</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>..\..\..\dotnet</AppHostRelativeDotNet>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" />
+    <!-- Только окна: в полном пакете Windows App SDK ещё 60 МБ нейросетей и поиска. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
+    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\QuantumHub.Gui\Assets\app.ico" Link="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- С хабом программа не связана: общий файл companions\Directory.Build.props добавляет клиента всем. -->
+    <ProjectReference Remove="@(ProjectReference)" />
+  </ItemGroup>
+</Project>

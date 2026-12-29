@@ -1,0 +1,40 @@
+<Window
+    x:Class="QuantumHub.MarkdownViewer.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="Root">
+        <TabView
+            x:Name="Tabs"
+            VerticalAlignment="Stretch"
+            TabWidthMode="SizeToContent"
+            CanDragTabs="False"
+            CanReorderTabs="True"
+            AllowDropTabs="True"
+            AddTabButtonClick="OnAddTab"
+            TabCloseRequested="OnTabCloseRequested"
+            SelectionChanged="OnTabChanged">
+            <TabView.TabStripHeader>
+                <StackPanel Orientation="Horizontal" Spacing="2" Padding="8,4,8,4">
+                    <Button x:Name="OutlineButton" Style="{StaticResource PageButton}" Click="OnOutline">
+                        <FontIcon Glyph="&#xE700;" FontSize="14" />
+                    </Button>
+                    <Button x:Name="BackButton" Style="{StaticResource PageButton}" Click="OnBack">
+                        <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                    </Button>
+                    <Button x:Name="ForwardButton" Style="{StaticResource PageButton}" Click="OnForward">
+                        <FontIcon Glyph="&#xE72A;" FontSize="14" />
+                    </Button>
+                </StackPanel>
+            </TabView.TabStripHeader>
+            <TabView.TabStripFooter>
+                <!-- За это место окно таскают. Справа остаётся запас под кнопки Windows. -->
+                <Grid x:Name="DragArea" Background="Transparent" MinWidth="188" />
+            </TabView.TabStripFooter>
+        </TabView>
+
+        <StackPanel x:Name="Welcome" Visibility="Collapsed" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock x:Name="WelcomeText" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+            <Button x:Name="WelcomeButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center" Click="OnOpen" />
+        </StackPanel>
+    </Grid>
+</Window>

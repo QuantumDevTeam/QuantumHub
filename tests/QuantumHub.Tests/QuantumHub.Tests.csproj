@@ -69,6 +69,17 @@
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobilePresence/QuantumHub.Plugin.MobilePresence.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileVr/QuantumHub.Plugin.MobileVr.csproj" />
     <ProjectReference Include="../../plugins/QuantumHub.Plugin.MobileNotify/QuantumHub.Plugin.MobileNotify.csproj" />
+    <!-- Просмотрщик Markdown без окна: сама сборка требует WinUI. -->
+    <PackageReference Include="Markdig" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/Documents/*.cs" LinkBase="Linked/Markdown/Documents" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/Misl/*.cs" LinkBase="Linked/Markdown/Misl" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/Text.cs" Link="Linked/Markdown/Text.cs" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/HubLook.cs" Link="Linked/Markdown/HubLook.cs" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/ViewerPaths.cs" Link="Linked/Markdown/ViewerPaths.cs" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/LaunchOptions.cs" Link="Linked/Markdown/LaunchOptions.cs" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/WindowState.cs" Link="Linked/Markdown/WindowState.cs" />
+    <Compile Include="../../companions/QuantumHub.MarkdownViewer/SingleInstance.cs" Link="Linked/Markdown/SingleInstance.cs" />
+    <None Include="../../plugins/QuantumHub.Plugin.Markdown/plugin.jsonc" Link="markdown.plugin.jsonc" CopyToOutputDirectory="PreserveNewest" />
     <!-- Записи приложения без Android: проверяется, что телефон понимает всё, что шлёт ПК. -->
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Tiles/PanelTile.cs" Link="Linked/Phone/PanelTile.cs" />
     <Compile Include="../../mobile/QuantumHub.Mobile.App/Tiles/PanelOption.cs" Link="Linked/Phone/PanelOption.cs" />

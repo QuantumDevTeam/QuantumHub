@@ -96,6 +96,20 @@ and `OpenVR.NET` by PeriTheGee (MIT, <https://github.com/Flutterish/OpenVR.NET>)
 The Discord plugin ships this library by the .NET Foundation and Contributors (MIT, <https://github.com/dotnet/runtime>)
 to encrypt saved tokens with DPAPI.
 
+### Markdown Viewer
+
+The Markdown Viewer plugin ships these libraries. The full texts of the licenses of the scripts are in
+`companion/Assets/lib/licenses` of the plugin.
+
+| Component | Author | License |
+|---|---|---|
+| [Markdig](https://github.com/xoofx/markdig) 1.8.0 | Alexandre Mutel | BSD-2-Clause |
+| [Mermaid](https://github.com/mermaid-js/mermaid) 13.0.0 | Knut Sveidqvist and contributors | MIT |
+| [highlight.js](https://github.com/highlightjs/highlight.js) 11.13.0 | Ivan Sagalaev and contributors | BSD-3-Clause |
+| [vscode-textmate](https://github.com/microsoft/vscode-textmate) 9.4.1 | Microsoft Corporation | MIT |
+| [vscode-oniguruma](https://github.com/microsoft/vscode-oniguruma) 2.0.1, with [Oniguruma](https://github.com/kkos/oniguruma) | Microsoft Corporation, K. Kosako | MIT, BSD-2-Clause |
+| Microsoft.WindowsAppSDK.WinUI 2.6.5 and Microsoft.Web.WebView2 | Microsoft Corporation | Microsoft Software License Terms, BSD-3-Clause |
+
 ## Used only to build and test
 
 These tools are not part of a published build.

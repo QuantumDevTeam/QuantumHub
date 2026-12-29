@@ -2,7 +2,9 @@
   <ItemGroup>
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
     <PackageVersion Include="Grpc.Tools" Version="2.85.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.5" />
     <PackageVersion Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageVersion Include="OpenVR.NET" Version="0.8.5" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="2.1.1" />

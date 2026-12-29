@@ -1,0 +1,156 @@
+/* #<UNRV> */
+/* Цвета из оформления Windows 11, те же, что у окна хаба. Код раскрашен классами highlight.js, MiSL пользуется ими же. */
+:root {
+    color-scheme: light dark;
+    --text: rgba(0, 0, 0, .894);
+    --dim: rgba(0, 0, 0, .606);
+    --line: rgba(0, 0, 0, .1);
+    --card: rgba(255, 255, 255, .7);
+    --soft: rgba(0, 0, 0, .04);
+    --accent: #005fb8;
+    --keyword: #8250df;
+    --type: #0a7d6c;
+    --function: #7a5200;
+    --string: #a5311c;
+    --value: #0550ae;
+    --comment: #57704f;
+    --attribute: #953800;
+    --field: #0550ae;
+    --added: #116329;
+    --removed: #a40e26;
+    --blue: #005fb8;
+    --green: #0f7b0f;
+    --violet: #7a43c9;
+    --orange: #9d5d00;
+    --red: #c42b1c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: rgba(255, 255, 255, .92);
+        --dim: rgba(255, 255, 255, .62);
+        --line: rgba(255, 255, 255, .1);
+        --card: rgba(255, 255, 255, .05);
+        --soft: rgba(255, 255, 255, .06);
+        --accent: #60cdff;
+        --keyword: #c792ea;
+        --type: #4ec9b0;
+        --function: #dcdcaa;
+        --string: #ce9178;
+        --value: #b5cea8;
+        --comment: #7f9f78;
+        --attribute: #e5a56b;
+        --field: #9cdcfe;
+        --added: #7ee787;
+        --removed: #ffa198;
+        --blue: #60cdff;
+        --green: #6ccb5f;
+        --violet: #c4a5ff;
+        --orange: #fce100;
+        --red: #ff99a4;
+    }
+}
+
+* { box-sizing: border-box; }
+
+html { background: transparent; scrollbar-gutter: stable; }
+
+body {
+    margin: 0;
+    background: transparent;
+    color: var(--text);
+    font: 15px/1.6 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    overflow-wrap: break-word;
+}
+
+main { max-width: 980px; margin: 0 auto; padding: 24px 32px 96px; }
+main > :first-child { margin-top: 0; }
+
+h1, h2, h3, h4, h5, h6 {
+    margin: 1.6em 0 .6em;
+    font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-weight: 600;
+    line-height: 1.3;
+}
+h1 { font-size: 28px; }
+h2 { font-size: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+h6 { color: var(--dim); }
+
+p, ul, ol, table, pre, blockquote, .callout, .diagram { margin: 0 0 14px; }
+ul, ol { padding-left: 26px; }
+li > ul, li > ol { margin-bottom: 0; }
+li + li { margin-top: 3px; }
+li > p { margin-bottom: 6px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-decoration: none; cursor: pointer; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+a.image-off::before { content: "\E91B"; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; margin-right: 6px; }
+
+img { max-width: 100%; border-radius: 6px; }
+mark { background: rgba(255, 200, 0, .35); color: inherit; border-radius: 3px; padding: 0 2px; }
+
+.contains-task-list { list-style: none; padding-left: 4px; }
+.contains-task-list .contains-task-list { padding-left: 24px; }
+.task-list-item input { margin: 0 8px 0 0; accent-color: var(--accent); vertical-align: -1px; }
+
+table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+th, td { padding: 8px 14px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; }
+
+code { font: 13px/1.55 "Cascadia Mono", Consolas, monospace; }
+:not(pre) > code { background: var(--soft); border-radius: 4px; padding: 2px 5px; }
+pre {
+    padding: 14px 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow-x: auto;
+    tab-size: 4;
+}
+
+blockquote { padding: 2px 16px; border-left: 3px solid var(--line); color: var(--dim); }
+blockquote > :last-child, .callout > :last-child { margin-bottom: 0; }
+
+.callout {
+    --kind: var(--blue);
+    padding: 12px 16px;
+    background: color-mix(in srgb, var(--kind) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kind) 28%, transparent);
+    border-radius: 8px;
+}
+.callout-title { margin-bottom: 4px; color: var(--kind); font-weight: 600; }
+.callout-title:last-child, details.callout:not([open]) > .callout-title { margin-bottom: 0; }
+summary.callout-title { cursor: pointer; }
+.callout:is([data-kind=tip], [data-kind=hint], [data-kind=success], [data-kind=check], [data-kind=done]) { --kind: var(--green); }
+.callout:is([data-kind=important], [data-kind=example]) { --kind: var(--violet); }
+.callout:is([data-kind=warning], [data-kind=attention], [data-kind=question], [data-kind=help], [data-kind=faq]) { --kind: var(--orange); }
+.callout:is([data-kind=caution], [data-kind=danger], [data-kind=error], [data-kind=bug], [data-kind=failure]) { --kind: var(--red); }
+.callout:is([data-kind=quote], [data-kind=cite]) { --kind: var(--dim); }
+
+.diagram { padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; text-align: center; }
+.diagram svg { max-width: 100%; height: auto; }
+.diagram-error { margin: -6px 0 14px; color: var(--red); font: 12px/1.5 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; }
+
+.footnotes { color: var(--dim); font-size: 13px; }
+
+.hljs-comment, .hljs-quote { color: var(--comment); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-variable.language_, .hljs-doctag { color: var(--keyword); }
+.hljs-type, .hljs-title.class_, .hljs-built_in, .hljs-class .hljs-title, .hljs-name, .hljs-section { color: var(--type); }
+.hljs-title, .hljs-title.function_ { color: var(--function); }
+.hljs-string, .hljs-regexp, .hljs-char, .hljs-meta .hljs-string { color: var(--string); }
+.hljs-number, .hljs-symbol, .hljs-link { color: var(--value); }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-template-variable, .hljs-selector-class, .hljs-selector-id { color: var(--field); }
+.hljs-meta, .hljs-selector-pseudo, .hljs-selector-attr { color: var(--attribute); }
+.hljs-addition { color: var(--added); }
+.hljs-deletion { color: var(--removed); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }
+
+@media print {
+    main { max-width: none; padding: 0; }
+    pre { white-space: pre-wrap; }
+}

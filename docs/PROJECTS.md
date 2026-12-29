@@ -110,6 +110,7 @@ flowchart TD
 | [Sound](../plugins/QuantumHub.Plugin.Sound/README.md) | Проигрывает звуки по просьбе других плагинов: несколько сразу, из файла или памяти | `audio.sound` | `audio.devices` |
 | [Icons](../plugins/QuantumHub.Plugin.Icons/README.md) | Хранилище иконок: общий набор, иконки плагинов и картинки пользователя | `ui.icons` | |
 | [File Types](../plugins/QuantumHub.Plugin.FileTypes/README.md) | Файлы и ссылки плагинов в Windows | | `ui.icons`* |
+| [Markdown Viewer](../plugins/QuantumHub.Plugin.Markdown/README.md) | Просмотр файлов `.md` в своём окне. Ставится отдельно | | `qh.files`* |
 | [Mic Switcher](../plugins/QuantumHub.Plugin.MicSwitcher/README.md) | Переключает на микрофон, где появился голос | `audio.micswitch` | `audio.devices`, `ui.notifications`*, `vr.session`* |
 | [Notifications](../plugins/QuantumHub.Plugin.Notifications/README.md) | Всплывающие окошки с кнопками для всех | `ui.notifications` | `obs.studio`* |
 | [OBS](../plugins/QuantumHub.Plugin.Obs/README.md) | Виджеты для OBS и сигнал, что он запущен | `obs.studio` | `user.activity`, `media.player`*, `ui.notifications`* |
@@ -173,6 +174,7 @@ flowchart BT
 |---|---|---|
 | [QuantumHub.Notifier](../companions/QuantumHub.Notifier/README.md) | Notifications | Всплывающие окошки |
 | [QuantumHub.Opener](../companions/QuantumHub.Opener/README.md) | File Types | Отдаёт плагину файл или ссылку, открытые в Windows |
+| [QuantumHub.MarkdownViewer](../companions/QuantumHub.MarkdownViewer/README.md) | Markdown Viewer | Окно с документами. Его запускает Windows, хаб ему не нужен |
 | [QuantumHub.PresenceHud](../companions/QuantumHub.PresenceHud/README.md) | Presence | Строка статусов над панелью задач |
 | [QuantumHub.VrChatPanel](../companions/QuantumHub.VrChatPanel/README.md) | VRChat Chatbox | Мини-окно для статуса и сообщений |
 | [QuantumHub.VrDashboard](../companions/QuantumHub.VrDashboard/README.md) | SteamVR Dashboard | Панель в меню SteamVR |

@@ -29,6 +29,11 @@ powershell -ExecutionPolicy Bypass -File scripts/docs.ps1 -Serve
 контрольные суммы. Папка вывода при этом стирается. `-SkipTests` пропускает тесты, `-Output` меняет папку.
 `-Android` добавляет подписанный APK, `-Docs <папка>` — архив с документацией для Obsidian.
 
+## markdown.ps1
+
+Собирает плагин Markdown Viewer в `artifacts/markdown/qh.markdown.qhp`. В `publish.ps1` он не входит: со своей копией WinUI пакет весит
+больше 30 МБ.
+
 ## android-setup.ps1, android-key.ps1 и android-build.ps1
 
 Первый ставит всё для сборки приложения Android в одну папку, второй собирает APK в `artifacts/mobile` и с `-Install`

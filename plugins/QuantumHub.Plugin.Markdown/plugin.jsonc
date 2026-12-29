@@ -1,0 +1,23 @@
+// Просмотр Markdown. Кода в хабе у плагина нет: файлы открывает программа из папки companion, хаб ей не нужен.
+{
+  "id": "qh.markdown",
+  "name": "Markdown Viewer",
+  "version": "1.0.0",
+  "hub": ">=1.1.0 <2.0.0",
+  "description": "Opens .md files in a tidy window: tabs, contents, diagrams and colored code. For reading only.",
+  "author": "QuantumDevTeam",
+  "icon": "icons:files/document",
+  "companions": ["companion/QuantumHub.MarkdownViewer.exe"],
+  // Типы файлов включает пользователь на странице этого плагина.
+  "dependencies": [ { "id": "qh.files", "version": ">=1.0.0", "optional": true } ],
+  "files": [
+    { "extension": ".md", "title": "Markdown document", "app": "companion/QuantumHub.MarkdownViewer.exe", "app_title": "Markdown Viewer", "open": "app" },
+    { "extension": ".markdown", "title": "Markdown document", "app": "companion/QuantumHub.MarkdownViewer.exe", "app_title": "Markdown Viewer", "open": "app" }
+  ],
+  "locales": {
+    "ru": {
+      "description": "Открывает файлы .md в аккуратном окне: вкладки, оглавление, схемы и цветной код. Только для чтения.",
+      "files": { ".md": "Документ Markdown", ".markdown": "Документ Markdown" }
+    }
+  }
+}
