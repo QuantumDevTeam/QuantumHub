@@ -29,8 +29,19 @@ public enum RemoteOutcome
 /// <param name="session">Сессия в ядре.</param>
 /// <param name="voice">Что известно о голосе.</param>
 /// <param name="allowRejoin">Разрешено ли перезаходить в канал.</param>
-public sealed class DiscordRemote(IRemoteSession session, VoiceTracker voice, Func<bool> allowRejoin)
+/// <param name="streamWait">Сколько ждать, пока Discord включит демку. Меняется в тестах.</param>
+public sealed class DiscordRemote(IRemoteSession session, VoiceTracker voice, Func<bool> allowRejoin, TimeSpan? streamWait = null)
 {
+    // #<UNRV>
+    private static readonly TimeSpan StreamPoll = TimeSpan.FromMilliseconds(100);
+
+    // #<UNRV>
+    /// <summary>Незнакомое окно Discord сначала объявляет показанным, а потом выключает демку. Столько ждём, чтобы это заметить.</summary>
+    private const int StreamSettlePolls = 10;
+
+    // #<UNRV>
+    private readonly TimeSpan _streamWait = streamWait ?? TimeSpan.FromSeconds(6);
+
     /// <summary>Показывает окно разрешения в Discord.</summary>
     public async Task AuthorizeAsync()
     {
@@ -96,6 +107,32 @@ public sealed class DiscordRemote(IRemoteSession session, VoiceTracker voice, Fu
         }
 
         return await RejoinAsync((state.Channel ?? throw NotInChannel()).Id);
+    }
+
+    // #<UNRV>
+    /// <summary>
+    /// Показывает окно программы. Если демка уже идёт, Discord меняет источник на ходу. По pid он показывает только то, что сам
+    /// считает запущенной игрой: остальное надо один раз добавить в «Зарегистрированные игры», иначе прежняя демка просто выключится.
+    /// </summary>
+    /// <param name="pid">Программа.</param>
+    public async Task<RemoteOutcome> StartStreamAsync(int pid)
+    {
+        var state = Ready();
+        if (state.Channel is null) throw NotInChannel();
+        if (state.Streaming == true && state.StreamPid == pid) return RemoteOutcome.Nothing;
+
+        await session.CommandAsync("TOGGLE_SCREENSHARE", new JsonObject { ["pid"] = pid });
+        var shown = 0;
+        for (var left = _streamWait; left > TimeSpan.Zero; left -= StreamPoll)
+        {
+            shown = voice.State is { Streaming: true, StreamPid: { } live } && live == pid ? shown + 1 : 0;
+            if (shown > StreamSettlePolls) return RemoteOutcome.Done;
+            await Task.Delay(StreamPoll);
+        }
+
+        throw new RemoteException(Loc.T(
+            "Discord не показал это окно. Добавь программу в Discord: Настройки → Зарегистрированные игры.",
+            "Discord did not show this window. Add the program in Discord: Settings → Registered Games."));
     }
 
     /// <summary>Перестаёт смотреть чужую демку.</summary>

@@ -32,6 +32,7 @@ public sealed record RemoteChannel(string Id, string Name, string? GuildId, stri
 /// <param name="AveragePingMs">Средний пинг.</param>
 /// <param name="Streaming">Идёт ли твоя демка. <see langword="null"/>, пока Discord об этом не сообщил.</param>
 /// <param name="Status">Что происходит, для человека.</param>
+/// <param name="StreamPid">Игра, которую показывает демка. <see langword="null"/>, если это экран, обычное окно или демки нет.</param>
 /// <param name="NeedsAuthorization">Discord подключён, но без авторизации пультом не управлять.</param>
 public sealed record RemoteState(
     bool Connected = false,
@@ -46,7 +47,9 @@ public sealed record RemoteState(
     double? AveragePingMs = null,
     bool? Streaming = null,
     string Status = "",
-    bool NeedsAuthorization = false);
+    bool NeedsAuthorization = false,
+    // #<UNRV>
+    int? StreamPid = null);
 
 /// <summary>
 /// Собирает картину голоса из событий Discord: мьют, канал, участники, кто говорит, пинг и демка. После каждой авторизации
@@ -156,7 +159,9 @@ public sealed class VoiceTracker(IRemoteSession session, Action<string> log)
                 });
                 break;
             case "SCREENSHARE_STATE_UPDATE":
-                if (data?["active"] is JsonValue active && active.TryGetValue<bool>(out var live)) Update(state => state with { Streaming = live });
+                // #<UNRV>
+                if (data?["active"] is JsonValue active && active.TryGetValue<bool>(out var live))
+                    Update(state => state with { Streaming = live, StreamPid = live && Number(data["pid"]) is { } pid and > 0 ? (int)pid : null });
                 break;
             case "VOICE_CHANNEL_SELECT" or "VOICE_STATE_CREATE" or "VOICE_STATE_UPDATE" or "VOICE_STATE_DELETE":
                 return RefreshSafelyAsync();

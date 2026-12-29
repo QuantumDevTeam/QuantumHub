@@ -261,6 +261,33 @@ public class DiscordRemoteTests
             _session.Commands.Where(item => item.Command == "SELECT_VOICE_CHANNEL").Select(item => item.Args));
     }
 
+    // #<UNRV>
+    [Fact]
+    public async Task A_window_replaces_the_stream_without_stopping_it()
+    {
+        await InChannelAsync(true);
+        var remote = new DiscordRemote(_session, _voice, () => true, TimeSpan.FromSeconds(3));
+
+        var start = remote.StartStreamAsync(77);
+        await _voice.OnEventAsync("SCREENSHARE_STATE_UPDATE", new JsonObject { ["active"] = true, ["pid"] = 77 });
+
+        Assert.Equal(RemoteOutcome.Done, await start);
+        Assert.Equal(("TOGGLE_SCREENSHARE", """{"pid":77}"""), (_session.Commands.Single().Command, _session.Commands.Single().Args));
+        Assert.Equal(RemoteOutcome.Nothing, await remote.StartStreamAsync(77));
+    }
+
+    // #<UNRV>
+    [Fact]
+    public async Task A_window_discord_does_not_know_is_an_error()
+    {
+        await InChannelAsync(true);
+        var start = new DiscordRemote(_session, _voice, () => true, TimeSpan.FromMilliseconds(600)).StartStreamAsync(77);
+        await _voice.OnEventAsync("SCREENSHARE_STATE_UPDATE", new JsonObject { ["active"] = true, ["pid"] = 77 });
+        await _voice.OnEventAsync("SCREENSHARE_STATE_UPDATE", new JsonObject { ["active"] = false });
+
+        await Assert.ThrowsAsync<RemoteException>(() => start);
+    }
+
     [Fact]
     public async Task Stopping_watching_rejoins_and_can_be_forbidden()
     {

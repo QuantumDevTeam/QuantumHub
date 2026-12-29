@@ -2,14 +2,14 @@
 {
   "id": "qh.discord.remote",
   "name": "Discord Remote",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "hub": ">=1.1.0 <2.0.0",
   "description": "A Discord remote: user, microphone, sound, channel with members, ping, your stream and the one you watch. With buttons, links and from other plugins such as the SteamVR panel.",
   "author": "QuantumDevTeam",
   "icon": "icons:game/headset",
   "folder": "Discord",
   "service": { "assembly": "QuantumHub.Plugin.DiscordRemote.dll" },
-  "provides": [ { "name": "discord.remote", "version": "1.0.0" } ],
+  "provides": [ { "name": "discord.remote", "version": "1.1.0" } ],
   "dependencies": [
     { "capability": "discord.ipc", "version": ">=1.0.0 <2.0.0" },
     { "capability": "ui.notifications", "version": ">=1.1.0", "optional": true }
@@ -89,7 +89,7 @@
   // Для нейронок и скриптов: quantumhub tools.
   "tools": [
     { "method": "remote.state", "description": "Discord voice: the channel with members, microphone, sound, stream, ping.",
-      "returns": "{ connected, authorized, user, muted, deafened, channel, voiceState, pingMs, streaming, status }" },
+      "returns": "{ connected, authorized, user, muted, deafened, channel, voiceState, pingMs, streaming, streamPid, status }" },
     { "method": "voice.mute", "description": "Mutes or unmutes the microphone in Discord.",
       "parameters": [
         { "name": "value", "type": "boolean", "description": "toggles without it" } ],
@@ -104,6 +104,11 @@
       "returns": "{ outcome }",
       "ask": true },
     { "method": "channel.leave", "description": "Leaves the voice channel.",
+      "returns": "{ outcome }",
+      "ask": true },
+    { "method": "stream.start", "description": "Shares the window of a program in the current voice channel, instead of what is shared now. Discord must know the program as a game (Settings, Registered Games), otherwise the current share just ends.",
+      "parameters": [
+        { "name": "pid", "type": "number", "required": true } ],
       "returns": "{ outcome }",
       "ask": true },
     { "method": "stream.stop", "description": "Ends the user's own screen share.",

@@ -16,6 +16,11 @@ public sealed record VoiceRequest(bool? Value);
 /// <param name="ChannelId">Id голосового канала.</param>
 public sealed record JoinRequest(string? ChannelId);
 
+// #<UNRV>
+/// <summary>Запрос stream.start.</summary>
+/// <param name="Pid">Программа, чьё окно показать.</param>
+public sealed record StreamRequest(int? Pid);
+
 /// <summary>Ответ действий пульта.</summary>
 /// <param name="Outcome">"done", "nothing" или "rejoined".</param>
 public sealed record RemoteResult(string Outcome);
@@ -98,6 +103,9 @@ public sealed class DiscordRemotePlugin : IHubPlugin, IDependencyAware, IUiProvi
             return await Done(_remote.JoinAsync(id));
         });
         Handle("channel.leave", async _ => Result(await _remote.LeaveAsync()));
+        // #<UNRV>
+        Handle("stream.start", async payload => Result(await _remote.StartStreamAsync(Parse<StreamRequest>(payload)?.Pid
+            ?? throw new HubCallException(StatusCode.InvalidArgument, Loc.T("Нужен pid.", "pid is required.")))));
         Handle("stream.stop", async _ => Result(await _remote.StopStreamAsync()));
         Handle("stream.leave", async _ => Result(await _remote.StopWatchingAsync()));
         Handle("authorize", async _ => await Done(_remote.AuthorizeAsync()));
